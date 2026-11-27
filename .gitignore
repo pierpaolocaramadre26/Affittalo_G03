@@ -1,0 +1,30 @@
+# Build output
+target/
+
+# IntelliJ and other IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+docs/
+.classpath
+.project
+.settings/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+.env.local
+!.env.example
+
+# H2 database files
+*.mv.db
+*.trace.db
+
+# Syncthing conflict files
+*sync-conflict*

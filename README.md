@@ -1,0 +1,145 @@
+# Affittalo
+
+**A peer-to-peer item rental marketplace**
+
+Discover nearby items to rent, or share your own with the community.
+
+---
+
+Affittalo is a cross-platform desktop application for Windows, macOS, and Linux. It connects people who want to rent occasional-use items—such as photographic gear, power tools, camping equipment, scooters, and gaming consoles—with nearby owners. Listings show availability, daily rates, and security deposits.
+
+> Developed for the Software Engineering course (Academic Year 2026/2027)  
+> University of Cassino and Southern Lazio
+
+## Development team · Group 03
+
+| Team member | Role |
+|:--|:--|
+| Andrea Molle | Product Owner |
+| Tommaso Zerre | Scrum Master |
+| Giulia Coletta | Developer |
+| Valdis Seghesio | Developer |
+| Pier Paolo Caramadre | Developer |
+
+## Contents
+
+- [Features](#features)
+- [Out of scope](#out-of-scope)
+- [Technology stack](#technology-stack)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start-with-docker-and-mysql)
+- [Run with in-memory H2](#run-with-in-memory-h2)
+- [Useful commands](#useful-commands)
+- [Resolve a port 3306 conflict](#resolve-a-port-3306-conflict)
+
+## Features
+
+| | Feature | Details |
+|:--:|:--|:--|
+| 📦 | **Listings** | Publish, edit, suspend, and delete items with photos, category, city, daily rate, security deposit, and availability calendar. |
+| 🔎 | **Search and geolocation** | Filter by keyword, category, date range, and maximum price within a chosen radius. Results show available items and can be sorted by distance using municipality coordinates. |
+| 📅 | **Bookings and messaging** | Request date intervals with automatic overlap prevention. Bookings progress from `Requested` to `Confirmed`, `In Progress`, then `Completed` or `Cancelled`. Each listing includes chat with automatic polling updates. |
+| 👤 | **Accounts and profiles** | Register and authenticate with passwords stored as hashes. Profiles include a reference city and average rating. |
+| 💳 | **Payments and deposits** | Calculate the total as `daily rate × days + deposit`, record payments, and track deposit refunds. |
+| ⭐ | **Reviews and moderation** | Leave mutual 1–5-star reviews with comments after a rental. Administrators can manage listing reports. |
+
+## Out of scope
+
+- Real payment processing or external payment gateways
+- Shipping, insurance, and permanent sales
+- An application server or REST API; each desktop client connects directly to the shared database
+- Real-time GPS tracking and push notifications
+
+## Technology stack
+
+| Component | Technology |
+|:--|:--|
+| Language and build | Java 21 · Maven Wrapper (`./mvnw`) |
+| User interface | JavaFX 21 · FXML · CSS |
+| Backend and persistence | Spring Framework · Spring Data JPA · Hibernate |
+| Database | MySQL 8.4 in Docker, or the in-memory H2 profile |
+| Testing | JUnit 5 |
+
+Hibernate generates the schema through `ddl-auto` and initializes the database with demo data.
+
+## Prerequisites
+
+- Java JDK 21 installed and available on your `PATH`
+- Docker and Docker Compose
+
+> **Windows users:** Start Docker Desktop before launching the database.
+
+## Quick start with Docker and MySQL
+
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/pierpaolocaramadre26/Affittalo_G03.git
+   cd Affittalo_G03
+   ```
+
+2. **Start MySQL**
+
+   ```bash
+   docker compose up -d
+   ```
+
+   On first startup, MySQL may take about 30 seconds to initialize the empty `affittalo_g03` database and become healthy.
+
+3. **Launch the application**
+
+   **Linux / macOS**
+
+   ```bash
+   ./mvnw javafx:run
+   ```
+
+   **Windows · PowerShell**
+
+   ```powershell
+   .\mvnw.cmd javafx:run
+   ```
+
+   The first launch downloads Maven dependencies and may take a few minutes. Hibernate generates the tables and loads demo data automatically; later launches should be faster.
+
+## Run with in-memory H2
+
+Use the temporary H2 database if Docker is unavailable, will not start, or port `3306` is occupied. **Data is not retained after the application closes.**
+
+**Linux / macOS**
+
+```bash
+SPRING_PROFILES_ACTIVE=h2 ./mvnw javafx:run
+```
+
+**Windows · PowerShell**
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE="h2"; .\mvnw.cmd javafx:run
+```
+
+## Useful commands
+
+| Task | Command |
+|:--|:--|
+| Run all automated tests (no Docker or GUI required) | `./mvnw test` |
+| Check MySQL container status and health | `docker compose ps` |
+| Follow MySQL logs (`Ctrl+C` to exit) | `docker compose logs -f db` |
+| Stop the container and preserve volume data | `docker compose down` |
+| Stop the container and remove the volume and data | `docker compose down -v` |
+
+## Resolve a port 3306 conflict
+
+If another MySQL instance is using port `3306` and Docker reports `port is already allocated`, create a `.env` file in the project root based on `.env.example`. **Do not commit the `.env` file.**
+
+Set an available port, for example:
+
+```env
+AFFITTALO_DB_PORT=3307
+```
+
+Then update the JDBC URL in `src/main/resources/application.properties` to use the same port:
+
+```text
+jdbc:mysql://localhost:3307/affittalo_g03
+```
