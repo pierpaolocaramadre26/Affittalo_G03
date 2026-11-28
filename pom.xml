@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven build file for Affittalo (Group 03).
+
+  Built on the same model as Lab 04:
+  - spring-boot-starter-parent manages the versions of Hibernate, the MySQL
+    driver, H2, JUnit, Mockito, etc. The Boot version is the only number we pick.
+  - spring-boot-starter-data-jpa: Hibernate + Jakarta Persistence + Spring Data.
+  - JavaFX for the desktop GUI, launched with ./mvnw javafx:run.
+
+  Commands:
+    ./mvnw javafx:run   launches the GUI
+    ./mvnw test         runs the tests (no Docker and no screen required)
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>it.unicas.se</groupId>
+    <artifactId>affittalo</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>Affittalo</name>
+    <description>Peer-to-peer item rental marketplace - Software Engineering AY 2026/27, Group 03</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javafx.version>21.0.5</javafx.version>
+        <javafx.plugin.version>0.0.8</javafx.plugin.version>
+        <!-- The JavaFX entry point: to be created by whoever builds the GUI. -->
+        <main.class>it.unicas.se.affittalo.gui.AffittaloGuiApp</main.class>
+    </properties>
+
+    <dependencies>
+        <!-- Persistence: Hibernate (ORM) + Jakarta Persistence (API) + Spring Data repositories. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!--
+          Password hashing (BCrypt). Only the crypto module of Spring Security:
+          no web filters, no HTTP login, nothing a desktop app does not need.
+          The version is managed by the Spring Boot parent.
+        -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- MySQL driver: used only by Hibernate at runtime, never by our code. -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- In-memory database for the "h2" profile and for the tests. -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Graphical user interface. -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
+        <!-- Tests: JUnit 5, Mockito, AssertJ and Spring test support. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Puts the JavaFX modules on the module path: ./mvnw javafx:run -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>${javafx.plugin.version}</version>
+                <configuration>
+                    <mainClass>${main.class}</mainClass>
+                </configuration>
+            </plugin>
+
+            <!--
+              Integration tests (*IT) need something external (e.g. Docker):
+              they stay out of the normal "./mvnw test" run.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
