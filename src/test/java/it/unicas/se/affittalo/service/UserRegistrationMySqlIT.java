@@ -4,8 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,8 +33,25 @@ import it.unicas.se.affittalo.repository.UserRepository;
  * Each run uses a new email, so it can be run many times.
  */
 @SpringBootTest
+@EnabledIf(value = "mysqlIsUp", disabledReason = "MySQL is not reachable on localhost:3306: run 'docker compose up -d' first")
 @DisplayName("Registration on MySQL (Docker)")
 class UserRegistrationMySqlIT {
+
+    /**
+     * IntelliJ's "Run All Tests" does not know about the surefire excludes in
+     * the pom, so it runs this class too. Without this check, a machine without
+     * Docker would see a red test; with it, the test is reported as skipped.
+     * JUnit calls this method before starting Spring: it only tries to open a
+     * TCP connection to the MySQL port.
+     */
+    static boolean mysqlIsUp() {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("localhost", 3306), 500);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
 
     @Autowired
     private UserRegistrationService service;
