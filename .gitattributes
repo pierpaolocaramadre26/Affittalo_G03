@@ -1,0 +1,17 @@
+# Normalizzazione delle fine riga. Il repository è la fonte di verità, non il
+# sistema operativo di chi committa: senza questo file, uno studente su Windows
+# e uno su Linux produrrebbero diff su ogni riga di ogni file che toccano.
+* text=auto
+
+# mvnw è uno script di shell POSIX, ed è quello che gira sulle macchine Linux.
+# Prelevato con fine riga CRLF fallirebbe con "bad interpreter": un bug
+# multipiattaforma classico, e molto sconcertante la prima volta.
+mvnw     text eol=lf
+
+# Gli script Windows hanno bisogno del trattamento opposto.
+mvnw.cmd text eol=crlf
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+
+# Il logo è un binario: Git non deve provare a normalizzarci dentro niente.
+*.png    binary
