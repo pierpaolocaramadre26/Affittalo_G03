@@ -1,0 +1,157 @@
+/* =====================================================================
+   Affittalo — foglio di stile comune a tutte le schermate
+   ===================================================================== */
+
+.root {
+    -colore-primario: #1f6f5c;
+    -colore-primario-scuro: #17584a;
+    -colore-sfondo: #f4f6f5;
+    -colore-testo: #1d2622;
+    -colore-testo-tenue: #5f6b66;
+    -colore-errore: #b3261e;
+    -colore-bordo: #cfd8d4;
+
+    -fx-font-family: "Segoe UI", "Helvetica Neue", "Arial", sans-serif;
+    -fx-font-size: 14px;
+    -fx-background-color: -colore-sfondo;
+    -fx-text-fill: -colore-testo;
+}
+
+/* ---------- Pagine centrate (accesso, registrazione) ---------- */
+
+.pagina-centrata {
+    -fx-padding: 32;
+}
+
+.scheda {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 12;
+    -fx-padding: 28 32 28 32;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 16, 0, 0, 4);
+}
+
+.logo {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -colore-primario;
+}
+
+.titolo-pagina {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.sottotitolo {
+    -fx-text-fill: -colore-testo-tenue;
+}
+
+.etichetta {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.suggerimento {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-font-size: 12px;
+}
+
+/* ---------- Campi ---------- */
+
+.text-field, .password-field, .text-area, .combo-box {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-color: -colore-bordo;
+    -fx-background-color: white;
+    -fx-pref-height: 36;
+}
+
+.text-area {
+    -fx-pref-height: 90;
+}
+
+.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused {
+    -fx-border-color: -colore-primario;
+}
+
+/* Empty or invalid field (user story #19 and #3, criterion 3) */
+.campo-errore, .campo-errore:focused {
+    -fx-border-color: -colore-errore;
+    -fx-border-width: 2;
+}
+
+.messaggio-errore {
+    -fx-text-fill: -colore-errore;
+    -fx-background-color: #fdecea;
+    -fx-background-radius: 6;
+    -fx-padding: 8 10 8 10;
+    -fx-max-width: Infinity;
+}
+
+/* ---------- Pulsanti ---------- */
+
+.button {
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+    -fx-pref-height: 36;
+    -fx-padding: 0 16 0 16;
+}
+
+.button.primario {
+    -fx-background-color: -colore-primario;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.button.primario:hover {
+    -fx-background-color: -colore-primario-scuro;
+}
+
+.button.secondario {
+    -fx-background-color: white;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 6;
+    -fx-text-fill: -colore-testo;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.hyperlink {
+    -fx-text-fill: -colore-primario;
+    -fx-border-color: transparent;
+}
+
+/* ---------- Finestra principale ---------- */
+
+.barra-superiore {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent -colore-bordo transparent;
+    -fx-padding: 10 20 10 20;
+}
+
+.barra-superiore .logo {
+    -fx-font-size: 22px;
+}
+
+.nome-utente {
+    -fx-font-weight: bold;
+}
+
+.segnaposto {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-font-size: 15px;
+}
+
+/* ---------- Modulo di pubblicazione ---------- */
+
+.modulo {
+    -fx-background-color: white;
+    -fx-padding: 24;
+}
+
+.valuta {
+    -fx-text-fill: -colore-testo-tenue;
+}
