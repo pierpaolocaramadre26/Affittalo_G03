@@ -6,12 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.User;
 
 /**
@@ -29,22 +33,33 @@ class UserRepositoryTest {
     @Autowired
     private UserRepository users;
 
+    @Autowired
+    private CityRepository cities;
+
+    private City cassino;
+
+    @BeforeEach
+    void setUp() {
+        cassino = cities.save(new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000")));
+    }
+
     @Test
     @DisplayName("save assigns an id, and findByEmail finds the user again")
     void saveAndFindByEmail() {
-        User saved = users.save(new User("Mario", "Rossi", "mario@example.com", HASH, "Cassino"));
+        User saved = users.save(new User("Mario", "Rossi", "mario@example.com", HASH, cassino));
 
         assertNotNull(saved.getId());
         User found = users.findByEmail("mario@example.com").orElseThrow();
         assertEquals("Mario", found.getFirstName());
         assertEquals(HASH, found.getPasswordHash());
         assertNotNull(found.getRegisteredAt());
+        assertEquals("Cassino", found.getCity().getName());
     }
 
     @Test
     @DisplayName("existsByEmail is true only for registered emails")
     void existsByEmail() {
-        users.save(new User("Mario", "Rossi", "mario@example.com", HASH, "Cassino"));
+        users.save(new User("Mario", "Rossi", "mario@example.com", HASH, cassino));
 
         assertTrue(users.existsByEmail("mario@example.com"));
         assertFalse(users.existsByEmail("luigi@example.com"));
@@ -53,11 +68,11 @@ class UserRepositoryTest {
     @Test
     @DisplayName("the database rejects a second user with the same email")
     void uniqueEmailConstraint() {
-        users.saveAndFlush(new User("Mario", "Rossi", "mario@example.com", HASH, "Cassino"));
+        users.saveAndFlush(new User("Mario", "Rossi", "mario@example.com", HASH, cassino));
 
         // saveAndFlush forces the INSERT now: with plain save Hibernate could
         // postpone it, and the violation would surface only at commit.
         assertThrows(DataIntegrityViolationException.class, () ->
-                users.saveAndFlush(new User("Other", "Person", "mario@example.com", HASH, "Roma")));
+                users.saveAndFlush(new User("Other", "Person", "mario@example.com", HASH, cassino)));
     }
 }

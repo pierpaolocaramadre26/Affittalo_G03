@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 
@@ -17,7 +18,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import it.unicas.se.affittalo.error.EmailAlreadyRegisteredException;
 import it.unicas.se.affittalo.error.RegistrationException;
+import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -62,18 +65,24 @@ class UserRegistrationMySqlIT {
     @Autowired
     private PasswordEncoder encoder;
 
+    @Autowired
+    private CityRepository cities;
+
     @Test
     @DisplayName("registers a user in MySQL and refuses the same email again")
     void registerOnMySql() throws RegistrationException {
         String email = "demo" + System.currentTimeMillis() + "@example.com";
+        // MySQL keeps its data between runs: reuse Cassino if an earlier run created it.
+        City cassino = cities.findByNameAndProvince("Cassino", "FR").orElseGet(() -> cities.save(
+                new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000"))));
 
-        User saved = service.register(new RegistrationRequest("Demo", "User", email, "Secret123!", "Cassino"));
+        User saved = service.register(new RegistrationRequest("Demo", "User", email, "Secret123!", cassino));
 
         assertNotNull(saved.getId());
         User fromDb = users.findByEmail(email).orElseThrow();
         assertTrue(encoder.matches("Secret123!", fromDb.getPasswordHash()));
         assertThrows(EmailAlreadyRegisteredException.class, () -> service.register(
-                new RegistrationRequest("Demo", "User", email.toUpperCase(), "Other123!", "Roma")));
+                new RegistrationRequest("Demo", "User", email.toUpperCase(), "Other123!", cassino)));
         System.out.println("Saved in MySQL: " + fromDb + " hash=" + fromDb.getPasswordHash());
     }
 }

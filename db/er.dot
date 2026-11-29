@@ -1,0 +1,56 @@
+digraph ER {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.8, ranksep=1.2, bgcolor="white",
+         label="Affittalo – Data model (Sprint I)", labelloc=t, fontsize=18];
+  node  [shape=plain, fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10, color="#444444"];
+
+  users [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#2f6f8f" colspan="2"><font color="white"><b>users</b> (User)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left">first_name</td><td align="left">VARCHAR(100) NOT NULL</td></tr>
+   <tr><td align="left">last_name</td><td align="left">VARCHAR(100) NOT NULL</td></tr>
+   <tr><td align="left">email</td><td align="left">VARCHAR(254) UNIQUE NOT NULL</td></tr>
+   <tr><td align="left">password_hash</td><td align="left">VARCHAR(60) NOT NULL</td></tr>
+   <tr><td align="left" port="city_id"><i>city_id</i></td><td align="left">BIGINT FK → cities</td></tr>
+   <tr><td align="left">registered_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
+  </table>>];
+
+  items [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#2f6f8f" colspan="2"><font color="white"><b>items</b> (Item)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left">title</td><td align="left">VARCHAR(100) NOT NULL</td></tr>
+   <tr><td align="left">description</td><td align="left">VARCHAR(1000)</td></tr>
+   <tr><td align="left">price_per_day</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
+   <tr><td align="left">deposit</td><td align="left">DECIMAL(8,2) CHECK &gt;= 0</td></tr>
+   <tr><td align="left">status</td><td align="left">VARCHAR(10) ACTIVE | SUSPENDED</td></tr>
+   <tr><td align="left">published_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
+   <tr><td align="left" port="owner_id"><i>owner_id</i></td><td align="left">BIGINT FK → users</td></tr>
+   <tr><td align="left" port="category_id"><i>category_id</i></td><td align="left">BIGINT FK → categories</td></tr>
+   <tr><td align="left" port="city_id"><i>city_id</i></td><td align="left">BIGINT FK → cities</td></tr>
+  </table>>];
+
+  categories [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#2f6f8f" colspan="2"><font color="white"><b>categories</b> (Category)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left">name</td><td align="left">VARCHAR(50) UNIQUE NOT NULL</td></tr>
+  </table>>];
+
+  cities [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#2f6f8f" colspan="2"><font color="white"><b>cities</b> (City)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left">name</td><td align="left">VARCHAR(80) NOT NULL</td></tr>
+   <tr><td align="left">province</td><td align="left">VARCHAR(2) NOT NULL</td></tr>
+   <tr><td align="left">latitude</td><td align="left">DECIMAL(9,6) NOT NULL</td></tr>
+   <tr><td align="left">longitude</td><td align="left">DECIMAL(9,6) NOT NULL</td></tr>
+   <tr><td align="left" colspan="2"><i>UNIQUE (name, province)</i></td></tr>
+  </table>>];
+
+  users:pk:e      -> items:owner_id:w [label="owns\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  categories:pk:e -> items:category_id:w [label="classifies\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  cities:pk:e     -> items:city_id:w [label="is located in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  cities:pk:e     -> users:city_id:w [label="lives in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+}

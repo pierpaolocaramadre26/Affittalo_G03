@@ -4,9 +4,12 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -51,9 +54,18 @@ public class User {
     @Column(name = "password_hash", length = 60, nullable = false)
     private String passwordHash;
 
-    /** Reference city shown on the profile and used for distance searches. */
-    @Column(name = "city", length = 100, nullable = false)
-    private String city;
+    /**
+     * Reference city, chosen from the list of municipalities (user story #19,
+     * criterion 2) and used for distance searches in Sprint II.
+     *
+     * <p>Many users live in one city: in the database this is the column
+     * {@code city_id}, a foreign key to {@code cities}. {@code @ManyToOne} is
+     * loaded together with the user (EAGER, the JPA default for this
+     * relationship), so the GUI can read the city name without a transaction.
+     */
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "city_id", nullable = false, foreignKey = @ForeignKey(name = "fk_users_city"))
+    private City city;
 
     @Column(name = "registered_at", nullable = false)
     private LocalDateTime registeredAt;
@@ -62,7 +74,7 @@ public class User {
     protected User() {
     }
 
-    public User(String firstName, String lastName, String email, String passwordHash, String city) {
+    public User(String firstName, String lastName, String email, String passwordHash, City city) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
@@ -91,7 +103,7 @@ public class User {
         return passwordHash;
     }
 
-    public String getCity() {
+    public City getCity() {
         return city;
     }
 

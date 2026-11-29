@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unicas.se.affittalo.error.EmailAlreadyRegisteredException;
 import it.unicas.se.affittalo.error.InvalidRegistrationDataException;
 import it.unicas.se.affittalo.error.RegistrationException;
+import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.UserRepository;
 
@@ -68,7 +69,10 @@ public class UserRegistrationService {
         }
         String firstName = required(request.firstName(), "first name");
         String lastName = required(request.lastName(), "last name");
-        String city = required(request.city(), "city");
+        City city = request.city();
+        if (city == null) {
+            throw new InvalidRegistrationDataException("city is required");
+        }
         String email = normalizeEmail(request.email());
         String password = request.password();
         validatePassword(password);
