@@ -11,6 +11,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import it.unicas.se.affittalo.error.EmailAlreadyRegisteredException;
 import it.unicas.se.affittalo.error.InvalidRegistrationDataException;
 import it.unicas.se.affittalo.error.RegistrationException;
+import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.UserRepository;
 
@@ -37,6 +40,10 @@ import it.unicas.se.affittalo.repository.UserRepository;
 class UserRegistrationServiceTest {
 
     private static final String PASSWORD = "Secret123!";
+
+    /** A city object is enough here: the repository is a mock, nothing is saved. */
+    private static final City CASSINO =
+            new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000"));
 
     private UserRepository users;
     private PasswordEncoder encoder;
@@ -52,7 +59,7 @@ class UserRegistrationServiceTest {
     }
 
     private static RegistrationRequest request(String email, String password) {
-        return new RegistrationRequest("Mario", "Rossi", email, password, "Cassino");
+        return new RegistrationRequest("Mario", "Rossi", email, password, CASSINO);
     }
 
     // ------------------------------------------------------------------
@@ -83,15 +90,15 @@ class UserRegistrationServiceTest {
     }
 
     @Test
-    @DisplayName("email is trimmed and lower-cased, names and city are trimmed")
+    @DisplayName("email is trimmed and lower-cased, names are trimmed, the city is kept as chosen")
     void normalizesInput() throws RegistrationException {
         User user = service.register(new RegistrationRequest(
-                "  Mario ", " Rossi ", "  Mario.Rossi@Example.COM ", PASSWORD, " Cassino "));
+                "  Mario ", " Rossi ", "  Mario.Rossi@Example.COM ", PASSWORD, CASSINO));
 
         assertEquals("mario.rossi@example.com", user.getEmail());
         assertEquals("Mario", user.getFirstName());
         assertEquals("Rossi", user.getLastName());
-        assertEquals("Cassino", user.getCity());
+        assertSame(CASSINO, user.getCity());
         verify(users).existsByEmail("mario.rossi@example.com");
     }
 
@@ -167,11 +174,11 @@ class UserRegistrationServiceTest {
     @DisplayName("missing first name, last name or city are refused")
     void missingRequiredFields() {
         assertThrows(InvalidRegistrationDataException.class, () -> service.register(
-                new RegistrationRequest(" ", "Rossi", "mario@example.com", PASSWORD, "Cassino")));
+                new RegistrationRequest(" ", "Rossi", "mario@example.com", PASSWORD, CASSINO)));
         assertThrows(InvalidRegistrationDataException.class, () -> service.register(
-                new RegistrationRequest("Mario", null, "mario@example.com", PASSWORD, "Cassino")));
+                new RegistrationRequest("Mario", null, "mario@example.com", PASSWORD, CASSINO)));
         assertThrows(InvalidRegistrationDataException.class, () -> service.register(
-                new RegistrationRequest("Mario", "Rossi", "mario@example.com", PASSWORD, "")));
+                new RegistrationRequest("Mario", "Rossi", "mario@example.com", PASSWORD, null)));
         assertThrows(InvalidRegistrationDataException.class, () -> service.register(null));
         verify(users, never()).saveAndFlush(any());
     }
