@@ -138,8 +138,4 @@ Set an available port, for example:
 AFFITTALO_DB_PORT=3307
 ```
 
-Then update the JDBC URL in `src/main/resources/application.properties` to use the same port:
-
-```text
-jdbc:mysql://localhost:3307/affittalo_g03
-```
+Then restart the container with docker compose down and docker compose up -d. Nothing else needs to change: the application reads the same .env file, so its JDBC URL uses the new port automatically (default 3306).
