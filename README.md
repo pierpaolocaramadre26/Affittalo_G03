@@ -29,6 +29,7 @@ Affittalo is a cross-platform desktop application for Windows, macOS, and Linux.
 - [Prerequisites](#prerequisites)
 - [Quick start](#quick-start-with-docker-and-mysql)
 - [Run with in-memory H2](#run-with-in-memory-h2)
+- [Demo data](#demo-data)
 - [Useful commands](#useful-commands)
 - [Resolve a port 3306 conflict](#resolve-a-port-3306-conflict)
 
@@ -117,6 +118,21 @@ SPRING_PROFILES_ACTIVE=h2 ./mvnw javafx:run
 ```powershell
 $env:SPRING_PROFILES_ACTIVE="h2"; .\mvnw.cmd javafx:run
 ```
+
+## Demo data
+
+On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users and 201 items. Later launches find the users already there and load nothing.
+
+| File | Content |
+|:--|:--|
+| `comuni.csv` | name, province code, latitude, longitude |
+| `categorie.csv` | category name |
+| `utenti.csv` | first name, last name, email, municipality, province |
+| `oggetti.csv` | title, description, price per day, deposit, category, owner email, municipality, province |
+
+The files are UTF-8, separated by `;`, with a header line.
+
+Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`. The other accounts are listed in `utenti.csv`.
 
 ## Useful commands
 
