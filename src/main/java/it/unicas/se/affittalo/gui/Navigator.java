@@ -5,6 +5,8 @@ import java.net.URL;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.service.AuthService;
+import it.unicas.se.affittalo.service.CatalogService;
+import it.unicas.se.affittalo.service.UserRegistrationService;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -42,8 +44,12 @@ public class Navigator {
     }
 
     public void showRegistration() {
-        Forms.inform(stage, "Registrazione non ancora disponibile",
-                "La schermata di registrazione arriva con la task #62.");
+        RegistrationController controller = new RegistrationController(
+                bootstrap.service(UserRegistrationService.class),
+                bootstrap.service(AuthService.class),
+                bootstrap.service(CatalogService.class),
+                this);
+        scene.setRoot(load("registrazione.fxml", controller));
     }
 
     public void openPublish(Runnable afterPublish) {
