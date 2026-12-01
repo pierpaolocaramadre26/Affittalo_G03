@@ -1,0 +1,72 @@
+SELECT '1) Tables (expected: categories, cities, items, users)' AS checking;
+SHOW TABLES;
+
+SELECT '2) Columns, types, NOT NULL (compare with db/er-diagram.png)' AS checking;
+SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = 'affittalo_g03'
+ORDER BY TABLE_NAME, ORDINAL_POSITION;
+
+SELECT '3) Primary keys (expected: id in every table)' AS checking;
+SELECT TABLE_NAME, COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'affittalo_g03' AND CONSTRAINT_NAME = 'PRIMARY'
+ORDER BY TABLE_NAME;
+
+SELECT '4) Foreign keys (expected 4: users.city_id, items.owner_id, items.category_id, items.city_id)' AS checking;
+SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, CONSTRAINT_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'affittalo_g03' AND REFERENCED_TABLE_NAME IS NOT NULL
+ORDER BY TABLE_NAME, COLUMN_NAME;
+
+SELECT '5) UNIQUE (expected: users.email, categories.name, cities.name+province)' AS checking;
+SELECT tc.TABLE_NAME, tc.CONSTRAINT_NAME, GROUP_CONCAT(k.COLUMN_NAME ORDER BY k.ORDINAL_POSITION) AS columns_
+FROM information_schema.TABLE_CONSTRAINTS tc
+JOIN information_schema.KEY_COLUMN_USAGE k
+  ON k.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+ AND k.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+ AND k.TABLE_NAME = tc.TABLE_NAME
+WHERE tc.TABLE_SCHEMA = 'affittalo_g03' AND tc.CONSTRAINT_TYPE = 'UNIQUE'
+GROUP BY tc.TABLE_NAME, tc.CONSTRAINT_NAME;
+
+SELECT '6) CHECK (expected: price_per_day > 0, deposit >= 0, status)' AS checking;
+SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME, cc.CHECK_CLAUSE
+FROM information_schema.CHECK_CONSTRAINTS cc
+JOIN information_schema.TABLE_CONSTRAINTS tc
+  ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+WHERE cc.CONSTRAINT_SCHEMA = 'affittalo_g03';
+
+SELECT '7) Wrong rows: every INSERT marked EXPECTED ERROR must fail' AS checking;
+START TRANSACTION;
+
+INSERT INTO cities (name, province, latitude, longitude) VALUES ('ZZ Check', 'ZZ', 41.000000, 13.000000);
+SET @city = LAST_INSERT_ID();
+INSERT INTO categories (name) VALUES ('ZZ Check');
+SET @category = LAST_INSERT_ID();
+INSERT INTO users (first_name, last_name, email, password_hash, city_id, registered_at)
+VALUES ('Check', 'Schema', 'zz.check@example.com', '$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy', @city, NOW());
+SET @owner = LAST_INSERT_ID();
+
+SELECT '7a) price_per_day = 0 -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
+VALUES ('Check', 0.00, 10.00, 'ACTIVE', NOW(), @owner, @category, @city);
+
+SELECT '7b) deposit = -1 -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
+VALUES ('Check', 5.00, -1.00, 'ACTIVE', NOW(), @owner, @category, @city);
+
+SELECT '7c) same email again -> EXPECTED ERROR 1062 (duplicate entry)' AS test;
+INSERT INTO users (first_name, last_name, email, password_hash, city_id, registered_at)
+VALUES ('Other', 'User', 'zz.check@example.com', '$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy', @city, NOW());
+
+SELECT '7d) unknown category -> EXPECTED ERROR 1452 (foreign key)' AS test;
+INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
+VALUES ('Check', 5.00, 10.00, 'ACTIVE', NOW(), @owner, 999999, @city);
+
+SELECT '7e) valid item with deposit 0 -> MUST SUCCEED' AS test;
+INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
+VALUES ('Valid check', 5.00, 0.00, 'ACTIVE', NOW(), @owner, @category, @city);
+SELECT ROW_COUNT() AS rows_inserted_expected_1;
+
+ROLLBACK;
+SELECT 'Done: every test row undone by ROLLBACK' AS checking;
