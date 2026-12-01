@@ -6,6 +6,7 @@ import java.net.URL;
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
+import it.unicas.se.affittalo.service.SearchService;
 import it.unicas.se.affittalo.service.UserRegistrationService;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -38,8 +39,16 @@ public class Navigator {
         scene.setRoot(load("accesso.fxml", controller));
     }
 
+    /**
+     * The main window: top bar (task #76) and, in the centre, the list of
+     * listings with its filters (task #71). The list controller receives only
+     * services, SearchService and CatalogService, never a repository.
+     */
     public void showMain() {
-        MainController controller = new MainController(bootstrap.service(AuthService.class), this);
+        ItemListController itemList = new ItemListController(
+                bootstrap.service(SearchService.class),
+                bootstrap.service(CatalogService.class));
+        MainController controller = new MainController(bootstrap.service(AuthService.class), itemList, this);
         scene.setRoot(load("principale.fxml", controller));
     }
 
