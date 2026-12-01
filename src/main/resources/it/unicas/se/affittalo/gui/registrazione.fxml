@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="it.unicas.se.affittalo.gui.RegistrationController"
+            fitToWidth="true" fitToHeight="true" styleClass="sfondo-trasparente">
+
+    <VBox styleClass="pagina-centrata" alignment="CENTER">
+        <VBox styleClass="scheda" spacing="6" maxWidth="460" prefWidth="460">
+            <Label text="Affittalo" styleClass="logo"/>
+            <Label text="Crea il tuo account" styleClass="titolo-pagina"/>
+
+            <HBox spacing="12">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Nome" styleClass="etichetta"/>
+                    <TextField fx:id="firstNameField"/>
+                    <Label fx:id="firstNameError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
+                </VBox>
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Cognome" styleClass="etichetta"/>
+                    <TextField fx:id="lastNameField"/>
+                    <Label fx:id="lastNameError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
+                </VBox>
+            </HBox>
+
+            <Label text="Email" styleClass="etichetta"/>
+            <TextField fx:id="emailField" promptText="nome@esempio.it"/>
+            <Label fx:id="emailError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
+
+            <Label text="Città" styleClass="etichetta"/>
+            <ComboBox fx:id="cityBox" promptText="Scegli il tuo comune" maxWidth="Infinity" visibleRowCount="10"/>
+            <Label fx:id="cityError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
+
+            <Label text="Password" styleClass="etichetta"/>
+            <PasswordField fx:id="passwordField"/>
+            <Label fx:id="passwordError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
+            <Label text="Almeno 8 caratteri" styleClass="suggerimento"/>
+
+            <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+
+            <HBox spacing="10" alignment="CENTER_RIGHT">
+                <Button text="Torna all'accesso" styleClass="secondario" cancelButton="true" onAction="#onBackToLogin"/>
+                <Button text="Registrati" styleClass="primario" defaultButton="true" onAction="#onRegister"/>
+            </HBox>
+        </VBox>
+    </VBox>
+</ScrollPane>
