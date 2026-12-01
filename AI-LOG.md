@@ -39,7 +39,10 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #8 · Task #71 | Schermata elenco con filtri «Categoria» e «Città», «Azzera filtri», «Nessun annuncio trovato» | elenco.fxml, ItemListController, modifiche a MainController, Navigator, stile.css, ItemListScreenTest (10) | `./mvnw test` verde (124 test); prova a mano con profilo h2 e 201 annunci; controller che usano solo i service (ArchitectureTest); elenco vuoto su H2 capito e risolto (branch nato prima dei dati demo, aggiornato con `main`); PR #13 in revisione |
 | Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #8 · Task #74 | Misura del tempo di caricamento dell'elenco con 200 annunci | Misura: circa 13 ms con 201 annunci; indici del database (`@Index` su categoria e città degli annunci) non necessari per la velocità di risposta | Tempo confrontato con il criterio 8 della storia #8 (sotto i 2 secondi) |
 | Sprint 1 | 29/11–01/12/2026 | Andrea Molle | Claude | Supporto e consultazione | Analisi dello stato di `main` rispetto ai criteri e delle dipendenze tra task; domande sull'architettura a strati; traccia per la Review; impaginazione di questo registro | — | Confronto con i criteri aggiornati di Taiga e con il codice del progetto |
-| Sprint 1 | _da compilare_ | Valdis Seghesio | _da compilare_ | _da compilare_ | _da compilare_ | _da compilare_ | _da compilare_ |
+| Sprint 1 | 28/11/2026 | Valdis Seghesio | Claude | Storia #19 · Task #64 | pom.xml del progetto sul modello del Lab 04, scelta della libreria per l'hash, entità User con email unica anche nel database, repository, servizio di registrazione con BCrypt e casi limite (email con maiuscole e spazi, limite di 72 byte di BCrypt, due registrazioni con la stessa email nello stesso istante), profilo H2 | pom.xml, AffittaloApplication, PasswordConfig, User, UserRepository, RegistrationRequest, UserRegistrationService, RegistrationException, InvalidRegistrationDataException, EmailAlreadyRegisteredException, application-h2.properties; UserRegistrationServiceTest, UserRegistrationServiceH2Test, UserRepositoryTest, AffittaloApplicationTest, UserRegistrationMySqlIT | `./mvnw test` verde (27 test); errore su H2 con la tabella `user` capito e risolto (`USER` è parola riservata, tabella rinominata `users`); controllato che nel database finisca solo l'hash e che `matches` riconosca la password giusta; test su MySQL saltato se Docker è spento; codice poi esteso da #63, #65, #66 e #62 |
+| Sprint 1 | 01/12/2026 | Valdis Seghesio | Claude | Storia #3 · Task #68 | Servizio di pubblicazione: solo con utente collegato, campi obbligatori, «Il prezzo deve essere maggiore di 0», «La cauzione non può essere negativa», categoria esistente, salvataggio in transazione con «Annuncio pubblicato» solo dopo il commit, database spento tradotto in «Servizio non disponibile» | ListingService, PublishRequest, ListingException, InvalidListingDataException, NotLoggedInException; ListingServiceTest (28 con mock), ListingServiceH2Test (2 su H2) | `./mvnw test` verde (161 test, con il JDK 21: con il 27 Mockito non crea i mock); messaggi confrontati con il testo esatto dei criteri 4 e 5 della storia #3; regole riusate da `Item` (#67) invece di riscriverle; firma `publish(PublishRequest)` e campo sbagliato (`getField()`) pensati per il modulo del #70 |
+| Sprint 1 | 01/12/2026 | Valdis Seghesio | Claude | Storia #3 · Task #69 | Test JUnit delle regole dell'annuncio: i 7 casi della guida, valori di confine, ordine degli errori con più campi sbagliati, casi della guida anche sul database | ListingServiceTest riorganizzato con `@Nested` (52 casi, gruppo «Casi della guida #69»), ListingServiceH2Test esteso (7 test con commit reale) | `./mvnw test` verde (190 test); ogni caso della guida riconoscibile per nome nel report; messaggi attesi scritti a mano nei test; un test sbagliato (due verifiche nello stesso test) trovato e diviso |
+| Sprint 1 | 28/11–01/12/2026 | Valdis Seghesio | Claude | Supporto e consultazione | Spiegazione riga per riga del codice di #64, #68 e #69, domande sulle transazioni di Spring e sui test, passaggi Git, messaggi per il team | — | Usato per saper spiegare il codice alla Review |
 
 ---
 
@@ -124,9 +127,52 @@ dello Sprint 1; poi aiuto sui miei task: porta del database da `.env` (#86), dat
 - Per il #74 la misura (circa 13 ms con 201 annunci, contro il limite di 2 secondi) mostrava
   che gli indici del database (annotazione `@Index` sulle colonne di categoria e città della tabella degli annunci, che servirebbero a velocizzare la query di filtro) non servivano, quindi non li ho aggiunti.
 
-### Valdis Seghesio
+### Valdis Seghesio (Claude)
 
-_Da compilare: cosa ho chiesto, come ho verificato, cosa ho cambiato._
+**Cosa ho chiesto.** Per ogni task ho chiesto prima di spiegarmi cosa chiedeva e cosa c'era già
+nel codice dei colleghi, poi ho proceduto un passo alla volta facendomi spiegare ogni pezzo. Per il
+#64 il pom.xml partendo da quello del Lab 04, quale libreria usare per l'hash (BCrypt con il solo
+`spring-security-crypto`), l'entità User, il repository, il servizio di registrazione e i casi limite
+che rischiavo di dimenticare. Per il #68 il servizio di pubblicazione, con la domanda su come avere
+una transazione e insieme il messaggio «Servizio non disponibile» a database spento. Per il #69 come
+rendere i test dei casi della guida facili da verificare alla Review.
+
+**Come ho verificato.**
+- `./mvnw test` eseguito a ogni passo, con il numero di test verdi annotato (27 per il #64, 161
+  dopo il #68, 190 dopo il #69), tutto su H2 perché non ho Docker.
+- Il primo `./mvnw test` sul mio PC dopo #68 e #69 dava 72 errori: Maven usava il JDK 27, con cui
+  Mockito non riesce a modificare le classi per creare i mock. Ho capito la causa, ho impostato
+  `JAVA_HOME` sul JDK 21 (openjdk-21.0.2, la versione del progetto) e rilanciato: tutto verde.
+- Prima del #68 ho controllato lo stato di `main`, perché il mio branch era fermo al #64.
+- I messaggi d'errore sono confrontati con il testo esatto dei criteri; nei test sono scritti a
+  mano e non letti dal servizio, così un testo cambiato per sbaglio fa fallire il test.
+- Nel #64 ho controllato con i test che nel database finisca l'hash e non la password e che la
+  stessa password dia due hash diversi; nel #68 e #69 che ogni rifiuto non lasci righe nella tabella
+  e che l'annuncio si rilegga con proprietario, categoria e città.
+
+**Cosa ho cambiato rispetto alla proposta dell'AI.**
+- Il nome della tabella `user` faceva fallire i test su H2: ho chiesto il perché invece di aggirarlo
+  (`USER` è una parola riservata) e l'ho rinominata `users`.
+- Il servizio di registrazione dipende dall'interfaccia `PasswordEncoder` e non da
+  `BCryptPasswordEncoder`, così il login del #77 ha potuto usare lo stesso bean.
+- Ho tenuto i nomi in inglese della convenzione del team: `AnnuncioService.pubblica` della guida è
+  diventato `ListingService.publish`.
+- Per il #68 non ho riscritto le regole su prezzo e cauzione: il servizio usa i metodi di `Item`
+  del #67. Al posto di `@Transactional` ho usato `TransactionTemplate`, per lo stesso motivo per cui
+  i colleghi l'avevano tolto da `AuthService` e `UserRegistrationService`.
+- Ho aggiunto il controllo che esista anche la città e i limiti delle colonne (titolo, descrizione,
+  importi): senza, un errore di battitura arrivava al database e l'utente leggeva un messaggio falso.
+- Per il #69 non ho riscritto i test del #68: li ho raggruppati per regola e ho aggiunto solo i casi
+  che mancavano. Un mio test falliva perché verificava due cose insieme: l'ho diviso.
+- Le patch proposte le ho applicate io con `git apply` sul branch `Hal9000`, dopo averlo allineato
+  a `main`, con un commit separato per il #68 e per il #69. Controllando i commit con
+  `git show --stat` ho visto che i due file `.patch` erano finiti per errore nel commit del #68:
+  prima del push ho rifatto il commit senza (`git cherry-pick -n` e `git rm --cached`).
+
+**Dopo l'AI.** Il codice del #64 è stato la base della storia #19: Giulia ha collegato l'utente
+alla città (#63) e messo i messaggi dei criteri (#66), Andrea ha aggiunto il test sull'hash (#65),
+Pier Paolo ha costruito la schermata di registrazione (#62). Il servizio del #68 è quello che chiama
+il modulo di pubblicazione del #70.
 
 ---
 
@@ -142,6 +188,10 @@ In diversi casi l'AI ci ha dato un punto di partenza e il lavoro è poi continua
   schermata per schermata da Pier Paolo e Andrea, ognuno sul proprio task e con PR separate.
 - **Modello dei dati (#63, #67, #77 → #72, #78).** Entità e servizio di accesso sono stati la
   base per la query di filtro e per i test dell'accesso scritti in seguito.
+- **Registrazione e pubblicazione (#64 → #63, #65, #66, #62; #67 → #68 → #69, #70).** Il servizio
+  di registrazione di Valdis è stato esteso da Giulia e Andrea e usato dalla schermata di Pier Paolo;
+  il servizio di pubblicazione riusa le regole dell'entità Item di Giulia e i suoi test sono stati
+  riorganizzati per regola nel #69.
 - **Codice proposto dall'AI non accettato così com'era.** Le patch generate non sono state
   applicate: i file sono stati letti, corretti dove serviva e committati a mano. Per il #65 si è
   aggiunto un solo test invece di riscrivere quelli esistenti; per il #74 la misura dei tempi
