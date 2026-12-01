@@ -4,27 +4,13 @@ import java.io.IOException;
 import java.net.URL;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
+import it.unicas.se.affittalo.service.AuthService;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-/**
- * Builds the screens and moves from one to another.
- *
- * <p>Every controller is created here with {@code new}, receiving its services
- * in the constructor: dependency injection done by hand, like
- * {@code new MainView(service, ...)} in Lab 04. The services come from
- * {@link PersistenceBootstrap#service(Class)}.
- *
- * <p>One single {@link Scene} for the whole life of the program: changing
- * screen only changes its root ({@code setRoot}), so the window keeps its size,
- * its position and its style sheet.
- *
- * <p>FIRST VERSION (#85): only the empty main window. Each GUI task replaces
- * this file with a version that knows one more screen.
- */
 public class Navigator {
 
     private static final String FXML_FOLDER = "/it/unicas/se/affittalo/gui/";
@@ -45,20 +31,26 @@ public class Navigator {
         stage.setScene(scene);
     }
 
-    /** The main window: top bar and, with task #71, the list of items. */
-    public void showMain() {
-        scene.setRoot(load("principale.fxml", new MainController()));
+    public void showLogin() {
+        LoginController controller = new LoginController(bootstrap.service(AuthService.class), this);
+        scene.setRoot(load("accesso.fxml", controller));
     }
 
-    /**
-     * Loads an FXML file with a controller we built ourselves, as
-     * {@code Resources.loadFxml} does in Lab 04.
-     *
-     * <p>The file still names its controller in {@code fx:controller}. The
-     * factory does not create a new one: it returns ours, after checking that it
-     * is of the declared type, so that a wrong pairing fails here with a clear
-     * message instead of later with a NullPointerException.
-     */
+    public void showMain() {
+        MainController controller = new MainController(bootstrap.service(AuthService.class), this);
+        scene.setRoot(load("principale.fxml", controller));
+    }
+
+    public void showRegistration() {
+        Forms.inform(stage, "Registrazione non ancora disponibile",
+                "La schermata di registrazione arriva con la task #62.");
+    }
+
+    public void openPublish(Runnable afterPublish) {
+        Forms.inform(stage, "Pubblicazione non ancora disponibile",
+                "Il modulo di pubblicazione arriva con la task #70.");
+    }
+
     static Parent load(String fxmlFile, Object controller) {
         URL resource = Navigator.class.getResource(FXML_FOLDER + fxmlFile);
         if (resource == null) {
