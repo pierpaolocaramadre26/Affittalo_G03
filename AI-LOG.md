@@ -1,7 +1,158 @@
-## #85 – JavaFX entry point (Pier Paolo Caramadre)
-- Tool: Claude (Anthropic)
-- Uso: generazione dello scheletro GUI (AffittaloGuiApp, AffittaloWindow, Navigator,
-  MainController, Forms, PersistenceBootstrap, DatabaseUnavailableException,
-  principale.fxml, stile.css, ArchitectureTest) seguendo lo stile del Lab 04.
-- Verifica: codice letto e studiato riga per riga, test eseguiti (BUILD SUCCESS),
-  app avviata con profilo h2.
+# AI_LOG — Affittalo (Gruppo 03)
+
+Registro dell'uso dell'intelligenza artificiale nel progetto, come chiesto dalla
+Definition of Done (punto 7) e dalla scheda di progetto (voce 15).
+
+Ogni membro, a fine sprint, aggiunge le proprie righe nella tabella dello sprint (e, se
+vuole, qualche riga nella propria sezione) con una normale pull request. Sul task in Taiga
+si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve saperlo spiegare.
+
+**Team**: Pier Paolo Caramadre · Giulia Coletta · Andrea Molle · Valdis Seghesio · Tommaso Zerre
+
+---
+
+## Sprint 1 (27/11/2026 – 01/12/2026)
+
+| Sprint | Data | Membro | Strumento | Storia o task | Cosa è stato chiesto | Cosa si è usato | Come è stato verificato |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sprint 1 | 27/11/2026 | Tommaso Zerre | Gemini | Storia #84 (ambiente) | File docker-compose per MySQL sul modello di quello del corso, adattato ad Affittalo_G03; commenti tradotti in inglese | Bozza di docker-compose.yml (mysql:8.4, volume, healthcheck, variabili con valori di ripiego), poi modificata prima del commit: credenziali predefinite cambiate e healthcheck reso dinamico (`-p$$MYSQL_ROOT_PASSWORD`) | Avviato con `docker compose` e funzionante; chiesto all'AI perché parte anche senza .env (sintassi `${VAR:-default}`) per capire il file prima di caricarlo |
+| Sprint 1 | 27/11/2026 | Tommaso Zerre | Gemini | Storia #84 (ambiente) | Se docker-compose.yml e .env si possono caricare su GitHub | .env in .gitignore e un .env.example senza segreti; il .env.example caricato è stato ampliato con commenti propri (chi legge il file, come cambiare porta, `docker compose down -v`) | Scelta valutata prima del primo commit: caricati docker-compose.yml, .env.example e .gitignore, non il .env |
+| Sprint 1 | 27/11/2026 | Tommaso Zerre | Gemini | Storia #84 (ambiente) | README per GitHub con funzionalità e comandi di avvio presi dal LEGGIMI; poi traduzione in inglese e sezione del team in cima | README.md | Testo fatto tradurre in inglese e riordinare (sezione del team in cima) prima del commit |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Storia #80 · Task #81 | Diagramma entità-relazione dello Sprint 1 (utenti, città, categorie, oggetti) con chiavi primarie ed esterne e spiegazione del modello dei dati, in inglese | db/er.dot, db/er-diagram.png, db/data-model.md | Vincoli dello schema poi verificati con la task #83 (SchemaConstraintsTest); PR #3 |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Storia #19 · Task #63 | Entità City con coordinate e repository, collegamento dell'utente alla città con chiave esterna, adeguamento dei test esistenti | City, CityRepository, modifiche a User, RegistrationRequest e UserRegistrationService | Nuovi test CityTest e CityRepositoryTest; test esistenti adeguati |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Storia #3 · Task #67 | Entità Item e Category con repository, vincoli CHECK su prezzo e cauzione, stato attivo o sospeso | Item, Category, ItemStatus, ItemRepository, CategoryRepository | Test ItemTest e ItemRepositoryTest sui vincoli e sullo stato |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Storia #75 · Task #77 | Servizio di accesso con verifica dell'hash BCrypt, stesso messaggio «Email o password errate» per email inesistente e password sbagliata, gestione del database non raggiungibile | AuthService, InvalidCredentialsException, DatabaseUnavailableException | Messaggio unico richiesto dai criteri della storia #75; servizio poi coperto dai 22 test del task #78; PR #4 |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Storia #19 · Task #66 | Errori di registrazione con campo sbagliato e messaggi dei criteri («Email non valida», «Email già in uso», «Almeno 8 caratteri»), traduzione del database non raggiungibile | Modifiche a UserRegistrationService, InvalidRegistrationDataException, EmailAlreadyRegisteredException | Test UserRegistrationErrorHandlingTest (8) con i testi esatti dei criteri; PR #4 |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Storia #80 · Task #83 | Verifica dei vincoli dello schema: test automatico su H2 e script di controllo per MySQL in Docker | SchemaConstraintsTest, db/verify-schema-mysql.sql, db/verify-schema-mysql.md | Test automatico su H2 e script di prova su MySQL in Docker |
+| Sprint 1 | 29/11/2026 | Giulia Coletta | Claude | Supporto e consultazione | Pulizia del codice consegnato (commenti rimossi) e passaggi Git per aprire le PR | — | PR #3 e #4 aperte su GitHub |
+| Sprint 1 | 29/11/2026 | Pier Paolo Caramadre | Claude | Storia #84 · Task #85 | Scheletro dell'interfaccia JavaFX nello stile del Lab 04: avvio dell'app, finestra, navigazione tra schermate, schermata principale vuota, stile grafico, test sulla separazione degli strati | AffittaloGuiApp, AffittaloWindow, Navigator, Forms, MainController, PersistenceBootstrap, DatabaseUnavailableException, principale.fxml, stile.css, ArchitectureTest | Codice letto e studiato riga per riga; `./mvnw test` (BUILD SUCCESS); app avviata con profilo h2; PR #2 approvata da Giulia |
+| Sprint 1 | 01/12/2026 | Pier Paolo Caramadre | Claude | Storia #75 · Task #76 | Schermata di accesso con email e password, link «Registrati», nome dell'utente in alto, pulsante «Esci», «Pubblica annuncio» disattivato senza accesso, controllo dei criteri di accettazione della guida aggiornata | LoginController, accesso.fxml, MainController, Navigator, AffittaloWindow | Criteri della guida aggiornata controllati uno per uno; PR #9 approvata da Giulia |
+| Sprint 1 | 01/12/2026 | Pier Paolo Caramadre | Claude | Storia #19 · Task #62 | Schermata di registrazione con città da elenco, campo mancante evidenziato, messaggi del servizio, «Registrazione completata», «Impossibile completare la registrazione, riprova più tardi», pulsante «Torna all'accesso» | RegistrationController, registrazione.fxml, CatalogService, CatalogServiceTest, stile.css | Test CatalogServiceTest; PR #10 approvata da Giulia |
+| Sprint 1 | 01/12/2026 | Pier Paolo Caramadre | Claude | Storia #3 · Task #70 | Modulo di pubblicazione in finestra separata con categoria e città da elenco, prezzo e cauzione in euro, campo sbagliato evidenziato, dati che restano nel modulo, «Annulla» senza salvare, «Annuncio pubblicato» dopo il salvataggio | PublishController, pubblica.fxml, Navigator | _Da confermare (Pier Paolo)_ |
+| Sprint 1 | 29/11–01/12/2026 | Pier Paolo Caramadre | Claude | Supporto e consultazione | Pulizia del codice (commenti rimossi), passaggi Git e spiegazione del codice del progetto | Documento di spiegazione del codice | Usato per studiare il codice e saperlo spiegare alla Review |
+| Sprint 1 | 29/11/2026 | Andrea Molle | Claude | Storia #84 · Task #86 | Porta, utente e password del database letti dal file .env (prima la porta era fissa a 3306) | application.properties, .env.example, README.md, docker-compose.yml | `./mvnw test` verde; patch rifiutata, file rivisti e committati a mano; PR #5 rivista e unita da Tommaso |
+| Sprint 1 | 29–30/11/2026 | Andrea Molle | Claude | Storia #90 · Task #91, #92 | File CSV con dati dimostrativi (50 città, 8 categorie, 10 utenti, 201 oggetti) e caricatore all'avvio solo con database vuoto | demo/*.csv, CaricatoreDatiDemo, CaricatoreDatiDemoTest | `./mvnw test` verde (74 test); patch rifiutata, file rivisti e committati a mano; PR #6 rivista e unita da Pier Paolo |
+| Sprint 1 | 30/11/2026 | Andrea Molle | Claude | Storia #75 · Task #78 | Test JUnit dell'accesso: credenziali giuste, password sbagliata, email inesistente, campi vuoti, database non raggiungibile | AuthServiceTest (20 test con mock), AuthServiceH2Test (2 test su H2) | `./mvnw test` verde (92 test); controllato che i messaggi attesi fossero il testo italiano esatto della guida; PR #7 rivista e unita da Pier Paolo |
+| Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #19 · Task #65 | Verifica dei test della registrazione già presenti | Test storedPasswordIsNotPlainText in UserRegistrationServiceH2Test (la password salvata su H2 è un hash BCrypt, non il testo in chiaro) | Letti i 31 test esistenti: mancava solo il controllo sull'hash letto dal database, aggiunto quello; `./mvnw test` verde; PR #8 rivista e unita da Pier Paolo |
+| Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #75 · Task #79 | Schermata «Servizio non disponibile» con pulsante «Riprova» quando il database è spento | non-disponibile.fxml, UnavailableController, modifiche a Navigator, AffittaloGuiApp, LoginController, timeout di connessione a 3 s, DatabaseOutageTest, AuthServiceDatabaseDownTest | Prova a mano con MySQL spento e poi riacceso (screenshot); `./mvnw test` verde (80 test); PR #11 rivista e unita da Pier Paolo |
+| Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #8 · Task #72 | Filtro degli annunci per categoria e città, con gli annunci sospesi esclusi | ItemRepository.findActiveByCategoryAndCity, SearchService.filter(Category, City), ItemFilterQueryTest (5), SearchServiceTest (2) | `./mvnw test` verde (80 test); firma del metodo concordata prima con il task #71 che la usa; PR #12 rivista e unita da Pier Paolo |
+| Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #8 · Task #71 | Schermata elenco con filtri «Categoria» e «Città», «Azzera filtri», «Nessun annuncio trovato» | elenco.fxml, ItemListController, modifiche a MainController, Navigator, stile.css, ItemListScreenTest (10) | `./mvnw test` verde (124 test); prova a mano con profilo h2 e 201 annunci; controller che usano solo i service (ArchitectureTest); elenco vuoto su H2 capito e risolto (branch nato prima dei dati demo, aggiornato con `main`); PR #13 in revisione |
+| Sprint 1 | 01/12/2026 | Andrea Molle | Claude | Storia #8 · Task #74 | Misura del tempo di caricamento dell'elenco con 200 annunci | Misura: circa 13 ms con 201 annunci; indici del database (`@Index` su categoria e città degli annunci) non necessari per la velocità di risposta | Tempo confrontato con il criterio 8 della storia #8 (sotto i 2 secondi) |
+| Sprint 1 | 29/11–01/12/2026 | Andrea Molle | Claude | Supporto e consultazione | Analisi dello stato di `main` rispetto ai criteri e delle dipendenze tra task; domande sull'architettura a strati; traccia per la Review; impaginazione di questo registro | — | Confronto con i criteri aggiornati di Taiga e con il codice del progetto |
+| Sprint 1 | _da compilare_ | Valdis Seghesio | _da compilare_ | _da compilare_ | _da compilare_ | _da compilare_ | _da compilare_ |
+
+---
+
+## Dettaglio per membro
+
+### Tommaso Zerre (Gemini)
+
+**Cosa ho chiesto.** Un docker-compose per MySQL sul modello di quello del corso, adattato
+ad Affittalo_G03, con commenti in inglese; poi un README per GitHub con i comandi del LEGGIMI.
+
+**Come ho verificato e cosa ho cambiato.** Ho avviato il container con `docker compose` e
+funzionava. Prima di caricare i file ho chiesto se `.env` e docker-compose si potessero
+mettere su GitHub: il `.env` è finito in `.gitignore` e abbiamo caricato solo
+`.env.example`. Ho chiesto anche perché il container partisse senza `.env`, per capire la
+sintassi `${VAR:-default}` invece di usarla senza saperla spiegare. Il file dell'AI non l'ho
+caricato così com'era: ho cambiato le credenziali predefinite, ho applicato il suggerimento
+sull'healthcheck (`-p$$MYSQL_ROOT_PASSWORD` invece della password scritta nel comando) e ho
+scritto nel `.env.example` commenti miei su chi legge il file e su come cambiare porta. Il
+README l'ho fatto tradurre e riordinare. Su questa base Andrea ha poi completato la lettura
+di porta e credenziali da `.env` (#86).
+
+### Giulia Coletta (Claude)
+
+**Cosa ho chiesto.** Il diagramma ER e il modello dei dati (#81), le entità City, Item e
+Category con i repository (#63, #67), il servizio di accesso con BCrypt (#77), gli errori
+della registrazione con i messaggi dei criteri (#66) e la verifica dei vincoli dello schema (#83).
+
+**Come ho verificato.** Ogni entità ha i suoi test (CityTest, CityRepositoryTest, ItemTest,
+ItemRepositoryTest); i vincoli dello schema sono controllati da SchemaConstraintsTest su H2
+e da uno script su MySQL in Docker. I messaggi d'errore sono quelli esatti dei criteri
+(«Email o password errate», «Email non valida», «Email già in uso», «Almeno 8 caratteri»).
+
+**Dopo l'AI.** Il codice generato l'ho fatto ripulire dai commenti e l'ho consegnato con PR mie. Sulle
+entità e sul servizio di accesso il team ha poi continuato a lavorare: la query di filtro
+del #72 è costruita su Item e Category, e AuthService è coperto dai 22 test del #78.
+
+### Pier Paolo Caramadre (Claude)
+
+**Cosa ho chiesto.** Lo scheletro della GUI JavaFX nello stile del Lab 04 (#85), le
+schermate di accesso (#76), registrazione (#62) e pubblicazione (#70).
+
+**Come ho verificato.** Il codice del #85 l'ho letto e studiato riga per riga, ho eseguito
+i test (BUILD SUCCESS) e avviato l'app con il profilo h2. Per #76 ho chiesto
+esplicitamente di controllare i criteri di accettazione della guida aggiornata. Le PR #2,
+#9 e #10 sono state approvate da Giulia prima dell'unione.
+
+**Dopo l'AI.** Ho fatto ripulire il codice dai commenti e mi sono fatto spiegare il progetto per
+saperlo raccontare alla Review. Lo scheletro del #85 è stato la base su cui il team ha poi
+sviluppato le schermate: Navigator e MainController sono stati estesi nei task #76, #62,
+#70, #79 e #71, ognuno rivisto e consegnato con la propria PR.
+
+### Andrea Molle (Claude)
+
+**Cosa ho chiesto.** Prima di tutto un'analisi dello stato del progetto rispetto ai criteri
+dello Sprint 1; poi aiuto sui miei task: porta del database da `.env` (#86), dati demo
+(#91, #92), test dell'accesso (#78), verifica dei test di registrazione (#65), schermata
+«Servizio non disponibile» (#79), filtro (#72), schermata elenco (#71) e misura dei tempi
+(#74). Ho fatto anche domande di comprensione sull'architettura a strati.
+
+**Come ho verificato.**
+- `./mvnw test` eseguito a ogni task, con il numero di test verdi annotato (da 70 a 124).
+- Come riferimento ho usato i criteri di accettazione aggiornati su Taiga e non il PDF
+  originale della guida, che in alcuni punti era superato (per esempio niente
+  `db/schema.sql`: le tabelle le crea Hibernate).
+- Prima di ogni task ho controllato lo stato di `main`, per partire sempre dal codice aggiornato.
+- I messaggi d'errore li ho confrontati con il testo italiano esatto della guida.
+- Prove a mano dell'app: con MySQL spento e riacceso per il #79, con il profilo h2 e i 201
+  annunci demo per il #71.
+- Ogni PR è stata rivista e unita da un compagno (Tommaso per il #86, Pier Paolo per le altre); la PR #13 del #71 è in revisione.
+
+**Cosa ho cambiato rispetto alla proposta dell'AI.**
+- Non ho applicato le patch generate: ho voluto i singoli file, li ho letti, li ho
+  sistemati dove serviva e li ho committati io.
+- Prima di partire ho valutato le dipendenze tra i task: la firma di
+  `SearchService.filter(Category, City)` del #72 l'ho fissata prima di scrivere la
+  schermata del #71, che la usa; il #74
+  l'ho misurato solo quando #71, #72 e i dati demo erano pronti.
+- Per il #65 non ho riscritto i test esistenti: ho aggiunto solo il controllo che mancava
+  (password salvata come hash e non in chiaro).
+- Quando con H2 l'elenco era vuoto ho chiesto il perché invece di aggirare il problema: il
+  branch era nato prima dell'unione dei dati demo.
+- Per il #74 la misura (circa 13 ms con 201 annunci, contro il limite di 2 secondi) mostrava
+  che gli indici del database (annotazione `@Index` sulle colonne di categoria e città della tabella degli annunci, che servirebbero a velocizzare la query di filtro) non servivano, quindi non li ho aggiunti.
+
+### Valdis Seghesio
+
+_Da compilare: cosa ho chiesto, come ho verificato, cosa ho cambiato._
+
+---
+
+## Dal codice dell'AI al codice consegnato
+
+In diversi casi l'AI ci ha dato un punto di partenza e il lavoro è poi continuato a mano:
+
+- **Ambiente (#84, #86).** Il docker-compose generato da Gemini è stato modificato da Tommaso
+  prima del primo commit (credenziali, healthcheck, commenti del `.env.example`); due giorni
+  dopo Andrea ha sistemato la porta, che l'app leggeva fissa, facendo leggere porta, utente e
+  password da `.env`.
+- **Interfaccia (#85 → #76, #62, #70, #79, #71).** Lo scheletro JavaFX iniziale è stato esteso
+  schermata per schermata da Pier Paolo e Andrea, ognuno sul proprio task e con PR separate.
+- **Modello dei dati (#63, #67, #77 → #72, #78).** Entità e servizio di accesso sono stati la
+  base per la query di filtro e per i test dell'accesso scritti in seguito.
+- **Codice proposto dall'AI non accettato così com'era.** Le patch generate non sono state
+  applicate: i file sono stati letti, corretti dove serviva e committati a mano. Per il #65 si è
+  aggiunto un solo test invece di riscrivere quelli esistenti; per il #74 la misura dei tempi
+  ha mostrato che gli indici del database sulle colonne di categoria e città non servivano.
+
+## In sintesi: come abbiamo usato l'AI
+
+- L'AI ci ha aiutato a scrivere codice, test e documentazione, ma ogni consegna è passata
+  da `./mvnw test`, dal confronto con i criteri di accettazione di Taiga e dalla revisione
+  della PR da parte di un altro membro del team.
+- I messaggi mostrati all'utente sono quelli esatti dei criteri, così alla Review si
+  verificano subito.
+- Abbiamo usato l'AI anche per capire (architettura a strati, sintassi di Docker Compose,
+  passaggi Git), così ognuno sa spiegare il codice consegnato.
