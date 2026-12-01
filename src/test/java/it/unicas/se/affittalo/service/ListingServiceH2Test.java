@@ -10,6 +10,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unicas.se.affittalo.config.PasswordConfig;
 import it.unicas.se.affittalo.error.InvalidListingDataException;
+import it.unicas.se.affittalo.error.InvalidListingDataException.Field;
 import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
@@ -30,7 +33,7 @@ import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
- * Publication on a real H2 database (Taiga task #68, criterion 8).
+ * Publication on a real H2 database (Taiga tasks #68 and #69, criterion 8).
  *
  * <p>{@code @DataJpaTest} normally runs every test in a transaction that is
  * rolled back at the end. Here it is switched off with
@@ -111,5 +114,40 @@ class ListingServiceH2Test {
         assertThrows(InvalidListingDataException.class, () -> listings.publish(
                 new PublishRequest("Trapano", null, deleted, cassino, BigDecimal.TEN, BigDecimal.ZERO)));
         assertEquals(0, items.count());
+    }
+
+    /*
+     * Task #69 on the real database: the cases of the guide go through the
+     * service, the transaction and Hibernate, not through mocks.
+     */
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+            prezzo 0                 | Trapano | 0     | 30  | PRICE_PER_DAY | Il prezzo deve essere maggiore di 0
+            prezzo negativo          | Trapano | -5    | 30  | PRICE_PER_DAY | Il prezzo deve essere maggiore di 0
+            cauzione negativa        | Trapano | 8.50  | -10 | DEPOSIT       | La cauzione non può essere negativa
+            campo obbligatorio vuoto | ''      | 8.50  | 30  | TITLE         | Campo obbligatorio
+            """)
+    @DisplayName("#69 su H2: ogni dato sbagliato è rifiutato con il suo messaggio e la tabella resta vuota")
+    void guideCaseRefused(String guideCase, String title, String price, String deposit,
+                          Field field, String message) {
+        InvalidListingDataException refused = assertThrows(InvalidListingDataException.class,
+                () -> listings.publish(new PublishRequest(title, null, diy, cassino,
+                        new BigDecimal(price), new BigDecimal(deposit))));
+
+        assertEquals(field, refused.getField());
+        assertEquals(message, refused.getMessage());
+        assertEquals(0, items.count());
+    }
+
+    @Test
+    @DisplayName("#69 su H2: cauzione 0 accettata e salvata come 0")
+    void zeroDepositIsStored() throws ListingException {
+        Item published = listings.publish(new PublishRequest("Tenda", null, diy, cassino,
+                new BigDecimal("12.00"), BigDecimal.ZERO));
+
+        Item reread = items.findById(published.getId()).orElseThrow();
+        assertEquals(0, reread.getDeposit().signum());
+        assertEquals(1, items.count());
     }
 }
