@@ -17,9 +17,11 @@ import javafx.application.Application;
  *
  * <h2>One difference from Lab 04</h2>
  * <p>When the database does not answer, Lab 04 prints an explanation and exits
- * without opening any window. We print the same explanation, but then open
- * JavaFX anyway, only to show an error dialog: who starts the app with a double
- * click never sees the console (user story #75, criterion 6).
+ * without opening any window. We print the same explanation for the developer,
+ * but then open JavaFX anyway: who starts the app with a double click never sees
+ * the console. The window shows «Servizio non disponibile, riprova più tardi»
+ * and a «Riprova» button, and stays open until the database answers (task #79,
+ * user story #75 criterion 6; see {@link UnavailableController}).
  */
 public final class AffittaloGuiApp {
 
@@ -59,8 +61,8 @@ public final class AffittaloGuiApp {
         System.err.println("Affittalo cannot reach the database.");
         System.err.println("Technical detail: " + cause.getMessage());
         System.err.println();
-        System.err.println("  1) Start MySQL:  docker compose up -d   and run the app again;");
-        System.err.println("  2) or work without Docker, with the h2 profile:");
+        System.err.println("  1) Start MySQL:  docker compose up -d   and press 'Riprova' in the window;");
+        System.err.println("  2) or work without Docker, with the h2 profile (then restart the app):");
         System.err.println("       Windows (PowerShell):  $env:SPRING_PROFILES_ACTIVE=\"h2\"");
         System.err.println("       Linux and macOS:       export SPRING_PROFILES_ACTIVE=h2");
         System.err.println();

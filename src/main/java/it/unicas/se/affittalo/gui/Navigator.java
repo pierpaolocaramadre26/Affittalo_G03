@@ -77,7 +77,8 @@ public class Navigator {
         }
     }
 
-    private static String styleSheet() {
+    /** The URL of stile.css; package-private so that the «Servizio non disponibile» screen uses it too. */
+    static String styleSheet() {
         URL css = Navigator.class.getResource(STYLE_SHEET);
         if (css == null) {
             throw new IllegalStateException("stile.css not found on the classpath");
