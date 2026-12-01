@@ -30,15 +30,22 @@ public class MainController {
     private final AuthService auth;
     private final Navigator navigator;
 
-    public MainController(AuthService auth, Navigator navigator) {
+    /** The list of listings with its filters (task #71), shown under the top bar. */
+    private final ItemListController itemList;
+
+    public MainController(AuthService auth, ItemListController itemList, Navigator navigator) {
         this.auth = auth;
+        this.itemList = itemList;
         this.navigator = navigator;
     }
 
     @FXML
     private void initialize() {
         refreshTopBar();
-        showItems();
+        // Task #71: the list is a screen of its own (elenco.fxml) placed in the
+        // centre. Loading it runs ItemListController.initialize(), which already
+        // reads every active listing (user story #8, criterion 1).
+        listContainer.getChildren().setAll(Navigator.load(ItemListController.FXML_FILE, itemList));
     }
 
     private void refreshTopBar() {
@@ -70,6 +77,8 @@ public class MainController {
         navigator.showLogin();
     }
 
+    /** After a new listing is published: read the list again, keeping the filters chosen. */
     private void showItems() {
+        itemList.refresh();
     }
 }

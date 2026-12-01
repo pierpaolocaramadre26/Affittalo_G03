@@ -149,3 +149,58 @@
 .sfondo-trasparente, .sfondo-trasparente > .viewport {
     -fx-background-color: transparent;
 }
+
+/* ---- List of listings with filters (task #71) ---- */
+
+.elenco {
+    -fx-padding: 20 24 24 24;
+}
+
+/* The filter bar looks like the cards of the login and registration screens. */
+.barra-filtri {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 12;
+    -fx-padding: 14 18 14 18;
+}
+
+.tabella-annunci {
+    -fx-background-radius: 12;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 12;
+    -fx-padding: 4;
+}
+
+.tabella-annunci .column-header,
+.tabella-annunci .column-header-background,
+.tabella-annunci .filler {
+    -fx-background-color: white;
+}
+
+.tabella-annunci .column-header .label {
+    -fx-font-weight: bold;
+    -fx-text-fill: -colore-testo-tenue;
+}
+
+.tabella-annunci .table-row-cell {
+    -fx-cell-size: 38px;
+}
+
+.tabella-annunci .table-row-cell:selected {
+    -fx-background-color: -colore-primario;
+}
+
+/* Text vertically centred in the row; amounts on the right, so that the euro signs line up. */
+.tabella-annunci .table-cell {
+    -fx-alignment: CENTER-LEFT;
+}
+
+.tabella-annunci .table-cell.colonna-importo {
+    -fx-alignment: CENTER-RIGHT;
+}
+
+/* The text inside the red box of the database error (the box is .messaggio-errore). */
+.testo-errore {
+    -fx-text-fill: -colore-errore;
+}

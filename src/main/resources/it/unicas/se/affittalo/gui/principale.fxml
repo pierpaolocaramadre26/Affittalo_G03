@@ -31,9 +31,11 @@
     </top>
 
     <center>
-        <!-- Task #71 (Andrea): the list of items is loaded in here by MainController. -->
-        <StackPane fx:id="listContainer">
-            <Label text="Qui comparirà l'elenco degli annunci (task #71)" styleClass="segnaposto"/>
-        </StackPane>
+        <!--
+          Task #71: MainController loads elenco.fxml (list of listings with the
+          filters «Categoria» and «Città») in here. Not an fx:include, because the
+          controller of the list is created by Navigator, like all the others.
+        -->
+        <StackPane fx:id="listContainer"/>
     </center>
 </BorderPane>
