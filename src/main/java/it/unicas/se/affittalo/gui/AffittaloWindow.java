@@ -1,15 +1,22 @@
 package it.unicas.se.affittalo.gui;
 
+import java.util.List;
+
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
-import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import javafx.application.Application;
-import javafx.application.Platform;
-import javafx.scene.control.Alert;
+import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 public class AffittaloWindow extends Application {
 
+    /**
+     * Spring and the services, or {@code null} while the database has not
+     * answered yet. Starts from what {@link AffittaloGuiApp#main} obtained, and
+     * is set again when «Riprova» succeeds (task #79).
+     */
     private PersistenceBootstrap bootstrap;
+
+    private Stage stage;
 
     public AffittaloWindow() {
     }
@@ -21,19 +28,55 @@ public class AffittaloWindow extends Application {
 
     @Override
     public void start(Stage stage) {
+        this.stage = stage;
         if (bootstrap == null) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Affittalo");
-            alert.setHeaderText(DatabaseUnavailableException.MESSAGE);
-            alert.setContentText("Il database non risponde. Avvia Docker con «docker compose up -d» "
-                    + "oppure usa il profilo h2 (vedi README), poi riapri l'applicazione.");
-            alert.showAndWait();
-            Platform.exit();
-            return;
+            // Task #79: the database did not answer at startup. Instead of an
+            // alert followed by Platform.exit(), the window stays open on the
+            // «Servizio non disponibile» screen, with a «Riprova» button.
+            showUnavailable();
+        } else {
+            openApplication();
         }
+        stage.show();
+    }
+
+    /** The normal start: the login screen. Navigator puts its own scene on the stage. */
+    private void openApplication() {
         Navigator navigator = new Navigator(stage, bootstrap);
         navigator.showLogin();
-        stage.show();
+    }
+
+    /** The «Servizio non disponibile, riprova più tardi» screen (task #79). */
+    private void showUnavailable() {
+        // Same command-line arguments as the first attempt (e.g. --spring.profiles.active=h2).
+        String[] args = rawArguments();
+        UnavailableController controller = new UnavailableController(
+                () -> PersistenceBootstrap.start(args),
+                this::connected);
+        Scene scene = new Scene(Navigator.load("non-disponibile.fxml", controller), 1100, 720);
+        scene.getStylesheets().add(Navigator.styleSheet());
+        stage.setTitle("Affittalo — database non raggiungibile");
+        stage.setMinWidth(900);
+        stage.setMinHeight(600);
+        stage.setScene(scene);
+    }
+
+    /** Called on the JavaFX thread when «Riprova» managed to start the database. */
+    private void connected(PersistenceBootstrap started) {
+        if (!stage.isShowing()) {
+            // The user closed the window while the attempt was running:
+            // nobody will use it, so close Spring at once.
+            started.stop();
+            return;
+        }
+        this.bootstrap = started;
+        openApplication();
+    }
+
+    private String[] rawArguments() {
+        Parameters parameters = getParameters();
+        List<String> raw = parameters == null ? List.of() : parameters.getRaw();
+        return raw.toArray(String[]::new);
     }
 
     @Override

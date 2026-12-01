@@ -44,6 +44,11 @@ public class LoginController {
             passwordField.clear();
             passwordField.requestFocus();
         } catch (DatabaseUnavailableException unreachable) {
+            // Task #79: MySQL went down after startup. The message is the exact
+            // text of the criterion («Servizio non disponibile, riprova più
+            // tardi»); the fields keep what the user typed, so retrying is just
+            // pressing «Accedi» again once the database is back. The connection
+            // pool opens new connections by itself: no restart is needed.
             Forms.showError(errorLabel, unreachable.getMessage());
         }
     }
