@@ -6,12 +6,14 @@ import java.net.URL;
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
+import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.SearchService;
 import it.unicas.se.affittalo.service.UserRegistrationService;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 public class Navigator {
@@ -62,8 +64,18 @@ public class Navigator {
     }
 
     public void openPublish(Runnable afterPublish) {
-        Forms.inform(stage, "Pubblicazione non ancora disponibile",
-                "Il modulo di pubblicazione arriva con la task #70.");
+        PublishController controller = new PublishController(
+                bootstrap.service(ListingService.class),
+                bootstrap.service(CatalogService.class),
+                afterPublish);
+        Stage form = new Stage();
+        form.initOwner(stage);
+        form.initModality(Modality.WINDOW_MODAL);
+        form.setTitle("Pubblica annuncio");
+        Scene formScene = new Scene(load("pubblica.fxml", controller));
+        formScene.getStylesheets().add(styleSheet());
+        form.setScene(formScene);
+        form.showAndWait();
     }
 
     static Parent load(String fxmlFile, Object controller) {
