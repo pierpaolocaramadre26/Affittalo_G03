@@ -7,14 +7,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.model.Category;
+import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.repository.ItemRepository;
 
 /**
@@ -45,6 +49,30 @@ class SearchServiceTest {
     }
 
     @Test
+    @DisplayName("«Categoria» only: passes the id of the category and null for the city (task #73)")
+    void categoryOnlyPassesItsId() {
+        service.filter(category(3L), null);
+
+        verify(items).findActiveByCategoryAndCity(3L, null);
+    }
+
+    @Test
+    @DisplayName("«Città» only: passes null for the category and the id of the city (task #73)")
+    void cityOnlyPassesItsId() {
+        service.filter(null, city(7L));
+
+        verify(items).findActiveByCategoryAndCity(null, 7L);
+    }
+
+    @Test
+    @DisplayName("both filters: passes both ids, the category first (task #73)")
+    void bothFiltersPassBothIds() {
+        service.filter(category(3L), city(7L));
+
+        verify(items).findActiveByCategoryAndCity(3L, 7L);
+    }
+
+    @Test
     @DisplayName("database down: «Servizio non disponibile», not an exception of Spring")
     void databaseDown() {
         when(items.findActiveByCategoryAndCity(any(), any()))
@@ -53,5 +81,18 @@ class SearchServiceTest {
         DatabaseUnavailableException error = assertThrows(DatabaseUnavailableException.class,
                 () -> service.filter(null, null));
         assertEquals("Servizio non disponibile, riprova più tardi", error.getMessage());
+    }
+
+    /** A category as the ComboBox gives it: already saved, so with an id. */
+    private static Category category(long id) {
+        Category category = new Category("Fai da te");
+        ReflectionTestUtils.setField(category, "id", id);
+        return category;
+    }
+
+    private static City city(long id) {
+        City city = new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000"));
+        ReflectionTestUtils.setField(city, "id", id);
+        return city;
     }
 }
