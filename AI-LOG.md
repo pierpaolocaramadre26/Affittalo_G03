@@ -42,7 +42,9 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint 1 | 28/11/2026 | Valdis Seghesio | Claude | Storia #19 · Task #64 | pom.xml del progetto sul modello del Lab 04, scelta della libreria per l'hash, entità User con email unica anche nel database, repository, servizio di registrazione con BCrypt e casi limite (email con maiuscole e spazi, limite di 72 byte di BCrypt, due registrazioni con la stessa email nello stesso istante), profilo H2 | pom.xml, AffittaloApplication, PasswordConfig, User, UserRepository, RegistrationRequest, UserRegistrationService, RegistrationException, InvalidRegistrationDataException, EmailAlreadyRegisteredException, application-h2.properties; UserRegistrationServiceTest, UserRegistrationServiceH2Test, UserRepositoryTest, AffittaloApplicationTest, UserRegistrationMySqlIT | `./mvnw test` verde (27 test); errore su H2 con la tabella `user` capito e risolto (`USER` è parola riservata, tabella rinominata `users`); controllato che nel database finisca solo l'hash e che `matches` riconosca la password giusta; test su MySQL saltato se Docker è spento; codice poi esteso da #63, #65, #66 e #62 |
 | Sprint 1 | 01/12/2026 | Valdis Seghesio | Claude | Storia #3 · Task #68 | Servizio di pubblicazione: solo con utente collegato, campi obbligatori, «Il prezzo deve essere maggiore di 0», «La cauzione non può essere negativa», categoria esistente, salvataggio in transazione con «Annuncio pubblicato» solo dopo il commit, database spento tradotto in «Servizio non disponibile» | ListingService, PublishRequest, ListingException, InvalidListingDataException, NotLoggedInException; ListingServiceTest (28 con mock), ListingServiceH2Test (2 su H2) | `./mvnw test` verde (161 test, con il JDK 21: con il 27 Mockito non crea i mock); messaggi confrontati con il testo esatto dei criteri 4 e 5 della storia #3; regole riusate da `Item` (#67) invece di riscriverle; firma `publish(PublishRequest)` e campo sbagliato (`getField()`) pensati per il modulo del #70 |
 | Sprint 1 | 01/12/2026 | Valdis Seghesio | Claude | Storia #3 · Task #69 | Test JUnit delle regole dell'annuncio: i 7 casi della guida, valori di confine, ordine degli errori con più campi sbagliati, casi della guida anche sul database | ListingServiceTest riorganizzato con `@Nested` (52 casi, gruppo «Casi della guida #69»), ListingServiceH2Test esteso (7 test con commit reale) | `./mvnw test` verde (190 test); ogni caso della guida riconoscibile per nome nel report; messaggi attesi scritti a mano nei test; un test sbagliato (due verifiche nello stesso test) trovato e diviso |
-| Sprint 1 | 28/11–01/12/2026 | Valdis Seghesio | Claude | Supporto e consultazione | Spiegazione riga per riga del codice di #64, #68 e #69, domande sulle transazioni di Spring e sui test, passaggi Git, messaggi per il team | — | Usato per saper spiegare il codice alla Review |
+| Sprint 1 | 02/12/2026 | Valdis Seghesio | Claude | Storia #90 · Task #93 | Test JUnit: nessun duplicato al secondo avvio; l'app avviata davvero due volte sullo stesso database H2 (non solo `load()` chiamato due volte nella stessa transazione), conteggi e righe invariati, password salvate come hash BCrypt e non in chiaro | DemoDataSecondLaunchTest (3 test: secondo avvio, password dopo due avvii, caricatore che guarda solo la tabella utenti) con `PersistenceBootstrap.start`, H2 con nome casuale, `DB_CLOSE_DELAY=-1` e `ddl-auto=update` | `./mvnw test` verde (193 test); controllato che il test fallisca togliendo per prova il controllo sulla tabella utenti nel caricatore (3 test rossi), poi codice rimesso com'era; nessuna modifica al codice di produzione |
+| Sprint 1 | 02/12/2026 | Valdis Seghesio | Claude | Storia #8 · Task #73 | Test JUnit del filtro: i 5 casi della guida (nessun filtro, solo categoria, solo città, entrambi, nessun risultato) passando da `SearchService`, il metodo che usa la schermata; annunci sospesi mai mostrati con qualsiasi combinazione di filtri; filtro controllato sui 201 annunci dimostrativi | SearchServiceH2Test (22 test con `@Nested`: «Casi della guida #73», annunci sospesi con `@CsvSource` su 11 combinazioni, dati dimostrativi con somme per categoria e città e intersezione dei due filtri), SearchServiceTest (3 test in più: id passati al repository) | `./mvnw test` verde (218 test); i test di Andrea (#72) lasciati com'erano e completati; controllato che i test falliscano togliendo per prova dalla query la condizione sullo stato (14 rossi) e quella sulla città (6 rossi), poi query rimessa com'era |
+| Sprint 1 | 28/11–01/12/2026 | Valdis Seghesio | Claude | Supporto e consultazione | Spiegazione riga per riga del codice di #64, #68, #69, #93 e #73, domande sulle transazioni di Spring e sui test, passaggi Git, messaggi per il team | — | Usato per saper spiegare il codice alla Review |
 
 ---
 
@@ -135,11 +137,13 @@ nel codice dei colleghi, poi ho proceduto un passo alla volta facendomi spiegare
 `spring-security-crypto`), l'entità User, il repository, il servizio di registrazione e i casi limite
 che rischiavo di dimenticare. Per il #68 il servizio di pubblicazione, con la domanda su come avere
 una transazione e insieme il messaggio «Servizio non disponibile» a database spento. Per il #69 come
-rendere i test dei casi della guida facili da verificare alla Review.
+rendere i test dei casi della guida facili da verificare alla Review. Per il #93 come provare un vero
+«secondo avvio» dell'app in un test, visto che con il profilo h2 il database sparisce alla chiusura. Per il #73 cosa mancava ai test del filtro
+già scritti da Andrea con la #72.
 
 **Come ho verificato.**
 - `./mvnw test` eseguito a ogni passo, con il numero di test verdi annotato (27 per il #64, 161
-  dopo il #68, 190 dopo il #69), tutto su H2 perché non ho Docker.
+  dopo il #68, 190 dopo il #69, 193 dopo il #93, 218 dopo il #73), tutto su H2 perché non ho Docker.
 - Il primo `./mvnw test` sul mio PC dopo #68 e #69 dava 72 errori: Maven usava il JDK 27, con cui
   Mockito non riesce a modificare le classi per creare i mock. Ho capito la causa, ho impostato
   `JAVA_HOME` sul JDK 21 (openjdk-21.0.2, la versione del progetto) e rilanciato: tutto verde.
@@ -164,6 +168,15 @@ rendere i test dei casi della guida facili da verificare alla Review.
   importi): senza, un errore di battitura arrivava al database e l'utente leggeva un messaggio falso.
 - Per il #69 non ho riscritto i test del #68: li ho raggruppati per regola e ho aggiunto solo i casi
   che mancavano. Un mio test falliva perché verificava due cose insieme: l'ho diviso.
+- Per il #93 c'era già un test di Andrea (#92) che chiamava `load()` due volte, ma dentro la stessa
+  transazione di `@DataJpaTest`: non è un secondo avvio. Ho chiesto di avviare l'app vera due volte
+  con `PersistenceBootstrap`, come fa la GUI, sullo stesso H2 in memoria (`DB_CLOSE_DELAY=-1` e
+  `ddl-auto=update` al posto di `create-drop`). Ho anche chiesto come essere sicuro che il test
+  serva: togliendo per prova il controllo sulla tabella utenti nel caricatore i test diventano rossi.
+- Per il #73 i cinque casi della guida c'erano già sulla query del repository (#72): non li ho
+  riscritti, li ho provati attraverso `SearchService`, con gli annunci sospesi in ogni combinazione
+  di filtri e sui 201 annunci dimostrativi. Per essere sicuro che i test servano ho rotto per prova
+  la query (senza la condizione sullo stato, poi senza quella sulla città): i test diventano rossi.
 - Le patch proposte le ho applicate io con `git apply` sul branch `Hal9000`, dopo averlo allineato
   a `main`, con un commit separato per il #68 e per il #69. Controllando i commit con
   `git show --stat` ho visto che i due file `.patch` erano finiti per errore nel commit del #68:
