@@ -46,6 +46,12 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint 1 | 02/12/2026 | Valdis Seghesio | Claude | Storia #8 · Task #73 | Test JUnit del filtro: i 5 casi della guida (nessun filtro, solo categoria, solo città, entrambi, nessun risultato) passando da `SearchService`, il metodo che usa la schermata; annunci sospesi mai mostrati con qualsiasi combinazione di filtri; filtro controllato sui 201 annunci dimostrativi | SearchServiceH2Test (22 test con `@Nested`: «Casi della guida #73», annunci sospesi con `@CsvSource` su 11 combinazioni, dati dimostrativi con somme per categoria e città e intersezione dei due filtri), SearchServiceTest (3 test in più: id passati al repository) | `./mvnw test` verde (218 test); i test di Andrea (#72) lasciati com'erano e completati; controllato che i test falliscano togliendo per prova dalla query la condizione sullo stato (14 rossi) e quella sulla città (6 rossi), poi query rimessa com'era |
 | Sprint 1 | 28/11–01/12/2026 | Valdis Seghesio | Claude | Supporto e consultazione | Spiegazione riga per riga del codice di #64, #68, #69, #93 e #73, domande sulle transazioni di Spring e sui test, passaggi Git, messaggi per il team | — | Usato per saper spiegare il codice alla Review |
 
+## Sprint 2 (dal 03/12/2026)
+
+| Sprint | Data | Membro | Strumento | Storia o task | Cosa è stato chiesto | Cosa si è usato | Come è stato verificato |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sprint 2 | 03/12/2026 | Valdis Seghesio | Claude | Storia #96 · Task #99 | Entità Availability e Booking con chiavi esterne, CHECK sulle date e sugli importi, indici su (oggetto, inizio, fine), stati della prenotazione con etichetta italiana, prezzo e cauzione copiati nella prenotazione, regole nel costruttore come in Item | BookingStatus, Availability, Booking; AvailabilityTest (4), BookingTest (14), AvailabilityBookingSchemaTest (15 su H2) | `./mvnw test` verde (251 test); tabelle generate con `ddl-auto=update` e SQL letto nel log (CHECK con i nomi giusti, CHECK sui sei stati, due indici); righe sbagliate inserite con SQL nativo e rifiutate dal database; prezzo dell'oggetto cambiato dopo la prenotazione e prenotazione rimasta con il prezzo vecchio |
+
 ---
 
 ## Dettaglio per membro
@@ -186,6 +192,15 @@ già scritti da Andrea con la #72.
 alla città (#63) e messo i messaggi dei criteri (#66), Andrea ha aggiunto il test sull'hash (#65),
 Pier Paolo ha costruito la schermata di registrazione (#62). Il servizio del #68 è quello che chiama
 il modulo di pubblicazione del #70.
+
+**Sprint 2 (#99).** Ho chiesto un piano prima del codice e ho deciso io i punti aperti: il totale è
+prezzo × giorni con entrambe le date incluse (dal 5 al 5 è un giorno) e la cauzione resta a parte,
+perché viene restituita. Prezzo e cauzione sono copiati nella prenotazione, così un cambio di prezzo
+del proprietario non tocca le richieste già fatte: l'ho fatto provare con un test che cambia il prezzo
+nel database dopo la prenotazione. Ho lasciato fuori dalle entità le regole che dipendono da altri dati
+o dalla data di oggi (date nel passato, sovrapposizioni, proprietario che prenota il proprio oggetto),
+che spettano ai service delle task successive. Ho chiesto anche cosa succede se il totale non sta
+in DECIMAL(8,2): il costruttore lo rifiuta prima che arrivi al database.
 
 ---
 
