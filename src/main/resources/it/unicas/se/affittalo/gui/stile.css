@@ -165,39 +165,39 @@
     -fx-padding: 14 18 14 18;
 }
 
-.tabella-annunci {
+.griglia-annunci {
+    -fx-padding: 4 2 16 2;
+}
+
+.scheda-annuncio {
+    -fx-background-color: white;
     -fx-background-radius: 12;
     -fx-border-color: -colore-bordo;
     -fx-border-radius: 12;
-    -fx-padding: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 10, 0, 0, 2);
 }
 
-.tabella-annunci .column-header,
-.tabella-annunci .column-header-background,
-.tabella-annunci .filler {
-    -fx-background-color: white;
+.scheda-annuncio:hover {
+    -fx-border-color: -colore-primario;
 }
 
-.tabella-annunci .column-header .label {
+.testo-scheda {
+    -fx-padding: 10 12 12 12;
+}
+
+.titolo-scheda {
     -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.prezzo-scheda {
+    -fx-text-fill: -colore-primario;
+    -fx-font-weight: bold;
+}
+
+.citta-scheda {
     -fx-text-fill: -colore-testo-tenue;
-}
-
-.tabella-annunci .table-row-cell {
-    -fx-cell-size: 38px;
-}
-
-.tabella-annunci .table-row-cell:selected {
-    -fx-background-color: -colore-primario;
-}
-
-/* Text vertically centred in the row; amounts on the right, so that the euro signs line up. */
-.tabella-annunci .table-cell {
-    -fx-alignment: CENTER-LEFT;
-}
-
-.tabella-annunci .table-cell.colonna-importo {
-    -fx-alignment: CENTER-RIGHT;
+    -fx-font-size: 12px;
 }
 
 /* The text inside the red box of the database error (the box is .messaggio-errore). */

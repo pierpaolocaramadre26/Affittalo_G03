@@ -24,6 +24,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import javafx.fxml.FXML;
+import javafx.geometry.Rectangle2D;
 
 /**
  * The list screen of task #71 without opening a window.
@@ -130,14 +131,17 @@ class ItemListScreenTest {
         }
 
         @Test
-        @DisplayName("criterion 2: columns title, price per day, deposit and city, in this order")
-        void columns() {
-            List<String> headers = new ArrayList<>();
-            NodeList columns = listFxml.getElementsByTagName("TableColumn");
-            for (int i = 0; i < columns.getLength(); i++) {
-                headers.add(((Element) columns.item(i)).getAttribute("text"));
-            }
-            assertEquals(List.of("Titolo", "Prezzo al giorno", "Cauzione", "Città"), headers);
+        @DisplayName("user story #141, criteria 1 and 5: the listings are cards in a grid that wraps, not table rows")
+        void cardsInAGrid() {
+            assertEquals(0, listFxml.getElementsByTagName("TableView").getLength());
+            assertEquals("FlowPane", byId("cardPane").getTagName());
+            assertEquals("ScrollPane", byId("cardScroll").getTagName());
+        }
+
+        @Test
+        @DisplayName("user story #141, criterion 7: the placeholder image is on the classpath")
+        void placeholderImage() {
+            assertNotNull(ItemListController.class.getResource(ItemListController.PLACEHOLDER_IMAGE));
         }
     }
 
@@ -152,6 +156,25 @@ class ItemListScreenTest {
             assertEquals("12,50 €", plain(ItemListController.formatEuro(new BigDecimal("12.50"))));
             assertEquals("0,00 €", plain(ItemListController.formatEuro(BigDecimal.ZERO)));
             assertEquals("1.250,00 €", plain(ItemListController.formatEuro(new BigDecimal("1250"))));
+        }
+
+        @Test
+        @DisplayName("user story #141, criterion 3: «8,50 € al giorno»")
+        void pricePerDay() {
+            assertEquals("8,50 € al giorno", plain(ItemListController.formatPricePerDay(new BigDecimal("8.50"))));
+        }
+
+        @Test
+        @DisplayName("user story #141, criterion 4: the cover is cropped, never stretched")
+        void coverIsCroppedNotStretched() {
+            Rectangle2D wide = ItemListController.fillViewport(400, 200, 220, 150);
+            Rectangle2D tall = ItemListController.fillViewport(300, 600, 220, 150);
+
+            assertEquals(220.0 / 150.0, wide.getWidth() / wide.getHeight(), 0.0001);
+            assertEquals(220.0 / 150.0, tall.getWidth() / tall.getHeight(), 0.0001);
+            assertEquals(200, wide.getHeight(), 0.0001);
+            assertEquals(300, tall.getWidth(), 0.0001);
+            assertTrue(wide.getMinX() > 0 && tall.getMinY() > 0);
         }
 
         @Test
