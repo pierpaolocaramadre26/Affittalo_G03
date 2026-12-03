@@ -62,6 +62,26 @@ class BookingTest {
     }
 
     @Test
+    @DisplayName("confirm() turns a PENDING booking into CONFIRMED («Confermata»), task #101")
+    void confirmPending() {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+
+        booking.confirm();
+
+        assertEquals(BookingStatus.CONFIRMED, booking.getStatus());
+        assertEquals("Confermata", booking.getStatus().getLabel());
+    }
+
+    @Test
+    @DisplayName("a booking that is no longer PENDING cannot be confirmed again")
+    void confirmTwiceIsRefused() {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+        booking.confirm();
+
+        assertThrows(IllegalStateException.class, booking::confirm);
+    }
+
+    @Test
     @DisplayName("inverted dates are refused: the booking cannot even be created")
     void invertedDatesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Booking(drill("8.50"), LUCIA, MAY_7, MAY_5));

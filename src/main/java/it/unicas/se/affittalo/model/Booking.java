@@ -127,6 +127,24 @@ public class Booking {
         this.requestedAt = LocalDateTime.now();
     }
 
+    /**
+     * The owner accepts the request: the booking goes from PENDING
+     * («In attesa») to CONFIRMED («Confermata»).
+     *
+     * <p>Only a request still waiting can be confirmed: a booking already
+     * rejected, cancelled or confirmed cannot go back to CONFIRMED. The demo
+     * data (task #101) uses this method to create its confirmed bookings, so
+     * they follow the same path as a real one: created PENDING, then confirmed.
+     *
+     * @throws IllegalStateException if the booking is not PENDING
+     */
+    public void confirm() {
+        if (status != BookingStatus.PENDING) {
+            throw new IllegalStateException("only a PENDING booking can be confirmed, this one is " + status);
+        }
+        this.status = BookingStatus.CONFIRMED;
+    }
+
     /** Number of days, both ends included: from 5 to 5 is 1, from 5 to 7 is 3. */
     public static long days(LocalDate startDate, LocalDate endDate) {
         return ChronoUnit.DAYS.between(startDate, endDate) + 1;
