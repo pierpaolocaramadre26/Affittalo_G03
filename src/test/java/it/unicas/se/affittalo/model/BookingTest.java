@@ -1,0 +1,107 @@
+package it.unicas.se.affittalo.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/**
+ * The rules of {@link Booking} and the labels of {@link BookingStatus}
+ * (user story #96), without Spring and without a database.
+ */
+@DisplayName("Booking")
+class BookingTest {
+
+    private static final City CASSINO =
+            new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000"));
+    private static final Category DIY = new Category("Fai da te");
+    private static final User MARIO = new User("Mario", "Rossi", "mario@example.com",
+            "$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy", CASSINO);
+    private static final User LUCIA = new User("Lucia", "Bianchi", "lucia@example.com",
+            "$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy", CASSINO);
+
+    private static final LocalDate MAY_5 = LocalDate.of(2027, 5, 5);
+    private static final LocalDate MAY_7 = LocalDate.of(2027, 5, 7);
+
+    private static Item drill(String price) {
+        return new Item("Trapano Bosch", null, new BigDecimal(price), new BigDecimal("30.00"), MARIO, DIY, CASSINO);
+    }
+
+    @Test
+    @DisplayName("a new booking is PENDING («In attesa»), has a request time and copies price and deposit")
+    void newBooking() {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+
+        assertEquals(BookingStatus.PENDING, booking.getStatus());
+        assertEquals("In attesa", booking.getStatus().getLabel());
+        assertNotNull(booking.getRequestedAt());
+        assertEquals(new BigDecimal("8.50"), booking.getPricePerDay());
+        assertEquals(new BigDecimal("30.00"), booking.getDeposit());
+        assertEquals(LUCIA, booking.getRenter());
+    }
+
+    @ParameterizedTest(name = "from {0} to {1}: {2} days, total {3}")
+    @CsvSource({
+            "2027-05-05, 2027-05-05, 1, 8.50",
+            "2027-05-05, 2027-05-07, 3, 25.50",
+            "2027-05-30, 2027-06-02, 4, 34.00",
+    })
+    @DisplayName("total = price per day × days, both dates included, deposit excluded")
+    void total(LocalDate start, LocalDate end, long days, String total) {
+        Booking booking = new Booking(drill("8.50"), LUCIA, start, end);
+
+        assertEquals(days, booking.getDays());
+        assertEquals(new BigDecimal(total), booking.getTotal());
+    }
+
+    @Test
+    @DisplayName("inverted dates are refused: the booking cannot even be created")
+    void invertedDatesAreRefused() {
+        assertThrows(IllegalArgumentException.class, () -> new Booking(drill("8.50"), LUCIA, MAY_7, MAY_5));
+    }
+
+    @Test
+    @DisplayName("null item, renter or dates are refused")
+    void nullsAreRefused() {
+        Item drill = drill("8.50");
+        assertThrows(IllegalArgumentException.class, () -> new Booking(null, LUCIA, MAY_5, MAY_7));
+        assertThrows(IllegalArgumentException.class, () -> new Booking(drill, null, MAY_5, MAY_7));
+        assertThrows(IllegalArgumentException.class, () -> new Booking(drill, LUCIA, null, MAY_7));
+        assertThrows(IllegalArgumentException.class, () -> new Booking(drill, LUCIA, MAY_5, null));
+    }
+
+    @Test
+    @DisplayName("a total that does not fit in DECIMAL(8,2) is refused")
+    void tooLargeTotalIsRefused() {
+        // 999,999.99 € a day for two days: 1,999,999.98 €, more than DECIMAL(8,2) can hold.
+        assertThrows(IllegalArgumentException.class,
+                () -> new Booking(drill("999999.99"), LUCIA, MAY_5, MAY_5.plusDays(1)));
+    }
+
+    @ParameterizedTest(name = "{0} is shown as «{1}»")
+    @CsvSource({
+            "PENDING, In attesa",
+            "CONFIRMED, Confermata",
+            "REJECTED, Rifiutata",
+            "IN_PROGRESS, In corso",
+            "COMPLETED, Conclusa",
+            "CANCELLED, Annullata",
+    })
+    @DisplayName("each status has its Italian label")
+    void labels(BookingStatus status, String label) {
+        assertEquals(label, status.getLabel());
+    }
+
+    @Test
+    @DisplayName("there are exactly six statuses")
+    void sixStatuses() {
+        assertEquals(6, BookingStatus.values().length);
+    }
+}

@@ -1,0 +1,199 @@
+package it.unicas.se.affittalo.model;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+
+import org.hibernate.annotations.Check;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/**
+ * A renter's request to rent an item for some days (user story #96).
+ *
+ * <h2>Why price and deposit are copied here</h2>
+ * <p>The booking keeps its own copy of the price per day and of the deposit,
+ * taken from the item when the booking is created. If the owner later changes
+ * the price of the item, the bookings already made keep the price the renter
+ * accepted. Reading {@code item.getPricePerDay()} instead would silently change
+ * the amount of every old booking.
+ *
+ * <h2>The total</h2>
+ * <p>{@code total = pricePerDay × days}, where both dates count: from 5 to 7
+ * is three days. The deposit is not part of the total, because it is given
+ * back when the item is returned; it stays a separate amount, as in {@link Item}.
+ *
+ * <h2>The rules, checked twice</h2>
+ * <p>As in {@link Item}: the constructor refuses wrong values, and the CHECK
+ * constraints below refuse them again in the database, in case anything
+ * bypasses the Java code. The CHECK on the six statuses is not written here:
+ * Hibernate generates it by itself from the enum.
+ */
+@Entity
+@Table(name = "bookings",
+        indexes = @Index(name = "idx_bookings_item_dates", columnList = "item_id, start_date, end_date"))
+@Check(name = "ck_bookings_dates", constraints = "end_date >= start_date")
+@Check(name = "ck_bookings_price_positive", constraints = "price_per_day > 0")
+@Check(name = "ck_bookings_deposit_not_negative", constraints = "deposit >= 0")
+@Check(name = "ck_bookings_total_positive", constraints = "total > 0")
+public class Booking {
+
+    /** Largest value that fits in DECIMAL(8,2). */
+    static final BigDecimal MAX_AMOUNT = new BigDecimal("999999.99");
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "item_id", nullable = false, foreignKey = @ForeignKey(name = "fk_bookings_item"))
+    private Item item;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "renter_id", nullable = false, foreignKey = @ForeignKey(name = "fk_bookings_renter"))
+    private User renter;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDate startDate;
+
+    @Column(name = "end_date", nullable = false)
+    private LocalDate endDate;
+
+    @Column(name = "requested_at", nullable = false)
+    private LocalDateTime requestedAt;
+
+    /** As text, never as a number: see {@link Item}. IN_PROGRESS is the longest, 11 characters. */
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "status", length = 11, nullable = false)
+    private BookingStatus status;
+
+    /** Copied from the item when the booking is created. DECIMAL(8,2). */
+    @Column(name = "price_per_day", precision = 8, scale = 2, nullable = false)
+    private BigDecimal pricePerDay;
+
+    /** Copied from the item when the booking is created. DECIMAL(8,2). */
+    @Column(name = "deposit", precision = 8, scale = 2, nullable = false)
+    private BigDecimal deposit;
+
+    /** pricePerDay × days, deposit excluded. DECIMAL(8,2). */
+    @Column(name = "total", precision = 8, scale = 2, nullable = false)
+    private BigDecimal total;
+
+    /** Required by JPA. */
+    protected Booking() {
+    }
+
+    /**
+     * Creates a new PENDING booking, requested now, with price and deposit
+     * copied from the item.
+     *
+     * @throws IllegalArgumentException if a value is null, the end comes before
+     *         the start, or the total does not fit in DECIMAL(8,2)
+     */
+    public Booking(Item item, User renter, LocalDate startDate, LocalDate endDate) {
+        if (item == null || renter == null) {
+            throw new IllegalArgumentException("item and renter must not be null");
+        }
+        if (!Availability.isValidPeriod(startDate, endDate)) {
+            throw new IllegalArgumentException("start and end date must not be null, and end must not be before start");
+        }
+        BigDecimal computedTotal = item.getPricePerDay().multiply(BigDecimal.valueOf(days(startDate, endDate)));
+        if (computedTotal.compareTo(MAX_AMOUNT) > 0) {
+            throw new IllegalArgumentException("total must not exceed " + MAX_AMOUNT);
+        }
+        this.item = item;
+        this.renter = renter;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.pricePerDay = item.getPricePerDay();
+        this.deposit = item.getDeposit();
+        this.total = computedTotal;
+        this.status = BookingStatus.PENDING;
+        this.requestedAt = LocalDateTime.now();
+    }
+
+    /** Number of days, both ends included: from 5 to 5 is 1, from 5 to 7 is 3. */
+    public static long days(LocalDate startDate, LocalDate endDate) {
+        return ChronoUnit.DAYS.between(startDate, endDate) + 1;
+    }
+
+    /** Number of days of this booking, both ends included. */
+    public long getDays() {
+        return days(startDate, endDate);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Item getItem() {
+        return item;
+    }
+
+    public User getRenter() {
+        return renter;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public LocalDateTime getRequestedAt() {
+        return requestedAt;
+    }
+
+    public BookingStatus getStatus() {
+        return status;
+    }
+
+    public BigDecimal getPricePerDay() {
+        return pricePerDay;
+    }
+
+    public BigDecimal getDeposit() {
+        return deposit;
+    }
+
+    public BigDecimal getTotal() {
+        return total;
+    }
+
+    /** Same id, same row. See {@link City#equals(Object)}. */
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        return other instanceof Booking booking && id != null && id.equals(booking.id);
+    }
+
+    /** Constant, see {@link City#hashCode()}. */
+    @Override
+    public int hashCode() {
+        return Booking.class.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "Booking[" + id + ", " + startDate + " - " + endDate + ", " + total + " EUR, " + status + "]";
+    }
+}
