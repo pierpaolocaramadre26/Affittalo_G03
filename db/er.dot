@@ -1,6 +1,6 @@
 digraph ER {
   graph [rankdir=LR, fontname="Helvetica", nodesep=0.8, ranksep=1.2, bgcolor="white",
-         label="Affittalo – Data model (Sprint I)", labelloc=t, fontsize=18];
+         label="Affittalo – Data model (Sprint II)", labelloc=t, fontsize=18];
   node  [shape=plain, fontname="Helvetica", fontsize=11];
   edge  [fontname="Helvetica", fontsize=10, color="#444444"];
 
@@ -49,8 +49,52 @@ digraph ER {
    <tr><td align="left" colspan="2"><i>UNIQUE (name, province)</i></td></tr>
   </table>>];
 
+  item_photos [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#3f8f5f" colspan="2"><font color="white"><b>item_photos</b> (ItemPhoto)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left" port="item_id"><i>item_id</i></td><td align="left">BIGINT FK → items</td></tr>
+   <tr><td align="left">position</td><td align="left">INT CHECK 0..4 (0 = cover)</td></tr>
+   <tr><td align="left">content_type</td><td align="left">VARCHAR(10) image/jpeg | image/png</td></tr>
+   <tr><td align="left">data</td><td align="left">LONGBLOB NOT NULL (max 5 MB)</td></tr>
+   <tr><td align="left">thumbnail</td><td align="left">LONGBLOB NOT NULL</td></tr>
+   <tr><td align="left" colspan="2"><i>UNIQUE (item_id, position)</i></td></tr>
+  </table>>];
+
+  availabilities [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#3f8f5f" colspan="2"><font color="white"><b>availabilities</b> (Availability)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left" port="item_id"><i>item_id</i></td><td align="left">BIGINT FK → items</td></tr>
+   <tr><td align="left">start_date</td><td align="left">DATE NOT NULL</td></tr>
+   <tr><td align="left">end_date</td><td align="left">DATE NOT NULL</td></tr>
+   <tr><td align="left" colspan="2"><i>CHECK end_date &gt;= start_date</i></td></tr>
+   <tr><td align="left" colspan="2"><i>INDEX (item_id, start_date, end_date)</i></td></tr>
+  </table>>];
+
+  bookings [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#3f8f5f" colspan="2"><font color="white"><b>bookings</b> (Booking)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left" port="item_id"><i>item_id</i></td><td align="left">BIGINT FK → items</td></tr>
+   <tr><td align="left" port="renter_id"><i>renter_id</i></td><td align="left">BIGINT FK → users</td></tr>
+   <tr><td align="left">start_date</td><td align="left">DATE NOT NULL</td></tr>
+   <tr><td align="left">end_date</td><td align="left">DATE NOT NULL</td></tr>
+   <tr><td align="left">requested_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
+   <tr><td align="left">status</td><td align="left">VARCHAR(11) PENDING | CONFIRMED | REJECTED<br align="left"/>| IN_PROGRESS | COMPLETED | CANCELLED</td></tr>
+   <tr><td align="left">price_per_day</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
+   <tr><td align="left">deposit</td><td align="left">DECIMAL(8,2) CHECK &gt;= 0</td></tr>
+   <tr><td align="left">total</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
+   <tr><td align="left" colspan="2"><i>CHECK end_date &gt;= start_date</i></td></tr>
+   <tr><td align="left" colspan="2"><i>INDEX (item_id, start_date, end_date)</i></td></tr>
+  </table>>];
+
   users:pk:e      -> items:owner_id:w [label="owns\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   categories:pk:e -> items:category_id:w [label="classifies\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   cities:pk:e     -> items:city_id:w [label="is located in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   cities:pk:e     -> users:city_id:w [label="lives in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  items:pk:e      -> item_photos:item_id:w [label="is shown in\n1 — N (1..5)", arrowhead=crow, arrowtail=tee, dir=both];
+  items:pk:e      -> availabilities:item_id:w [label="is available in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  items:pk:e      -> bookings:item_id:w [label="is booked in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  users:pk:e      -> bookings:renter_id:w [label="rents\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
 }
