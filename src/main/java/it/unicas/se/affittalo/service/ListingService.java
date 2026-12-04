@@ -1,6 +1,9 @@
 package it.unicas.se.affittalo.service;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
@@ -16,20 +19,25 @@ import it.unicas.se.affittalo.error.NotLoggedInException;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
+import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
+import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
 
 /**
  * Publishes listings (Taiga task #68, user story #3). The guide calls it
  * "AnnuncioService".
  *
  * <p>Steps, in order: somebody must be logged in; the form must be complete
- * and valid; category and city must exist in the database; then the item is
- * saved in a transaction. The method returns only after the commit, so the
- * GUI shows {@link #PUBLISHED} only when the listing is really in the database
- * (criterion 8).
+ * and valid; the photos must be from 1 to 5 valid JPG or PNG files (task
+ * #136, user story #128); category and city must exist in the database; then
+ * the item and its photos are saved in one transaction. The method returns
+ * only after the commit, so the GUI shows {@link #PUBLISHED} only when the
+ * listing and all its photos are really in the database (criterion 8 of story
+ * #3, criterion 11 of story #128).
  */
 @Service
 public class ListingService {
@@ -47,6 +55,13 @@ public class ListingService {
     static final String DESCRIPTION_TOO_LONG = "Massimo " + ListingService.MAX_DESCRIPTION_LENGTH + " caratteri";
     static final String AMOUNT_NOT_VALID = "Importo non valido: al massimo 999999,99 euro, con due decimali";
 
+    /** The photos (user story #128): the exact words of criteria 2, 3, 4, 7 and 8. */
+    static final String PHOTO_FORMAT_NOT_SUPPORTED = "Formato non supportato, usa JPG o PNG";
+    static final String PHOTO_TOO_BIG = "La foto supera i 5 MB";
+    static final String PHOTO_UNREADABLE = "Impossibile leggere la foto";
+    static final String PHOTO_REQUIRED = "Aggiungi almeno una foto";
+    static final String TOO_MANY_PHOTOS = "Puoi aggiungere al massimo " + ItemPhoto.MAX_PHOTOS_PER_ITEM + " foto";
+
     /** The sizes of the columns of {@code items}: a longer value would make the INSERT fail. */
     public static final int MAX_TITLE_LENGTH = 100;
     public static final int MAX_DESCRIPTION_LENGTH = 1000;
@@ -55,6 +70,7 @@ public class ListingService {
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999.99");
 
     private final ItemRepository items;
+    private final ItemPhotoRepository photos;
     private final CategoryRepository categories;
     private final CityRepository cities;
     private final AuthService auth;
@@ -65,9 +81,10 @@ public class ListingService {
      * {@link PlatformTransactionManager} is the object that Spring Boot already
      * creates for JPA; the unit tests pass a mock.
      */
-    public ListingService(ItemRepository items, CategoryRepository categories, CityRepository cities,
-                          AuthService auth, PlatformTransactionManager transactionManager) {
+    public ListingService(ItemRepository items, ItemPhotoRepository photos, CategoryRepository categories,
+                          CityRepository cities, AuthService auth, PlatformTransactionManager transactionManager) {
         this.items = items;
+        this.photos = photos;
         this.categories = categories;
         this.cities = cities;
         this.auth = auth;
@@ -122,7 +139,14 @@ public class ListingService {
             throw new InvalidListingDataException(Field.DESCRIPTION, DESCRIPTION_TOO_LONG);
         }
 
-        // 2. Checks on the database and save, in one transaction.
+        // 2. The photos: first how many, then each file. Reading the files
+        //    and making the thumbnails happen here, before the transaction:
+        //    the connection to the database is not held while Java decodes
+        //    up to 25 MB of images.
+        List<CheckedPhoto> checkedPhotos = checkPhotos(request.photos());
+
+        // 3. Checks on the database and save, in one transaction: the item
+        //    and all its photos, or nothing (criterion 11 of story #128).
         try {
             return transaction.execute(status -> {
                 Category category = findCategory(request.category());
@@ -130,7 +154,9 @@ public class ListingService {
                 Item item = new Item(title, description, pricePerDay, deposit, owner, category, city);
                 // saveAndFlush sends the INSERT now, inside the try: a failure
                 // surfaces here, not later.
-                return items.saveAndFlush(item);
+                Item saved = items.saveAndFlush(item);
+                savePhotos(saved, checkedPhotos);
+                return saved;
             });
             // Here the transaction is committed: only now is the listing published.
         } catch (Refused refused) {
@@ -138,8 +164,47 @@ public class ListingService {
             // already rolled back (nothing had been written anyway).
             throw refused.reason;
         } catch (DataAccessException | TransactionException unreachable) {
+            // Also a photo that the database refuses ends here: the exception
+            // left the lambda, so TransactionTemplate rolled back the item too.
             throw new DatabaseUnavailableException(unreachable);
         }
+    }
+
+    /**
+     * Criteria 7 and 8 of story #128, then 2, 3 and 4 on each file, in the
+     * order chosen by the owner: the first wrong file stops the publication.
+     * The number is checked before reading anything, so six photos of 5 MB
+     * are refused without loading 30 MB.
+     *
+     * @return the checked photos, in the same order (index = position)
+     */
+    private static List<CheckedPhoto> checkPhotos(List<Path> files) throws InvalidListingDataException {
+        int count = files == null ? 0 : files.size();
+        if (!ItemPhoto.isValidNumberOfPhotos(count)) {
+            throw new InvalidListingDataException(Field.PHOTOS,
+                    count < ItemPhoto.MIN_PHOTOS_PER_ITEM ? PHOTO_REQUIRED : TOO_MANY_PHOTOS);
+        }
+        List<CheckedPhoto> checked = new ArrayList<>(count);
+        for (Path file : files) {
+            checked.add(PhotoFiles.check(file));
+        }
+        return checked;
+    }
+
+    /**
+     * Saves the photos of the item just saved, inside its transaction. The
+     * position is the index in the list: 0, the first photo chosen, is the
+     * cover. {@code flush} sends the INSERTs now, so a refusal of the database
+     * surfaces inside the transaction and undoes the item as well.
+     */
+    private void savePhotos(Item item, List<CheckedPhoto> checkedPhotos) {
+        List<ItemPhoto> rows = new ArrayList<>(checkedPhotos.size());
+        for (int position = 0; position < checkedPhotos.size(); position++) {
+            CheckedPhoto photo = checkedPhotos.get(position);
+            rows.add(new ItemPhoto(item, position, photo.contentType(), photo.data(), photo.thumbnail()));
+        }
+        photos.saveAll(rows);
+        photos.flush();
     }
 
     /** The category as stored in the database, or a refusal if it does not exist (any more). */

@@ -2,7 +2,8 @@ package it.unicas.se.affittalo.error;
 
 /**
  * A field of the publish form is missing or not valid (user story #3,
- * criteria 3, 4 and 5).
+ * criteria 3, 4 and 5; user story #128, criteria 2, 3, 4, 7 and 8 for the
+ * photos).
  *
  * <p>It says <em>which</em> field, so that the GUI can highlight it, and its
  * message is the exact text the user reads, e.g. «Il prezzo deve essere
@@ -17,7 +18,9 @@ public class InvalidListingDataException extends ListingException {
         CATEGORY,
         CITY,
         PRICE_PER_DAY,
-        DEPOSIT
+        DEPOSIT,
+        /** The photos as a whole: too few, too many, or one file that is not a valid JPG or PNG. */
+        PHOTOS
     }
 
     private final Field field;

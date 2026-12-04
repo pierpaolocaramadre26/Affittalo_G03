@@ -1,6 +1,8 @@
 package it.unicas.se.affittalo.service;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.List;
 
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
@@ -23,6 +25,11 @@ import it.unicas.se.affittalo.model.City;
  * @param city        required
  * @param pricePerDay required, euro per day, greater than 0
  * @param deposit     required, euro, 0 or more
+ * @param photos      required, 1 to 5 files chosen by the owner (Taiga task
+ *                    #136, user story #128); the index in the list is the
+ *                    position of the photo, so the first one is the cover.
+ *                    The service reads and checks each file: here they are
+ *                    only paths, exactly as the file chooser returns them
  */
 public record PublishRequest(
         String title,
@@ -30,5 +37,6 @@ public record PublishRequest(
         Category category,
         City city,
         BigDecimal pricePerDay,
-        BigDecimal deposit) {
+        BigDecimal deposit,
+        List<Path> photos) {
 }

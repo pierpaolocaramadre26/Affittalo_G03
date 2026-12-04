@@ -3,33 +3,47 @@ package it.unicas.se.affittalo.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyIterable;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unicas.se.affittalo.config.PasswordConfig;
+import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.error.InvalidListingDataException;
 import it.unicas.se.affittalo.error.InvalidListingDataException.Field;
 import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
+import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
+import it.unicas.se.affittalo.repository.ItemThumbnail;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -41,6 +55,11 @@ import it.unicas.se.affittalo.repository.UserRepository;
  * must really commit, otherwise we could not prove that the listing is in the
  * database when {@code publish} returns. So {@link #cleanUp()} deletes the rows
  * by hand.
+ *
+ * <p>Since task #136 every publication carries photos, real JPG and PNG files
+ * written in a {@link TempDir}: the tests at the end check that the item and
+ * its photos are committed together, or not at all (criterion 11 of user
+ * story #128).
  */
 @DataJpaTest
 @Import({ ListingService.class, AuthService.class, PasswordConfig.class })
@@ -56,6 +75,18 @@ class ListingServiceH2Test {
 
     @Autowired
     private ItemRepository items;
+
+    @Autowired
+    private ItemPhotoRepository itemPhotos;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @TempDir
+    Path folder;
+
+    /** One valid JPG, enough for every publication that is not about photos. */
+    private List<Path> photos;
 
     @Autowired
     private UserRepository users;
@@ -76,12 +107,14 @@ class ListingServiceH2Test {
         User mario = users.save(new User("Mario", "Rossi", "mario@example.com",
                 "$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy", cassino));
         auth.signIn(mario);
+        photos = List.of(TestPhotos.jpg(folder, "trapano.jpg"));
     }
 
     @AfterEach
     void cleanUp() {
         auth.logout();
         // Children before parents, because of the foreign keys.
+        itemPhotos.deleteAll();
         items.deleteAll();
         users.deleteAll();
         categories.deleteAll();
@@ -92,7 +125,7 @@ class ListingServiceH2Test {
     @DisplayName("publish commits: the listing is read back with owner, category and city")
     void publishedListingIsInTheDatabase() throws ListingException {
         Item published = listings.publish(new PublishRequest("Trapano Bosch", "800 W", diy, cassino,
-                new BigDecimal("8.50"), BigDecimal.ZERO));
+                new BigDecimal("8.50"), BigDecimal.ZERO, photos));
 
         assertNotNull(published.getId());
         // A new read from the database, with the query used by the list screen.
@@ -112,7 +145,7 @@ class ListingServiceH2Test {
         ReflectionTestUtils.setField(deleted, "id", 9999L);
 
         assertThrows(InvalidListingDataException.class, () -> listings.publish(
-                new PublishRequest("Trapano", null, deleted, cassino, BigDecimal.TEN, BigDecimal.ZERO)));
+                new PublishRequest("Trapano", null, deleted, cassino, BigDecimal.TEN, BigDecimal.ZERO, photos)));
         assertEquals(0, items.count());
     }
 
@@ -133,7 +166,7 @@ class ListingServiceH2Test {
                           Field field, String message) {
         InvalidListingDataException refused = assertThrows(InvalidListingDataException.class,
                 () -> listings.publish(new PublishRequest(title, null, diy, cassino,
-                        new BigDecimal(price), new BigDecimal(deposit))));
+                        new BigDecimal(price), new BigDecimal(deposit), photos)));
 
         assertEquals(field, refused.getField());
         assertEquals(message, refused.getMessage());
@@ -144,10 +177,113 @@ class ListingServiceH2Test {
     @DisplayName("#69 su H2: cauzione 0 accettata e salvata come 0")
     void zeroDepositIsStored() throws ListingException {
         Item published = listings.publish(new PublishRequest("Tenda", null, diy, cassino,
-                new BigDecimal("12.00"), BigDecimal.ZERO));
+                new BigDecimal("12.00"), BigDecimal.ZERO, photos));
 
         Item reread = items.findById(published.getId()).orElseThrow();
         assertEquals(0, reread.getDeposit().signum());
         assertEquals(1, items.count());
+    }
+
+    /* ------------------------------------------------------------------
+     * Task #136: the photos on the real database (story #128).
+     * ------------------------------------------------------------------ */
+
+    @Test
+    @DisplayName("#136: annuncio con una foto pubblicato; la copertina è nell'elenco con la sua miniatura")
+    void publishWithOnePhoto() throws ListingException {
+        Item published = listings.publish(request(photos));
+
+        assertEquals(1, itemPhotos.countByItemId(published.getId()));
+        ItemPhoto cover = itemPhotos.findByItemIdOrderByPositionAsc(published.getId()).get(0);
+        assertTrue(cover.isCover());
+        assertEquals(ItemPhoto.JPEG, cover.getContentType());
+        List<ItemThumbnail> thumbnails = itemPhotos.findCoverThumbnailsByItemIds(List.of(published.getId()));
+        assertEquals(1, thumbnails.size());
+        assertEquals(120, TestPhotos.decode(thumbnails.get(0).thumbnail()).getWidth());
+    }
+
+    @Test
+    @DisplayName("#136: annuncio con cinque foto pubblicato; rilette nell'ordine di scelta")
+    void publishWithFivePhotos() throws ListingException {
+        List<Path> five = List.of(
+                TestPhotos.png(folder, "1.png"),
+                TestPhotos.jpg(folder, "2.jpg"),
+                TestPhotos.png(folder, "3.png"),
+                TestPhotos.jpg(folder, "4.jpeg"),
+                TestPhotos.png(folder, "5.png"));
+
+        Item published = listings.publish(request(five));
+
+        List<ItemPhoto> reread = itemPhotos.findByItemIdOrderByPositionAsc(published.getId());
+        assertEquals(5, reread.size());
+        List<String> types = reread.stream().map(ItemPhoto::getContentType).toList();
+        assertEquals(List.of(ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.PNG), types);
+        for (int position = 0; position < 5; position++) {
+            assertEquals(position, reread.get(position).getPosition());
+        }
+    }
+
+    @Test
+    @DisplayName("#136 criterio 7: nessuna foto: rifiutato, né annuncio né foto nel database")
+    void noPhotoLeavesNothing() {
+        assertRefusedOnPhotos(List.of(), "Aggiungi almeno una foto");
+    }
+
+    @Test
+    @DisplayName("#136 criterio 8: sei foto: rifiutato, né annuncio né foto nel database")
+    void sixPhotosLeaveNothing() {
+        List<Path> six = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            six.add(TestPhotos.jpg(folder, i + ".jpg"));
+        }
+        assertRefusedOnPhotos(six, "Puoi aggiungere al massimo 5 foto");
+    }
+
+    @Test
+    @DisplayName("#136 criterio 2: quarta foto in formato GIF: rifiutato, nemmeno le prime tre sono salvate")
+    void wrongFormatLeavesNothing() {
+        List<Path> chosen = List.of(
+                TestPhotos.jpg(folder, "1.jpg"),
+                TestPhotos.jpg(folder, "2.jpg"),
+                TestPhotos.png(folder, "3.png"),
+                TestPhotos.image(folder, "4.gif", "gif", 50, 50));
+        assertRefusedOnPhotos(chosen, "Formato non supportato, usa JPG o PNG");
+    }
+
+    /**
+     * Criterion 11: the database refuses the photos after the item has been
+     * written. Here the service is built by hand with the real item
+     * repository and the real transaction manager, but a photo repository
+     * that fails as a database would: the INSERT of the item has already been
+     * sent (saveAndFlush), so only the rollback can remove it.
+     */
+    @Test
+    @DisplayName("#136 criterio 11: il salvataggio delle foto fallisce: anche l'annuncio è annullato")
+    void failingPhotoRollsBackTheItem() {
+        ItemPhotoRepository failing = mock(ItemPhotoRepository.class);
+        when(failing.saveAll(anyIterable())).thenThrow(new DataIntegrityViolationException("photo refused"));
+        ListingService withFailingPhotos = new ListingService(items, failing, categories, cities, auth,
+                transactionManager);
+
+        assertThrows(DatabaseUnavailableException.class,
+                () -> withFailingPhotos.publish(request(List.of(TestPhotos.png(folder, "foto.png")))));
+
+        assertEquals(0, items.count());
+        assertEquals(0, itemPhotos.count());
+    }
+
+    /** A valid listing with the given photos. */
+    private PublishRequest request(List<Path> chosen) {
+        return new PublishRequest("Trapano Bosch", "800 W", diy, cassino, new BigDecimal("8.50"), BigDecimal.ZERO,
+                chosen);
+    }
+
+    private void assertRefusedOnPhotos(List<Path> chosen, String message) {
+        InvalidListingDataException refused = assertThrows(InvalidListingDataException.class,
+                () -> listings.publish(request(chosen)));
+        assertEquals(Field.PHOTOS, refused.getField());
+        assertEquals(message, refused.getMessage());
+        assertEquals(0, items.count());
+        assertEquals(0, itemPhotos.count());
     }
 }
