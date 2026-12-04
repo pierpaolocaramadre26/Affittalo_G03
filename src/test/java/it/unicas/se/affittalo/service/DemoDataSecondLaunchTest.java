@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.repository.AvailabilityRepository;
+import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
@@ -76,6 +78,8 @@ class DemoDataSecondLaunchTest {
         // below would pass trivially with 0 = 0.
         assertTrue(first.items() >= 200, "items after the first launch: " + first.items());
         assertEquals(10, first.users());
+        assertTrue(first.availabilities() > 0, "no periods after the first launch");
+        assertTrue(first.bookings() >= 5, "bookings after the first launch: " + first.bookings());
 
         app = PersistenceBootstrap.start(args);
         Counts second = Counts.of(app);
@@ -110,6 +114,9 @@ class DemoDataSecondLaunchTest {
     @DisplayName("a database that already has users is left alone, even if it has no items")
     void loaderOnlyLooksAtTheUsersTable() {
         app = PersistenceBootstrap.start(args);
+        // Bookings and periods first: they point to the items (foreign keys, task #101).
+        app.service(BookingRepository.class).deleteAllInBatch();
+        app.service(AvailabilityRepository.class).deleteAllInBatch();
         app.service(ItemRepository.class).deleteAllInBatch();
         app.stop();
 
@@ -128,15 +135,21 @@ class DemoDataSecondLaunchTest {
         return ids;
     }
 
-    /** The four counts the guide asks to compare. A record gives equals and a readable toString. */
-    private record Counts(long cities, long categories, long users, long items) {
+    /**
+     * The four counts the guide asks to compare, plus periods and bookings
+     * (task #101). A record gives equals and a readable toString.
+     */
+    private record Counts(long cities, long categories, long users, long items,
+                          long availabilities, long bookings) {
 
         static Counts of(PersistenceBootstrap app) {
             return new Counts(
                     app.service(CityRepository.class).count(),
                     app.service(CategoryRepository.class).count(),
                     app.service(UserRepository.class).count(),
-                    app.service(ItemRepository.class).count());
+                    app.service(ItemRepository.class).count(),
+                    app.service(AvailabilityRepository.class).count(),
+                    app.service(BookingRepository.class).count());
         }
     }
 }
