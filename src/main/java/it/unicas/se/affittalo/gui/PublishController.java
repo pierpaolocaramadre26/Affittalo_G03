@@ -2,6 +2,7 @@ package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
@@ -97,7 +98,11 @@ public class PublishController {
                     categoryBox.getValue(),
                     cityBox.getValue(),
                     price,
-                    deposit));
+                    deposit,
+                    // The «Aggiungi foto» button and the previews belong to the
+                    // GUI task of story #128: until then the list is empty and
+                    // the service answers «Aggiungi almeno una foto».
+                    List.of()));
         } catch (InvalidListingDataException invalid) {
             showFieldError(invalid.getField(), invalid.getMessage());
             return;
@@ -133,7 +138,7 @@ public class PublishController {
     }
 
     private void showFieldError(Field field, String message) {
-        if (field == null) {
+        if (field == null || !fields.containsKey(field)) {
             Forms.showError(formError, message);
             return;
         }
