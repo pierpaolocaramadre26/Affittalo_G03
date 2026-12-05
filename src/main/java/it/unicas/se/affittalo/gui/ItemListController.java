@@ -3,16 +3,20 @@ package it.unicas.se.affittalo.gui;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -29,6 +33,8 @@ public class ItemListController {
 
     static final String ANY_CATEGORY = "Tutte le categorie";
     static final String ANY_CITY = "Tutte le città";
+
+    static final String AVAILABILITY_BUTTON = "Disponibilità";
 
     static final String PLACEHOLDER_IMAGE = "segnaposto.png";
 
@@ -58,6 +64,8 @@ public class ItemListController {
 
     private final SearchService search;
     private final CatalogService catalog;
+    private final AuthService auth;
+    private final Consumer<Item> openAvailability;
 
     private Image placeholder;
 
@@ -65,9 +73,12 @@ public class ItemListController {
 
     private boolean resetting;
 
-    public ItemListController(SearchService search, CatalogService catalog) {
+    public ItemListController(SearchService search, CatalogService catalog, AuthService auth,
+                              Consumer<Item> openAvailability) {
         this.search = search;
         this.catalog = catalog;
+        this.auth = auth;
+        this.openAvailability = openAvailability;
     }
 
     public void setOnItemSelected(Consumer<Item> handler) {
@@ -96,7 +107,10 @@ public class ItemListController {
             showUnavailable(unreachable);
             return;
         }
-        cardPane.getChildren().setAll(items.stream().map(item -> card(item, covers.get(item.getId()))).toList());
+        Optional<User> user = auth.currentUser();
+        cardPane.getChildren().setAll(items.stream()
+                .map(item -> card(item, covers.get(item.getId()), isOwner(user, item)))
+                .toList());
 
         boolean empty = items.isEmpty();
         Forms.setShown(cardScroll, !empty);
@@ -128,9 +142,17 @@ public class ItemListController {
         return Map.of();
     }
 
-    private ItemCard card(Item item, byte[] cover) {
+    private ItemCard card(Item item, byte[] cover, boolean owned) {
         ItemCard card = new ItemCard(item, ItemCard.toImage(cover, placeholder));
         card.setOnItemSelected(this::onItemSelected);
+        if (owned) {
+            Button availability = new Button(AVAILABILITY_BUTTON);
+            availability.getStyleClass().addAll("secondario", "pulsante-scheda");
+            availability.setMaxWidth(Double.MAX_VALUE);
+            availability.setOnAction(event -> openAvailability.accept(item));
+            availability.setOnMouseClicked(click -> click.consume());
+            card.addAction(availability);
+        }
         return card;
     }
 
@@ -185,6 +207,11 @@ public class ItemListController {
                 setText(empty || value == null ? prompt : value.toString());
             }
         };
+    }
+
+    static boolean isOwner(Optional<User> user, Item item) {
+        return user.isPresent() && user.get().getId() != null && item.getOwner() != null
+                && user.get().getId().equals(item.getOwner().getId());
     }
 
     static String describeCount(int count) {

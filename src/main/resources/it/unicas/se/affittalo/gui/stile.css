@@ -205,3 +205,27 @@
 .testo-errore {
     -fx-text-fill: -colore-errore;
 }
+
+.messaggio-ok {
+    -fx-text-fill: -colore-primario-scuro;
+    -fx-background-color: #e6f2ee;
+    -fx-background-radius: 6;
+    -fx-padding: 8 10 8 10;
+    -fx-max-width: Infinity;
+}
+
+.date-cell.giorno-disponibile {
+    -fx-background-color: #cfe8df;
+    -fx-text-fill: -colore-primario-scuro;
+    -fx-font-weight: bold;
+}
+
+.date-cell.giorno-disponibile:hover {
+    -fx-background-color: -colore-primario;
+    -fx-text-fill: white;
+}
+
+.pulsante-scheda {
+    -fx-pref-height: 30;
+    -fx-font-size: 12px;
+}

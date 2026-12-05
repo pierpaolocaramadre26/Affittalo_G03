@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.net.URL;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
+import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.service.AuthService;
+import it.unicas.se.affittalo.service.AvailabilityService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.SearchService;
@@ -49,7 +51,9 @@ public class Navigator {
     public void showMain() {
         ItemListController itemList = new ItemListController(
                 bootstrap.service(SearchService.class),
-                bootstrap.service(CatalogService.class));
+                bootstrap.service(CatalogService.class),
+                bootstrap.service(AuthService.class),
+                this::openAvailability);
         MainController controller = new MainController(bootstrap.service(AuthService.class), itemList, this);
         scene.setRoot(load("principale.fxml", controller));
     }
@@ -73,6 +77,19 @@ public class Navigator {
         form.initModality(Modality.WINDOW_MODAL);
         form.setTitle("Pubblica annuncio");
         Scene formScene = new Scene(load("pubblica.fxml", controller));
+        formScene.getStylesheets().add(styleSheet());
+        form.setScene(formScene);
+        form.showAndWait();
+    }
+
+    public void openAvailability(Item item) {
+        AvailabilityController controller = new AvailabilityController(
+                bootstrap.service(AvailabilityService.class), item);
+        Stage form = new Stage();
+        form.initOwner(stage);
+        form.initModality(Modality.WINDOW_MODAL);
+        form.setTitle("Disponibilità");
+        Scene formScene = new Scene(load(AvailabilityController.FXML_FILE, controller));
         formScene.getStylesheets().add(styleSheet());
         form.setScene(formScene);
         form.showAndWait();
