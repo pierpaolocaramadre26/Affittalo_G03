@@ -89,6 +89,18 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!--
+          Tests only: Monocle "headless" lets the tests start JavaFX without a
+          screen and without opening windows (software rendering in memory).
+          Used by CardListScreenTest (task #144) to build real ItemCards.
+          Version 21.x matches JavaFX 21.
+        -->
+        <dependency>
+            <groupId>org.testfx</groupId>
+            <artifactId>openjfx-monocle</artifactId>
+            <version>21.0.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
