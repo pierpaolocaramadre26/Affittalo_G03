@@ -1,4 +1,4 @@
-SELECT '1) Tables (expected: categories, cities, items, users)' AS checking;
+SELECT '1) Tables (expected: availabilities, bookings, categories, cities, item_photos, items, users)' AS checking;
 SHOW TABLES;
 
 SELECT '2) Columns, types, NOT NULL (compare with db/er-diagram.png)' AS checking;
@@ -13,13 +13,13 @@ FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = 'affittalo_g03' AND CONSTRAINT_NAME = 'PRIMARY'
 ORDER BY TABLE_NAME;
 
-SELECT '4) Foreign keys (expected 4: users.city_id, items.owner_id, items.category_id, items.city_id)' AS checking;
+SELECT '4) Foreign keys (expected 8: users.city_id, items.owner_id, items.category_id, items.city_id, item_photos.item_id, availabilities.item_id, bookings.item_id, bookings.renter_id)' AS checking;
 SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, CONSTRAINT_NAME
 FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = 'affittalo_g03' AND REFERENCED_TABLE_NAME IS NOT NULL
 ORDER BY TABLE_NAME, COLUMN_NAME;
 
-SELECT '5) UNIQUE (expected: users.email, categories.name, cities.name+province)' AS checking;
+SELECT '5) UNIQUE (expected: users.email, categories.name, cities.name+province, item_photos.item_id+position)' AS checking;
 SELECT tc.TABLE_NAME, tc.CONSTRAINT_NAME, GROUP_CONCAT(k.COLUMN_NAME ORDER BY k.ORDINAL_POSITION) AS columns_
 FROM information_schema.TABLE_CONSTRAINTS tc
 JOIN information_schema.KEY_COLUMN_USAGE k
@@ -29,7 +29,7 @@ JOIN information_schema.KEY_COLUMN_USAGE k
 WHERE tc.TABLE_SCHEMA = 'affittalo_g03' AND tc.CONSTRAINT_TYPE = 'UNIQUE'
 GROUP BY tc.TABLE_NAME, tc.CONSTRAINT_NAME;
 
-SELECT '6) CHECK (expected: price_per_day > 0, deposit >= 0, status)' AS checking;
+SELECT '6) CHECK (expected: items and bookings price_per_day > 0, deposit >= 0, status; end_date >= start_date in availabilities and bookings; bookings.total > 0; item_photos)' AS checking;
 SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME, cc.CHECK_CLAUSE
 FROM information_schema.CHECK_CONSTRAINTS cc
 JOIN information_schema.TABLE_CONSTRAINTS tc
@@ -67,6 +67,23 @@ SELECT '7e) valid item with deposit 0 -> MUST SUCCEED' AS test;
 INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
 VALUES ('Valid check', 5.00, 0.00, 'ACTIVE', NOW(), @owner, @category, @city);
 SELECT ROW_COUNT() AS rows_inserted_expected_1;
+SET @item = LAST_INSERT_ID();
+
+SELECT '7f) availability ending before its start -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO availabilities (item_id, start_date, end_date)
+VALUES (@item, '2027-05-07', '2027-05-05');
+
+SELECT '7g) booking with a status that is not one of the six -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO bookings (item_id, renter_id, start_date, end_date, requested_at, status, price_per_day, deposit, total)
+VALUES (@item, @owner, '2027-05-05', '2027-05-07', NOW(), 'UNKNOWN', 5.00, 0.00, 15.00);
+
+SELECT '7h) booking of an item that does not exist -> EXPECTED ERROR 1452 (foreign key)' AS test;
+INSERT INTO bookings (item_id, renter_id, start_date, end_date, requested_at, status, price_per_day, deposit, total)
+VALUES (999999, @owner, '2027-05-05', '2027-05-07', NOW(), 'PENDING', 5.00, 0.00, 15.00);
 
 ROLLBACK;
 SELECT 'Done: every test row undone by ROLLBACK' AS checking;
+
+SELECT '8) Indexes for the searches by period (expected: item_id, start_date, end_date in this order)' AS checking;
+SHOW INDEX FROM availabilities WHERE Key_name = 'idx_availabilities_item_dates';
+SHOW INDEX FROM bookings WHERE Key_name = 'idx_bookings_item_dates';
