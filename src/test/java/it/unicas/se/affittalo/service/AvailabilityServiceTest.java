@@ -83,6 +83,13 @@ class AvailabilityServiceTest {
     }
 
     @Test
+    @DisplayName("the confirmation shown after saving is «Periodo salvato» (criterion 7 of #4)")
+    void savedMessage() {
+        // Written by hand, not read from the constant: a text changed by mistake makes this test fail.
+        assertEquals("Periodo salvato", AvailabilityService.ADDED);
+    }
+
+    @Test
     @DisplayName("a single day is a valid period")
     void singleDay() throws AvailabilityException {
         Availability added = service.add(drill, TODAY.plusDays(3), TODAY.plusDays(3));
@@ -94,8 +101,8 @@ class AvailabilityServiceTest {
     @CsvSource(delimiter = '|', quoteCharacter = '"', nullValues = "null", textBlock = """
             inizio mancante        | null | 3    | START_DATE | Campo obbligatorio
             fine mancante          | 1    | null | END_DATE   | Campo obbligatorio
-            inizio nel passato     | -1   | 3    | START_DATE | La data di inizio non può essere nel passato
-            fine prima dell'inizio | 5    | 2    | END_DATE   | La data di fine non può precedere la data di inizio
+            inizio nel passato     | -1   | 3    | START_DATE | Il periodo non può iniziare nel passato
+            fine prima dell'inizio | 5    | 2    | END_DATE   | La data di fine deve essere uguale o successiva a quella di inizio
             """)
     @DisplayName("wrong dates are refused on the right field")
     void wrongDates(String name, Integer startOffset, Integer endOffset, Field field, String message) {
@@ -117,7 +124,7 @@ class AvailabilityServiceTest {
         AvailabilityException error = assertThrows(AvailabilityException.class,
                 () -> service.add(drill, TODAY.plusDays(2), TODAY.plusDays(8)));
 
-        assertEquals("Il periodo si sovrappone a un periodo già inserito", error.getMessage());
+        assertEquals("Il periodo si sovrappone a uno già inserito", error.getMessage());
         verify(availabilities, never()).saveAndFlush(any());
     }
 

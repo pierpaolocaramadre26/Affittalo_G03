@@ -22,15 +22,23 @@ import it.unicas.se.affittalo.repository.AvailabilityRepository;
 @Service
 public class AvailabilityService {
 
-    public static final String ADDED = "Periodo di disponibilità aggiunto";
+    // The four texts below are the exact messages of the acceptance criteria of
+    // user story #4 (criteria 3, 4, 5 and 7), as the Definition of Done requires.
+    // The availability screen (#108) shows them as they are.
+
+    /** Criterion 7: shown only after the period is saved in the database. */
+    public static final String ADDED = "Periodo salvato";
     public static final String REMOVED = "Periodo di disponibilità rimosso";
 
     static final String NOT_LOGGED_IN = "Accedi per gestire la disponibilità";
     static final String NOT_OWNER = "Puoi gestire la disponibilità solo dei tuoi oggetti";
     static final String REQUIRED = "Campo obbligatorio";
-    static final String END_BEFORE_START = "La data di fine non può precedere la data di inizio";
-    static final String START_IN_PAST = "La data di inizio non può essere nel passato";
-    static final String OVERLAPPING = "Il periodo si sovrappone a un periodo già inserito";
+    /** Criterion 3: end date before the start date. */
+    static final String END_BEFORE_START = "La data di fine deve essere uguale o successiva a quella di inizio";
+    /** Criterion 4: start date before today. */
+    static final String START_IN_PAST = "Il periodo non può iniziare nel passato";
+    /** Criterion 5: the period shares at least one day with another period of the same item. */
+    static final String OVERLAPPING = "Il periodo si sovrappone a uno già inserito";
 
     private final AvailabilityRepository availabilities;
     private final AuthService auth;
