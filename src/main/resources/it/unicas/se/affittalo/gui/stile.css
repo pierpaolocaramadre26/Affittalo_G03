@@ -179,6 +179,7 @@
 
 .scheda-annuncio:hover {
     -fx-border-color: -colore-primario;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 18, 0, 0, 6);
 }
 
 .testo-scheda {

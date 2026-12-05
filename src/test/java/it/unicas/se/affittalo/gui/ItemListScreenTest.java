@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -23,8 +24,10 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import it.unicas.se.affittalo.model.Item;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.layout.VBox;
 
 /**
  * The list screen of task #71 without opening a window.
@@ -139,6 +142,30 @@ class ItemListScreenTest {
         }
 
         @Test
+        @DisplayName("user story #141: every listing is an ItemCard, a VBox of fixed width")
+        void itemCard() {
+            assertTrue(VBox.class.isAssignableFrom(ItemCard.class));
+            assertEquals(220, ItemCard.WIDTH, 0.0001);
+            assertEquals(150, ItemCard.COVER_HEIGHT, 0.0001);
+            assertEquals("scheda-annuncio", ItemCard.CARD_STYLE);
+        }
+
+        @Test
+        @DisplayName("user story #141: the FlowPane leaves 16 px between the cards")
+        void gapsOfTheGrid() {
+            assertEquals("16", byId("cardPane").getAttribute("hgap"));
+            assertEquals("16", byId("cardPane").getAttribute("vgap"));
+        }
+
+        @Test
+        @DisplayName("a click on a card goes to onItemSelected, used by the detail page (#97)")
+        void clickHandler() throws Exception {
+            Method handler = ItemListController.class.getDeclaredMethod("onItemSelected", Item.class);
+            assertNotNull(handler);
+            assertNotNull(ItemListController.class.getMethod("setOnItemSelected", Consumer.class));
+        }
+
+        @Test
         @DisplayName("user story #141, criterion 7: the placeholder image is on the classpath")
         void placeholderImage() {
             assertNotNull(ItemListController.class.getResource(ItemListController.PLACEHOLDER_IMAGE));
@@ -153,28 +180,30 @@ class ItemListScreenTest {
         @DisplayName("amounts in euro, Italian style: comma for the cents, symbol after")
         void euro() {
             // The Italian format puts a non-breaking space before "€": normalised here.
-            assertEquals("12,50 €", plain(ItemListController.formatEuro(new BigDecimal("12.50"))));
-            assertEquals("0,00 €", plain(ItemListController.formatEuro(BigDecimal.ZERO)));
-            assertEquals("1.250,00 €", plain(ItemListController.formatEuro(new BigDecimal("1250"))));
+            assertEquals("12,50 €", plain(ItemCard.formatEuro(new BigDecimal("12.50"))));
+            assertEquals("0,00 €", plain(ItemCard.formatEuro(BigDecimal.ZERO)));
+            assertEquals("1.250,00 €", plain(ItemCard.formatEuro(new BigDecimal("1250"))));
         }
 
         @Test
         @DisplayName("user story #141, criterion 3: «8,50 € al giorno»")
         void pricePerDay() {
-            assertEquals("8,50 € al giorno", plain(ItemListController.formatPricePerDay(new BigDecimal("8.50"))));
+            assertEquals("8,50 € al giorno", plain(ItemCard.formatPricePerDay(new BigDecimal("8.50"))));
         }
 
         @Test
-        @DisplayName("user story #141, criterion 4: the cover is cropped, never stretched")
+        @DisplayName("user story #141, criterion 4: the cover is cropped from the top, never stretched")
         void coverIsCroppedNotStretched() {
-            Rectangle2D wide = ItemListController.fillViewport(400, 200, 220, 150);
-            Rectangle2D tall = ItemListController.fillViewport(300, 600, 220, 150);
+            Rectangle2D wide = ItemCard.topViewport(400, 200, 220, 150);
+            Rectangle2D tall = ItemCard.topViewport(300, 600, 220, 150);
 
             assertEquals(220.0 / 150.0, wide.getWidth() / wide.getHeight(), 0.0001);
             assertEquals(220.0 / 150.0, tall.getWidth() / tall.getHeight(), 0.0001);
             assertEquals(200, wide.getHeight(), 0.0001);
             assertEquals(300, tall.getWidth(), 0.0001);
-            assertTrue(wide.getMinX() > 0 && tall.getMinY() > 0);
+            assertTrue(wide.getMinX() > 0);
+            assertEquals(0, wide.getMinY(), 0.0001);
+            assertEquals(0, tall.getMinY(), 0.0001);
         }
 
         @Test
