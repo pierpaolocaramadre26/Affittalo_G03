@@ -229,3 +229,24 @@
     -fx-pref-height: 30;
     -fx-font-size: 12px;
 }
+
+/* ---- Details of a listing (task #102) ---- */
+
+.etichetta-categoria {
+    -fx-background-color: #e6f2ee;
+    -fx-background-radius: 10;
+    -fx-text-fill: -colore-primario-scuro;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 10 2 10;
+}
+
+.descrizione-annuncio {
+    -fx-line-spacing: 2;
+}
+
+.importo-scheda {
+    -fx-text-fill: -colore-primario;
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+}
