@@ -1,19 +1,30 @@
 package it.unicas.se.affittalo.service;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionException;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.error.InvalidSearchException;
+import it.unicas.se.affittalo.error.InvalidSearchException.Field;
+import it.unicas.se.affittalo.model.Availability;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.repository.AvailabilityRepository;
+import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.ItemThumbnail;
@@ -47,12 +58,21 @@ import it.unicas.se.affittalo.repository.ItemThumbnail;
 @Service
 public class SearchService {
 
+    static final String INVALID_RANGE = "Intervallo di date non valido";
+    static final String BOTH_DATES = "Indica entrambe le date";
+    static final String PRICE_NOT_POSITIVE = "Il prezzo massimo deve essere maggiore di 0";
+
     private final ItemRepository items;
     private final ItemPhotoRepository photos;
+    private final AvailabilityRepository availabilities;
+    private final BookingRepository bookings;
 
-    public SearchService(ItemRepository items, ItemPhotoRepository photos) {
+    public SearchService(ItemRepository items, ItemPhotoRepository photos,
+                         AvailabilityRepository availabilities, BookingRepository bookings) {
         this.items = items;
         this.photos = photos;
+        this.availabilities = availabilities;
+        this.bookings = bookings;
     }
 
     /**
@@ -146,5 +166,61 @@ public class SearchService {
 
         // Read-only for the caller: the screen only looks covers up, it never changes them.
         return Collections.unmodifiableMap(covers);
+    }
+
+    public List<Item> search(SearchFilters filters) throws InvalidSearchException {
+        SearchFilters chosen = filters == null ? SearchFilters.none() : filters;
+        check(chosen);
+        String keyword = normalize(chosen.keyword());
+
+        List<Item> found = filter(chosen.category(), chosen.city()).stream()
+                .filter(item -> keyword.isEmpty() || contains(item, keyword))
+                .filter(item -> chosen.maxPrice() == null || item.getPricePerDay().compareTo(chosen.maxPrice()) <= 0)
+                .toList();
+        if (!chosen.hasDates() || found.isEmpty()) {
+            return found;
+        }
+        try {
+            return freeBetween(found, chosen.from(), chosen.to());
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    static void check(SearchFilters filters) throws InvalidSearchException {
+        if (filters.from() == null && filters.to() != null) {
+            throw new InvalidSearchException(Field.FROM, BOTH_DATES);
+        }
+        if (filters.from() != null && filters.to() == null) {
+            throw new InvalidSearchException(Field.TO, BOTH_DATES);
+        }
+        if (filters.hasDates() && filters.to().isBefore(filters.from())) {
+            throw new InvalidSearchException(Field.TO, INVALID_RANGE);
+        }
+        BigDecimal maxPrice = filters.maxPrice();
+        if (maxPrice != null && maxPrice.signum() <= 0) {
+            throw new InvalidSearchException(Field.MAX_PRICE, PRICE_NOT_POSITIVE);
+        }
+    }
+
+    static String normalize(String keyword) {
+        return keyword == null ? "" : keyword.trim().toLowerCase(Locale.ITALIAN);
+    }
+
+    static boolean contains(Item item, String keyword) {
+        return normalize(item.getTitle()).contains(keyword)
+                || normalize(item.getDescription()).contains(keyword);
+    }
+
+    private List<Item> freeBetween(List<Item> found, LocalDate from, LocalDate to) {
+        List<Long> ids = found.stream().map(Item::getId).toList();
+        Map<Long, List<Availability>> periods = availabilities.findByItemIdInOrderByStartDateAsc(ids).stream()
+                .collect(Collectors.groupingBy(period -> period.getItem().getId()));
+        Set<Long> booked = new HashSet<>(
+                bookings.findItemIdsBookedBetween(ids, from, to, BookingService.BLOCKING_STATUSES));
+        return found.stream()
+                .filter(item -> !booked.contains(item.getId()))
+                .filter(item -> AvailabilityService.covers(periods.getOrDefault(item.getId(), List.of()), from, to))
+                .toList();
     }
 }
