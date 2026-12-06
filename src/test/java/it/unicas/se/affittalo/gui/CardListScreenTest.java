@@ -8,19 +8,26 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -70,7 +77,9 @@ import javafx.scene.layout.VBox;
  *       {@code Navigator.load} the app uses: a wrong {@code fx:id} or
  *       {@code onAction} would make the loading fail;</li>
  *   <li>with no results the screen still says «Nessun annuncio trovato»
- *       (criterion 6: the filters and the message work as in the table list).</li>
+ *       (criterion 6: the filters and the message work as in the table list);</li>
+ *   <li>the covers given by {@code SearchService.coverThumbnails} reach the
+ *       right cards, with one call for the whole list (task #142).</li>
  * </ul>
  */
 @DisplayName("List of listings as cards (task #144)")
@@ -236,6 +245,44 @@ class CardListScreenTest {
         }
     }
 
+    // ======================================================== covers (task #142)
+
+    @Nested
+    @DisplayName("covers read by the service (task #142)")
+    class Covers {
+
+        @Test
+        @DisplayName("criteria 2 and 7: the cover from the service goes to its card, the other card keeps the placeholder")
+        void coversReachTheRightCards() throws Exception {
+            Item drill = drill();
+            Item hammer = new Item("Martello", null, new BigDecimal("3.00"), BigDecimal.ZERO,
+                    OWNER, DIY, CASSINO);
+            ReflectionTestUtils.setField(hammer, "id", 2L);
+            List<Item> results = List.of(drill, hammer);
+
+            // A 40 × 30 PNG: a size different from segnaposto.png, so the two are told apart.
+            SearchService search = searchReturning(results);
+            when(search.coverThumbnails(results)).thenReturn(Map.of(1L, pngBytes(40, 30)));
+            ItemListController controller = controller(search);
+
+            onFx(() -> Navigator.load(ItemListController.FXML_FILE, controller));
+
+            FlowPane grid = field(controller, "cardPane", FlowPane.class);
+            Image drillCover = coverOf((ItemCard) grid.getChildren().get(0)).getImage();
+            Image hammerCover = coverOf((ItemCard) grid.getChildren().get(1)).getImage();
+
+            // Trapano: its own cover, the 40 × 30 image.
+            assertEquals(40, drillCover.getWidth(), 0.0001);
+            assertEquals(30, drillCover.getHeight(), 0.0001);
+            // Martello: not in the map, so the placeholder (criterion 7).
+            assertEquals(placeholder.getWidth(), hammerCover.getWidth(), 0.0001);
+            assertEquals(placeholder.getHeight(), hammerCover.getHeight(), 0.0001);
+
+            // One call for the whole list, not one per card (criterion 8).
+            verify(search, times(1)).coverThumbnails(any());
+        }
+    }
+
     // =================================================================== helpers
 
     /**
@@ -286,8 +333,18 @@ class CardListScreenTest {
      * No database is involved: the queries are tested in ItemFilterQueryTest.
      */
     private static ItemListController controller(List<Item> results) {
+        return controller(searchReturning(results));
+    }
+
+    /** A search stub that returns the given listings; with no other setting it gives no cover. */
+    private static SearchService searchReturning(List<Item> results) {
         SearchService search = mock(SearchService.class);
         when(search.filter(any(), any())).thenReturn(results);
+        return search;
+    }
+
+    /** A controller around the given search stub, with empty menus and nobody logged in. */
+    private static ItemListController controller(SearchService search) {
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of());
         when(catalog.cities()).thenReturn(List.of());
@@ -340,6 +397,14 @@ class CardListScreenTest {
         Field field = owner.getClass().getDeclaredField(name);
         field.setAccessible(true);
         return type.cast(field.get(owner));
+    }
+
+    /** A real PNG of the given size, written in memory: a cover that is not the placeholder. */
+    private static byte[] pngBytes(int width, int height) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(image, "png", out), "no PNG writer available");
+        return out.toByteArray();
     }
 
     /** The bytes of segnaposto.png: a real PNG to use as a cover. */

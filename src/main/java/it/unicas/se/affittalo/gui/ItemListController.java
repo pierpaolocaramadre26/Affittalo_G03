@@ -138,8 +138,18 @@ public class ItemListController {
         refresh();
     }
 
+    /**
+     * The cover thumbnails of all the cards, with one call to the service
+     * (task #142): id of the listing → bytes of the thumbnail. A listing that
+     * is not in the map has no photo, and {@link #card} gives it the
+     * placeholder (criterion 7 of user story #141).
+     *
+     * <p>Called by {@link #refresh()} inside the same {@code try} as the
+     * search: if the database is down while reading the covers, the screen
+     * shows «Servizio non disponibile» and «Riprova» as for the search.
+     */
     private Map<Long, byte[]> covers(List<Item> items) {
-        return Map.of();
+        return search.coverThumbnails(items);
     }
 
     private ItemCard card(Item item, byte[] cover, boolean owned) {
