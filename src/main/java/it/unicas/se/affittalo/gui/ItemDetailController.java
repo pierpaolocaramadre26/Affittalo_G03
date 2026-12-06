@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
@@ -70,6 +71,10 @@ public class ItemDetailController {
 
     public void setOnBack(Runnable handler) {
         back = handler == null ? () -> { } : handler;
+    }
+
+    public void addAction(Node action) {
+        actionBox.getChildren().add(action);
     }
 
     @FXML

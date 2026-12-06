@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unicas.se.affittalo.gui.BookingRequestController"
+      styleClass="modulo" spacing="10" prefWidth="500">
+
+    <Label text="Richiedi noleggio" styleClass="titolo-pagina"/>
+    <Label fx:id="itemTitle" styleClass="sottotitolo" wrapText="true"/>
+    <Label fx:id="itemPrice" styleClass="importo-scheda"/>
+
+    <Separator/>
+
+    <GridPane hgap="12" vgap="4">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="50"/>
+            <ColumnConstraints percentWidth="50"/>
+        </columnConstraints>
+
+        <Label text="Dal" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+        <DatePicker fx:id="startPicker" maxWidth="Infinity" editable="false" promptText="gg/mm/aaaa"
+                    GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+        <Label fx:id="startError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+               GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+
+        <Label text="Al" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        <DatePicker fx:id="endPicker" maxWidth="Infinity" editable="false" promptText="gg/mm/aaaa"
+                    GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label fx:id="endError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+    </GridPane>
+
+    <VBox fx:id="summaryBox" styleClass="riepilogo" spacing="6" visible="false" managed="false">
+        <Label text="Riepilogo" styleClass="etichetta"/>
+        <GridPane hgap="12" vgap="6">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="60"/>
+                <ColumnConstraints percentWidth="40" halignment="RIGHT"/>
+            </columnConstraints>
+
+            <Label text="Giorni" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+            <Label fx:id="daysLabel" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+            <Label text="Prezzo al giorno" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+            <Label fx:id="pricePerDayLabel" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+            <Label text="Totale noleggio" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+            <Label fx:id="rentalLabel" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+
+            <Label text="Cauzione" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+            <Label fx:id="depositLabel" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+
+            <Label text="Totale da pagare" styleClass="totale-riepilogo" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+            <Label fx:id="totalLabel" styleClass="totale-riepilogo" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+        </GridPane>
+    </VBox>
+
+    <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+    <Label fx:id="doneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Chiudi" styleClass="secondario" onAction="#onClose"/>
+        <Button fx:id="sendButton" text="Invia richiesta" styleClass="primario" defaultButton="true" onAction="#onSend"/>
+    </HBox>
+</VBox>
