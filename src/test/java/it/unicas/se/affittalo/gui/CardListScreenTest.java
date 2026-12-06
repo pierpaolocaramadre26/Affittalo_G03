@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import it.unicas.se.affittalo.error.InvalidSearchException;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
@@ -340,6 +341,11 @@ class CardListScreenTest {
     private static SearchService searchReturning(List<Item> results) {
         SearchService search = mock(SearchService.class);
         when(search.filter(any(), any())).thenReturn(results);
+        try {
+            when(search.search(any())).thenReturn(results);
+        } catch (InvalidSearchException impossible) {
+            throw new AssertionError(impossible);
+        }
         return search;
     }
 
