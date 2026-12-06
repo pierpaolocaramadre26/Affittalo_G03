@@ -1,0 +1,203 @@
+package it.unicas.se.affittalo.service;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unicas.se.affittalo.error.BookingException;
+import it.unicas.se.affittalo.error.BookingException.Field;
+import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.model.Availability;
+import it.unicas.se.affittalo.model.Booking;
+import it.unicas.se.affittalo.model.BookingStatus;
+import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.repository.AvailabilityRepository;
+import it.unicas.se.affittalo.repository.BookingRepository;
+import it.unicas.se.affittalo.repository.ItemRepository;
+
+@Service
+public class BookingService {
+
+    public static final String REQUEST_SENT = "Richiesta inviata";
+
+    public static final Set<BookingStatus> BLOCKING_STATUSES = Collections.unmodifiableSet(
+            EnumSet.of(BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS));
+
+    static final String NOT_LOGGED_IN = "Accedi per prenotare";
+    static final String REQUIRED = "Campo obbligatorio";
+    static final String END_BEFORE_START = "La data di fine non può precedere la data di inizio";
+    static final String START_IN_PAST = "Il noleggio non può iniziare nel passato";
+    static final String OWN_ITEM = "Non puoi prenotare un tuo oggetto";
+    static final String ITEM_NOT_ACTIVE = "Questo annuncio non è più disponibile";
+    static final String NOT_AVAILABLE = "L'oggetto non è disponibile in queste date";
+    static final String ALREADY_BOOKED = "Date già prenotate";
+    static final String TOTAL_TOO_HIGH = "Periodo troppo lungo: il totale supera 999999,99 euro";
+
+    private static final BigDecimal MAX_TOTAL = new BigDecimal("999999.99");
+
+    private final BookingRepository bookings;
+    private final ItemRepository items;
+    private final AvailabilityRepository availabilities;
+    private final AuthService auth;
+    private final TransactionTemplate transaction;
+    private final Clock clock;
+
+    @Autowired
+    public BookingService(BookingRepository bookings, ItemRepository items, AvailabilityRepository availabilities,
+                          AuthService auth, PlatformTransactionManager transactionManager) {
+        this(bookings, items, availabilities, auth, transactionManager, Clock.systemDefaultZone());
+    }
+
+    BookingService(BookingRepository bookings, ItemRepository items, AvailabilityRepository availabilities,
+                   AuthService auth, PlatformTransactionManager transactionManager, Clock clock) {
+        this.bookings = bookings;
+        this.items = items;
+        this.availabilities = availabilities;
+        this.auth = auth;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.clock = clock;
+    }
+
+    public static long days(LocalDate startDate, LocalDate endDate) {
+        return ChronoUnit.DAYS.between(startDate, endDate) + 1;
+    }
+
+    public static BigDecimal rentalTotal(BigDecimal pricePerDay, LocalDate startDate, LocalDate endDate) {
+        return pricePerDay.multiply(BigDecimal.valueOf(days(startDate, endDate)));
+    }
+
+    public BookingSummary summary(Item item, LocalDate startDate, LocalDate endDate) throws BookingException {
+        currentRenter(item);
+        checkRequest(item, startDate, endDate);
+        try {
+            return transaction.execute(status -> {
+                Item current = checkBookable(item, startDate, endDate);
+                return summaryOf(current, startDate, endDate);
+            });
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    public Booking request(Item item, LocalDate startDate, LocalDate endDate) throws BookingException {
+        User renter = currentRenter(item);
+        checkRequest(item, startDate, endDate);
+        try {
+            return transaction.execute(status -> {
+                Item current = checkBookable(item, startDate, endDate);
+                return bookings.saveAndFlush(new Booking(current, renter, startDate, endDate));
+            });
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    static BookingSummary summaryOf(Item item, LocalDate startDate, LocalDate endDate) {
+        BigDecimal rental = rentalTotal(item.getPricePerDay(), startDate, endDate);
+        return new BookingSummary(item, startDate, endDate, days(startDate, endDate), item.getPricePerDay(),
+                rental, item.getDeposit(), rental.add(item.getDeposit()));
+    }
+
+    private User currentRenter(Item item) throws BookingException {
+        User renter = auth.currentUser().orElseThrow(() -> new BookingException(null, NOT_LOGGED_IN));
+        if (item == null || item.getId() == null) {
+            throw new BookingException(null, ITEM_NOT_ACTIVE);
+        }
+        if (isOwner(renter, item)) {
+            throw new BookingException(null, OWN_ITEM);
+        }
+        return renter;
+    }
+
+    private void checkRequest(Item item, LocalDate startDate, LocalDate endDate) throws BookingException {
+        checkPeriod(startDate, endDate, LocalDate.now(clock));
+        if (rentalTotal(item.getPricePerDay(), startDate, endDate).compareTo(MAX_TOTAL) > 0) {
+            throw new BookingException(Field.END_DATE, TOTAL_TOO_HIGH);
+        }
+    }
+
+    private Item checkBookable(Item item, LocalDate startDate, LocalDate endDate) {
+        Item current = items.findById(item.getId())
+                .filter(Item::isActive)
+                .orElseThrow(() -> new Refused(null, ITEM_NOT_ACTIVE));
+        List<Availability> periods = availabilities.findByItemIdOrderByStartDateAsc(current.getId());
+        if (!AvailabilityService.covers(periods, startDate, endDate)) {
+            throw new Refused(null, NOT_AVAILABLE);
+        }
+        if (bookings.existsOverlapping(current.getId(), startDate, endDate, BLOCKING_STATUSES)) {
+            throw new Refused(null, ALREADY_BOOKED);
+        }
+        return current;
+    }
+
+    public List<Booking> myBookings() {
+        Optional<User> renter = auth.currentUser();
+        if (renter.isEmpty() || renter.get().getId() == null) {
+            return List.of();
+        }
+        try {
+            return bookings.findByRenterIdOrderByRequestedAtDesc(renter.get().getId());
+        } catch (DataAccessException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    public List<Booking> bookedPeriods(Item item) {
+        if (item == null || item.getId() == null) {
+            return List.of();
+        }
+        try {
+            return bookings.findByItemIdAndStatusInOrderByStartDateAsc(item.getId(), BLOCKING_STATUSES);
+        } catch (DataAccessException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    private static boolean isOwner(User user, Item item) {
+        return user.getId() != null && item.getOwner() != null
+                && user.getId().equals(item.getOwner().getId());
+    }
+
+    private static void checkPeriod(LocalDate startDate, LocalDate endDate, LocalDate today)
+            throws BookingException {
+        if (startDate == null) {
+            throw new BookingException(Field.START_DATE, REQUIRED);
+        }
+        if (endDate == null) {
+            throw new BookingException(Field.END_DATE, REQUIRED);
+        }
+        if (startDate.isBefore(today)) {
+            throw new BookingException(Field.START_DATE, START_IN_PAST);
+        }
+        if (endDate.isBefore(startDate)) {
+            throw new BookingException(Field.END_DATE, END_BEFORE_START);
+        }
+    }
+
+    private static final class Refused extends RuntimeException {
+        private final BookingException reason;
+
+        Refused(Field field, String message) {
+            super(message, null, false, false);
+            this.reason = new BookingException(field, message);
+        }
+    }
+}
