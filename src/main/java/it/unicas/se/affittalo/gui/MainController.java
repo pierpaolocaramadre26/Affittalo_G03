@@ -2,9 +2,11 @@ package it.unicas.se.affittalo.gui;
 
 import java.util.Optional;
 
+import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
 import javafx.fxml.FXML;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -33,6 +35,13 @@ public class MainController {
     /** The list of listings with its filters (task #71), shown under the top bar. */
     private final ItemListController itemList;
 
+    /**
+     * The list as it was loaded once. Task #103: the details of a listing take
+     * its place and «Torna all'elenco» puts this same node back, so category,
+     * city and scroll position are exactly as the user left them.
+     */
+    private Parent listView;
+
     public MainController(AuthService auth, ItemListController itemList, Navigator navigator) {
         this.auth = auth;
         this.itemList = itemList;
@@ -45,7 +54,18 @@ public class MainController {
         // Task #71: the list is a screen of its own (elenco.fxml) placed in the
         // centre. Loading it runs ItemListController.initialize(), which already
         // reads every active listing (user story #8, criterion 1).
-        listContainer.getChildren().setAll(Navigator.load(ItemListController.FXML_FILE, itemList));
+        listView = Navigator.load(ItemListController.FXML_FILE, itemList);
+        itemList.setOnItemSelected(this::showDetails);
+        showList();
+    }
+
+    /** Task #103: a click on a card opens the details of that listing. */
+    private void showDetails(Item item) {
+        listContainer.getChildren().setAll(navigator.openItemDetail(item, this::showList));
+    }
+
+    private void showList() {
+        listContainer.getChildren().setAll(listView);
     }
 
     private void refreshTopBar() {

@@ -95,6 +95,17 @@ public class Navigator {
         form.showAndWait();
     }
 
+    /**
+     * The details of a listing (task #103). Not a window of its own: the main
+     * window shows it in place of the list, and «Torna all'elenco» runs
+     * {@code backToList}. No service is needed, so anyone can open it.
+     */
+    public Parent openItemDetail(Item item, Runnable backToList) {
+        ItemDetailController controller = new ItemDetailController(item);
+        controller.setOnBack(backToList);
+        return load(ItemDetailController.FXML_FILE, controller);
+    }
+
     static Parent load(String fxmlFile, Object controller) {
         URL resource = Navigator.class.getResource(FXML_FOLDER + fxmlFile);
         if (resource == null) {

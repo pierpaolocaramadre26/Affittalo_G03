@@ -20,6 +20,9 @@ import javafx.scene.layout.HBox;
  *
  * <p>{@link #actionBox} is the place for the buttons «Disponibilità» (user
  * story #4) and «Richiedi» (user story #14), added by the tasks that need them.
+ *
+ * <p>Task #103: the screen takes the place of the list in the main window;
+ * «Torna all'elenco» runs the handler given with {@link #setOnBack}.
  */
 public class ItemDetailController {
 
@@ -58,8 +61,15 @@ public class ItemDetailController {
 
     private final Item item;
 
+    /** What «Torna all'elenco» does (task #103): put the list back, as it was left. */
+    private Runnable back = () -> { };
+
     public ItemDetailController(Item item) {
         this.item = item;
+    }
+
+    public void setOnBack(Runnable handler) {
+        back = handler == null ? () -> { } : handler;
     }
 
     @FXML
@@ -72,6 +82,11 @@ public class ItemDetailController {
         depositLabel.setText(formatEuro(item.getDeposit()));
         ownerLabel.setText(ownerName(item.getOwner()));
         publishedLabel.setText(formatDate(item.getPublishedAt()));
+    }
+
+    @FXML
+    private void onBack() {
+        back.run();
     }
 
     static String describe(String description) {
