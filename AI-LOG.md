@@ -51,6 +51,7 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint | Data | Membro | Strumento | Storia o task | Cosa è stato chiesto | Cosa si è usato | Come è stato verificato |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sprint 2 | 03/12/2026 | Valdis Seghesio | Claude | Storia #96 · Task #99 | Entità Availability e Booking con chiavi esterne, CHECK sulle date e sugli importi, indici su (oggetto, inizio, fine), stati della prenotazione con etichetta italiana, prezzo e cauzione copiati nella prenotazione, regole nel costruttore come in Item | BookingStatus, Availability, Booking; AvailabilityTest (4), BookingTest (14), AvailabilityBookingSchemaTest (15 su H2) | `./mvnw test` verde (251 test); tabelle generate con `ddl-auto=update` e SQL letto nel log (CHECK con i nomi giusti, CHECK sui sei stati, due indici); righe sbagliate inserite con SQL nativo e rifiutate dal database; prezzo dell'oggetto cambiato dopo la prenotazione e prenotazione rimasta con il prezzo vecchio |
+| Sprint 2 | 06/12/2026 | Valdis Seghesio | Claude | Storia #128 · Task #137 | Test JUnit delle regole sulle foto, un test per regola: JPG valido, PNG valido, formato non ammesso, file oltre 5 MB creato in memoria, file non leggibile come immagine, nessuna foto, 5 foto accettate, 6 rifiutate, ordine conservato con la prima come copertina, miniatura larga 120 px, errore sulla terza foto che annulla l'annuncio e le prime due | File di prova in src/test/resources/photos (trapano.jpg, bicicletta.png, lampada.gif, non-una-foto.jpg); PhotoRulesTest (12 test su H2 con commit reale, l'errore sulla terza foto provato due volte: file sbagliato e database che rifiuta la terza riga dopo aver scritto le prime due); `*.jpg` e `*.gif` binari in .gitattributes | `./mvnw test` verde (386 test); controllato che i test servano rompendo per prova il codice: miniatura a 100 px, foto salvate in ordine inverso, estensione non controllata, salvataggio senza transazione: ogni volta diventa rosso il test della regola giusta, poi codice rimesso com'era; un primo test sull'ordine con foto PNG, JPG, PNG passava anche al contrario: cambiato in PNG, JPG, JPG |
 
 ---
 
@@ -201,6 +202,17 @@ nel database dopo la prenotazione. Ho lasciato fuori dalle entità le regole che
 o dalla data di oggi (date nel passato, sovrapposizioni, proprietario che prenota il proprio oggetto),
 che spettano ai service delle task successive. Ho chiesto anche cosa succede se il totale non sta
 in DECIMAL(8,2): il costruttore lo rifiuta prima che arrivi al database.
+
+**Sprint 2 (#137).** I test delle foto del #136 c'erano già, sparsi tra `ListingServiceTest` e
+`ListingServiceH2Test` e con le immagini disegnate dal codice. Per la Definition of Done ho chiesto
+una classe sola, `PhotoRulesTest`, con un test per ogni caso della task e file veri in
+`src/test/resources`, come quelli che sceglie un utente (anche un file di testo rinominato .jpg).
+Ho fatto notare che nel servizio le foto si controllano prima della transazione: un file sbagliato
+in terza posizione non lascia nulla perché non si scrive niente, non per il rollback. Per provare
+davvero l'annullamento ho chiesto un secondo test in cui il database rifiuta la terza foto dopo
+aver scritto l'annuncio e le prime due. Per essere sicuro che i test servano ho rotto per prova il
+codice in quattro punti: così ho scoperto che il mio test sull'ordine (PNG, JPG, PNG) passava anche
+con le foto salvate al contrario, e l'ho cambiato.
 
 ---
 
