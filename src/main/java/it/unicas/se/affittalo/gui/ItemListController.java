@@ -1,26 +1,35 @@
 package it.unicas.se.affittalo.gui;
 
+import java.math.BigDecimal;
 import java.net.URL;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.error.InvalidSearchException;
+import it.unicas.se.affittalo.error.InvalidSearchException.Field;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
+import it.unicas.se.affittalo.service.SearchFilters;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -34,15 +43,32 @@ public class ItemListController {
     static final String ANY_CATEGORY = "Tutte le categorie";
     static final String ANY_CITY = "Tutte le città";
 
+    static final String PRICE_NOT_A_NUMBER = "Inserisci un importo in euro, per esempio 12,50";
+
     static final String AVAILABILITY_BUTTON = "Disponibilità";
 
     static final String PLACEHOLDER_IMAGE = "segnaposto.png";
+
+    @FXML
+    private TextField keywordField;
 
     @FXML
     private ComboBox<Category> categoryBox;
 
     @FXML
     private ComboBox<City> cityBox;
+
+    @FXML
+    private DatePicker fromPicker;
+
+    @FXML
+    private DatePicker toPicker;
+
+    @FXML
+    private TextField maxPriceField;
+
+    @FXML
+    private Label searchError;
 
     @FXML
     private Label countLabel;
@@ -67,6 +93,8 @@ public class ItemListController {
     private final AuthService auth;
     private final Consumer<Item> openAvailability;
 
+    private final Map<Field, Control> searchFields = new EnumMap<>(Field.class);
+
     private Image placeholder;
 
     private Consumer<Item> itemSelected = item -> { };
@@ -87,6 +115,9 @@ public class ItemListController {
 
     @FXML
     private void initialize() {
+        searchFields.put(Field.FROM, fromPicker);
+        searchFields.put(Field.TO, toPicker);
+        searchFields.put(Field.MAX_PRICE, maxPriceField);
         emptyLabel.setText(NO_RESULTS);
         placeholder = loadPlaceholder();
         cardPane.prefWrapLengthProperty().bind(Bindings.createDoubleBinding(
@@ -98,11 +129,25 @@ public class ItemListController {
 
     public void refresh() {
         Forms.setShown(errorBox, false);
+        clearSearchError();
+
+        BigDecimal maxPrice;
+        try {
+            maxPrice = parseAmount(maxPriceField.getText());
+        } catch (NumberFormatException notANumber) {
+            showSearchError(Field.MAX_PRICE, PRICE_NOT_A_NUMBER);
+            return;
+        }
+
         List<Item> items;
         Map<Long, byte[]> covers;
         try {
-            items = search.filter(categoryBox.getValue(), cityBox.getValue());
+            items = search.search(new SearchFilters(keywordField.getText(), fromPicker.getValue(),
+                    toPicker.getValue(), maxPrice, categoryBox.getValue(), cityBox.getValue()));
             covers = covers(items);
+        } catch (InvalidSearchException invalid) {
+            showSearchError(invalid.getField(), invalid.getMessage());
+            return;
         } catch (DatabaseUnavailableException unreachable) {
             showUnavailable(unreachable);
             return;
@@ -122,8 +167,12 @@ public class ItemListController {
     private void onResetFilters() {
         resetting = true;
         try {
+            keywordField.clear();
             categoryBox.setValue(null);
             cityBox.setValue(null);
+            fromPicker.setValue(null);
+            toPicker.setValue(null);
+            maxPriceField.clear();
         } finally {
             resetting = false;
         }
@@ -183,6 +232,10 @@ public class ItemListController {
 
         categoryBox.valueProperty().addListener((property, before, now) -> onFilterChanged());
         cityBox.valueProperty().addListener((property, before, now) -> onFilterChanged());
+        keywordField.textProperty().addListener((property, before, now) -> onFilterChanged());
+        fromPicker.valueProperty().addListener((property, before, now) -> onFilterChanged());
+        toPicker.valueProperty().addListener((property, before, now) -> onFilterChanged());
+        maxPriceField.textProperty().addListener((property, before, now) -> onFilterChanged());
     }
 
     private void onFilterChanged() {
@@ -198,6 +251,24 @@ public class ItemListController {
         } catch (DatabaseUnavailableException unreachable) {
             showUnavailable(unreachable);
         }
+    }
+
+    private void showSearchError(Field field, String message) {
+        cardPane.getChildren().clear();
+        Forms.setShown(cardScroll, false);
+        Forms.setShown(emptyLabel, false);
+        countLabel.setText("");
+        Control control = field == null ? null : searchFields.get(field);
+        if (control != null && !control.getStyleClass().contains(Forms.ERROR_STYLE)) {
+            control.getStyleClass().add(Forms.ERROR_STYLE);
+        }
+        Forms.showError(searchError, message);
+    }
+
+    private void clearSearchError() {
+        Collection<Control> controls = searchFields.values();
+        Forms.clearInvalid(controls);
+        Forms.hideError(searchError);
     }
 
     private void showUnavailable(DatabaseUnavailableException unreachable) {
@@ -217,6 +288,14 @@ public class ItemListController {
                 setText(empty || value == null ? prompt : value.toString());
             }
         };
+    }
+
+    static BigDecimal parseAmount(String text) {
+        String trimmed = text == null ? "" : text.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return new BigDecimal(trimmed.replace(',', '.'));
     }
 
     static boolean isOwner(Optional<User> user, Item item) {
