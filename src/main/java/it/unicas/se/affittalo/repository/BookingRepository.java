@@ -33,4 +33,17 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                               @Param("startDate") LocalDate startDate,
                               @Param("endDate") LocalDate endDate,
                               @Param("statuses") Collection<BookingStatus> statuses);
+
+    @Query("""
+            select distinct b.item.id
+            from Booking b
+            where b.item.id in :itemIds
+              and b.status in :statuses
+              and b.startDate <= :endDate
+              and b.endDate >= :startDate
+            """)
+    List<Long> findItemIdsBookedBetween(@Param("itemIds") Collection<Long> itemIds,
+                                        @Param("startDate") LocalDate startDate,
+                                        @Param("endDate") LocalDate endDate,
+                                        @Param("statuses") Collection<BookingStatus> statuses);
 }

@@ -26,6 +26,8 @@ import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.repository.AvailabilityRepository;
+import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.ItemThumbnail;
@@ -52,7 +54,7 @@ class SearchServiceTest {
     void setUp() {
         items = mock(ItemRepository.class);
         photos = mock(ItemPhotoRepository.class);
-        service = new SearchService(items, photos);
+        service = new SearchService(items, photos, mock(AvailabilityRepository.class), mock(BookingRepository.class));
     }
 
     @Test
