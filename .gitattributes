@@ -14,3 +14,9 @@ mvnw.cmd text eol=crlf
 
 # This logo is binary: Git should not normalize its contents.
 *.png    binary
+
+# The photos of the tests (task #137) are binary too, including the text file
+# renamed to .jpg: Git must keep them byte for byte.
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
