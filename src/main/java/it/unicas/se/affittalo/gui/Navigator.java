@@ -2,11 +2,14 @@ package it.unicas.se.affittalo.gui;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.Optional;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.AvailabilityService;
+import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.SearchService;
@@ -14,6 +17,8 @@ import it.unicas.se.affittalo.service.UserRegistrationService;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -103,7 +108,43 @@ public class Navigator {
     public Parent openItemDetail(Item item, Runnable backToList) {
         ItemDetailController controller = new ItemDetailController(item);
         controller.setOnBack(backToList);
-        return load(ItemDetailController.FXML_FILE, controller);
+        Parent view = load(ItemDetailController.FXML_FILE, controller);
+        addDetailActions(controller, item);
+        return view;
+    }
+
+    public void openBookingRequest(Item item) {
+        BookingRequestController controller = new BookingRequestController(
+                bootstrap.service(BookingService.class), item);
+        Stage form = new Stage();
+        form.initOwner(stage);
+        form.initModality(Modality.WINDOW_MODAL);
+        form.setTitle("Richiedi noleggio");
+        Scene formScene = new Scene(load(BookingRequestController.FXML_FILE, controller));
+        formScene.getStylesheets().add(styleSheet());
+        form.setScene(formScene);
+        form.showAndWait();
+    }
+
+    private void addDetailActions(ItemDetailController controller, Item item) {
+        Optional<User> user = bootstrap.service(AuthService.class).currentUser();
+        if (ItemListController.isOwner(user, item)) {
+            Button availability = new Button(ItemListController.AVAILABILITY_BUTTON);
+            availability.getStyleClass().add("secondario");
+            availability.setOnAction(event -> openAvailability(item));
+            controller.addAction(availability);
+            return;
+        }
+        Button request = new Button(BookingRequestController.REQUEST_BUTTON);
+        request.getStyleClass().add("primario");
+        request.setOnAction(event -> openBookingRequest(item));
+        if (user.isEmpty()) {
+            request.setDisable(true);
+            Label hint = new Label(BookingRequestController.LOGIN_HINT);
+            hint.getStyleClass().add("suggerimento");
+            controller.addAction(hint);
+        }
+        controller.addAction(request);
     }
 
     static Parent load(String fxmlFile, Object controller) {

@@ -250,3 +250,16 @@
     -fx-font-weight: bold;
     -fx-font-size: 16px;
 }
+
+.riepilogo {
+    -fx-background-color: #f4f8f6;
+    -fx-background-radius: 8;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 8;
+    -fx-padding: 12;
+}
+
+.totale-riepilogo {
+    -fx-font-weight: bold;
+    -fx-text-fill: -colore-primario-scuro;
+}
