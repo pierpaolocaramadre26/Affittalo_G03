@@ -52,6 +52,7 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sprint 2 | 03/12/2026 | Valdis Seghesio | Claude | Storia #96 · Task #99 | Entità Availability e Booking con chiavi esterne, CHECK sulle date e sugli importi, indici su (oggetto, inizio, fine), stati della prenotazione con etichetta italiana, prezzo e cauzione copiati nella prenotazione, regole nel costruttore come in Item | BookingStatus, Availability, Booking; AvailabilityTest (4), BookingTest (14), AvailabilityBookingSchemaTest (15 su H2) | `./mvnw test` verde (251 test); tabelle generate con `ddl-auto=update` e SQL letto nel log (CHECK con i nomi giusti, CHECK sui sei stati, due indici); righe sbagliate inserite con SQL nativo e rifiutate dal database; prezzo dell'oggetto cambiato dopo la prenotazione e prenotazione rimasta con il prezzo vecchio |
 | Sprint 2 | 06/12/2026 | Valdis Seghesio | Claude | Storia #128 · Task #137 | Test JUnit delle regole sulle foto, un test per regola: JPG valido, PNG valido, formato non ammesso, file oltre 5 MB creato in memoria, file non leggibile come immagine, nessuna foto, 5 foto accettate, 6 rifiutate, ordine conservato con la prima come copertina, miniatura larga 120 px, errore sulla terza foto che annulla l'annuncio e le prime due | File di prova in src/test/resources/photos (trapano.jpg, bicicletta.png, lampada.gif, non-una-foto.jpg); PhotoRulesTest (12 test su H2 con commit reale, l'errore sulla terza foto provato due volte: file sbagliato e database che rifiuta la terza riga dopo aver scritto le prime due); `*.jpg` e `*.gif` binari in .gitattributes | `./mvnw test` verde (386 test); controllato che i test servano rompendo per prova il codice: miniatura a 100 px, foto salvate in ordine inverso, estensione non controllata, salvataggio senza transazione: ogni volta diventa rosso il test della regola giusta, poi codice rimesso com'era; un primo test sull'ordine con foto PNG, JPG, PNG passava anche al contrario: cambiato in PNG, JPG, JPG |
+| Sprint 2 | 07/12/2026 | Valdis Seghesio | Claude | Storia #4 · Task #105 | AvailabilityRepository con `findByItemIdOrderByStartDateAsc` e la ricerca delle sovrapposizioni; trovato già su `main` (Andrea #101, Giulia #106), chiesto cosa mancava al «Finito quando» | AvailabilityRepositoryTest (18 test su H2: il test del «Finito quando», ordine per data di inizio, solo l'oggetto giusto, lista vuota, sovrapposizioni ai bordi con `@CsvSource`: un solo giorno in comune sì, periodi adiacenti no, altro oggetto no); nessuna modifica al codice di produzione | `./mvnw test` verde (473 test); controllato che i test servano rompendo per prova la query: con `<` al posto di `<=` diventano rossi i due casi con un solo giorno in comune, senza la condizione sull'oggetto il test sull'altro oggetto, con «solo periodi contenuti» 8 test; poi query rimessa com'era |
 
 ---
 
@@ -213,6 +214,15 @@ davvero l'annullamento ho chiesto un secondo test in cui il database rifiuta la 
 aver scritto l'annuncio e le prime due. Per essere sicuro che i test servano ho rotto per prova il
 codice in quattro punti: così ho scoperto che il mio test sull'ordine (PNG, JPG, PNG) passava anche
 con le foto salvate al contrario, e l'ho cambiato.
+
+**Sprint 2 (#105).** Prima di scrivere il repository ho chiesto cosa c'era già: `AvailabilityRepository`
+esisteva da Andrea (#101) e Giulia ci aveva già messo `findByItemIdOrderByStartDateAsc` ed
+`existsOverlapping` per il suo servizio (#106). Non l'ho riscritto: ho chiesto cosa mancava rispetto al
+«Finito quando», cioè un test sul repository da solo, senza il servizio davanti. Mi sono fatto spiegare
+la regola `inizioA <= fineB e inizioB <= fineA` disegnando i periodi su una riga di giorni, e ho chiesto
+i casi ai bordi: con le date incluse due periodi che hanno in comune un solo giorno si sovrappongono,
+due periodi attaccati (10 e 11) no. La query risponde sì/no e non restituisce i periodi: per i criteri
+5 e 6 basta, l'ho lasciata così.
 
 ---
 
