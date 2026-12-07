@@ -60,7 +60,7 @@ public class ListingService {
     static final String PHOTO_TOO_BIG = "La foto supera i 5 MB";
     static final String PHOTO_UNREADABLE = "Impossibile leggere la foto";
     static final String PHOTO_REQUIRED = "Aggiungi almeno una foto";
-    static final String TOO_MANY_PHOTOS = "Puoi aggiungere al massimo " + ItemPhoto.MAX_PHOTOS_PER_ITEM + " foto";
+    public static final String TOO_MANY_PHOTOS = "Puoi aggiungere al massimo " + ItemPhoto.MAX_PHOTOS_PER_ITEM + " foto";
 
     /** The sizes of the columns of {@code items}: a longer value would make the INSERT fail. */
     public static final int MAX_TITLE_LENGTH = 100;
