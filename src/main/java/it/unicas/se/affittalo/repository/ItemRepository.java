@@ -1,5 +1,8 @@
 package it.unicas.se.affittalo.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -7,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemStatus;
 
@@ -73,4 +77,81 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
             """)
     List<Item> findActiveByCategoryAndCity(@Param("categoryId") Long categoryId,
                                            @Param("cityId") Long cityId);
+
+    /**
+     * The search of user story #9 (task #109): the ACTIVE items that match a
+     * keyword, a rental period, a maximum price, a category and a city.
+     * Every filter is optional: {@code null} means "no filter", exactly as in
+     * {@link #findActiveByCategoryAndCity}. The newest come first.
+     *
+     * <h2>The five filters</h2>
+     * <ul>
+     *   <li><b>keyword</b>: {@code lower(title) like %keyword%} or the same on
+     *       the description, so «trapano» finds «Trapano Bosch» and an item that
+     *       mentions a drill only in its description. The caller passes it
+     *       already trimmed and in lower case (an empty keyword finds every
+     *       item, but it is better to pass {@code null}). The characters
+     *       {@code %} and {@code _} keep their LIKE meaning;</li>
+     *   <li><b>dates</b> ({@code startDate}, {@code endDate}, both included):
+     *       the item is kept only if
+     *       <ol>
+     *         <li>one {@code Availability} of the item covers the whole period
+     *             ({@code a.startDate <= startDate and a.endDate >= endDate}), and</li>
+     *         <li>no booking of the item in one of {@code blockingStatuses}
+     *             shares at least one day with it (same overlap test as
+     *             {@link BookingRepository#existsOverlapping}).</li>
+     *       </ol>
+     *       The date filter is switched on only when <b>both</b> dates are given;
+     *       checking that they are both there and in the right order is the
+     *       job of the service;</li>
+     *   <li><b>maxPrice</b>: {@code pricePerDay <= maxPrice} (the limit itself is included);</li>
+     *   <li><b>category</b> and <b>city</b>: by id, as in {@link #findActiveByCategoryAndCity}.</li>
+     * </ul>
+     *
+     * <h2>Why {@code exists} and not a join</h2>
+     * <p>A join with availabilities or bookings would repeat an item once per
+     * matching row. {@code exists}/{@code not exists} only answer yes or no for
+     * each item, so every item comes back at most once and all the work stays
+     * in a single query to the database.
+     *
+     * @param keyword          text to look for, lower case, or {@code null}
+     * @param startDate        first day of the rental, or {@code null}
+     * @param endDate          last day of the rental (included), or {@code null}
+     * @param maxPrice         highest price per day accepted, or {@code null}
+     * @param categoryId       id of the category, or {@code null}
+     * @param cityId           id of the city, or {@code null}
+     * @param blockingStatuses the booking states that make the item busy, normally
+     *                         {@code BookingService.BLOCKING_STATUSES}
+     *                         (CONFIRMED and IN_PROGRESS); must not be empty
+     * @return the matching active items, newest first; empty if none match
+     */
+    @EntityGraph(attributePaths = {"owner", "owner.city", "category", "city"})
+    @Query("""
+            select i from Item i
+            where i.status = it.unicas.se.affittalo.model.ItemStatus.ACTIVE
+              and (:keyword is null
+                   or lower(i.title) like concat('%', :keyword, '%')
+                   or lower(i.description) like concat('%', :keyword, '%'))
+              and (:maxPrice is null or i.pricePerDay <= :maxPrice)
+              and (:categoryId is null or i.category.id = :categoryId)
+              and (:cityId is null or i.city.id = :cityId)
+              and (:startDate is null or :endDate is null
+                   or (exists (select a.id from Availability a
+                               where a.item = i
+                                 and a.startDate <= :startDate
+                                 and a.endDate >= :endDate)
+                       and not exists (select b.id from Booking b
+                                       where b.item = i
+                                         and b.status in :blockingStatuses
+                                         and b.startDate <= :endDate
+                                         and b.endDate >= :startDate)))
+            order by i.publishedAt desc
+            """)
+    List<Item> searchActive(@Param("keyword") String keyword,
+                            @Param("startDate") LocalDate startDate,
+                            @Param("endDate") LocalDate endDate,
+                            @Param("maxPrice") BigDecimal maxPrice,
+                            @Param("categoryId") Long categoryId,
+                            @Param("cityId") Long cityId,
+                            @Param("blockingStatuses") Collection<BookingStatus> blockingStatuses);
 }
