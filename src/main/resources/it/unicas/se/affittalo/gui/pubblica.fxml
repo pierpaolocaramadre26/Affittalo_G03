@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
@@ -60,6 +61,16 @@
         <Label fx:id="depositError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
                GridPane.columnIndex="1" GridPane.rowIndex="5"/>
     </GridPane>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Foto *" styleClass="etichetta"/>
+        <Button fx:id="addPhotoButton" text="Aggiungi foto" styleClass="secondario" onAction="#onAddPhotos"/>
+    </HBox>
+    <Label text="Da 1 a 5 foto JPG o PNG, al massimo 5 MB ciascuna. La prima è la copertina." styleClass="suggerimento" wrapText="true"/>
+    <ScrollPane fitToHeight="true" vbarPolicy="NEVER" styleClass="sfondo-trasparente" minHeight="140">
+        <HBox fx:id="photoBox" spacing="10" styleClass="riga-anteprime"/>
+    </ScrollPane>
+    <Label fx:id="photoError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
 
     <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
 

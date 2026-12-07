@@ -263,3 +263,16 @@
     -fx-font-weight: bold;
     -fx-text-fill: -colore-primario-scuro;
 }
+
+.anteprima-foto {
+    -fx-background-color: #f4f8f6;
+    -fx-background-radius: 8;
+    -fx-padding: 6;
+}
+
+.etichetta-copertina {
+    -fx-text-fill: -colore-primario-scuro;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-min-height: 16;
+}
