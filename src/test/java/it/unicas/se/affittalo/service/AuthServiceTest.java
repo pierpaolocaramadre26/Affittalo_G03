@@ -335,8 +335,10 @@ class AuthServiceTest {
     }
 
     /**
-     * When the app starts nobody is logged in: {@code isLoggedIn()} is false,
-     * and this is the value the GUI uses to disable «Pubblica annuncio» (criterion 5).
+     * When the app starts nobody is logged in: {@code isLoggedIn()} is false.
+     * «Pubblica annuncio» stays enabled, and this is the value the GUI uses to
+     * open the invitation to log in or to register instead of the form
+     * (criterion 5, changed by user story #145).
      */
     @Test
     @DisplayName("nobody is logged in before the first login (criterion 5)")

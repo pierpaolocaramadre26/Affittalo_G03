@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+  Invitation to log in or to register (task #146, user story #145).
+  The same window serves «Pubblica annuncio» and «Richiedi»: the message comes
+  from LoginInviteController, built by Navigator with the text to show.
+  Closing it with the X changes nothing (criterion 7).
+-->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unicas.se.affittalo.gui.LoginInviteController"
+      styleClass="modulo" spacing="14" prefWidth="420">
+
+    <Label text="Affittalo" styleClass="logo"/>
+
+    <!-- Criteria 2 and 3: the message received by the controller. -->
+    <Label fx:id="messageLabel" styleClass="sottotitolo" wrapText="true"/>
+
+    <!-- Criterion 4: two buttons, «Accedi» and «Registrati». -->
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Registrati" styleClass="secondario" onAction="#onRegister"/>
+        <Button text="Accedi" styleClass="primario" defaultButton="true" onAction="#onLogin"/>
+    </HBox>
+</VBox>

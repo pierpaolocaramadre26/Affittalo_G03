@@ -18,7 +18,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -87,6 +86,32 @@ public class Navigator {
         form.showAndWait();
     }
 
+    /**
+     * The invitation to log in or to register (task #146, user story #145),
+     * for a visitor who tries an action that needs an account. The window only
+     * says what was picked; the screen is changed here, after it has closed,
+     * as {@link LoginController} does for its own two buttons. Closed with the
+     * X: nothing happens and the visitor is back where they were.
+     */
+    public void openLoginInvite(String message) {
+        LoginInviteController controller = new LoginInviteController(message);
+        Stage invite = new Stage();
+        invite.initOwner(stage);
+        invite.initModality(Modality.WINDOW_MODAL);
+        invite.setTitle(LoginInviteController.WINDOW_TITLE);
+        invite.setResizable(false);
+        Scene inviteScene = new Scene(load(LoginInviteController.FXML_FILE, controller));
+        inviteScene.getStylesheets().add(styleSheet());
+        invite.setScene(inviteScene);
+        invite.showAndWait();
+
+        switch (controller.choice()) {
+            case LOGIN -> showLogin();
+            case REGISTER -> showRegistration();
+            case NONE -> { }
+        }
+    }
+
     public void openAvailability(Item item) {
         AvailabilityController controller = new AvailabilityController(
                 bootstrap.service(AvailabilityService.class), item);
@@ -137,13 +162,17 @@ public class Navigator {
         }
         Button request = new Button(BookingRequestController.REQUEST_BUTTON);
         request.getStyleClass().add("primario");
-        request.setOnAction(event -> openBookingRequest(item));
-        if (user.isEmpty()) {
-            request.setDisable(true);
-            Label hint = new Label(BookingRequestController.LOGIN_HINT);
-            hint.getStyleClass().add("suggerimento");
-            controller.addAction(hint);
-        }
+        // Task #146: «Richiedi» stays enabled for everyone (user story #145,
+        // criterion 1). Without a login it opens the invitation to log in or to
+        // register (criterion 3); after the login, the choice of the dates
+        // (criterion 8). The user is read at the click, not when the page is built.
+        request.setOnAction(event -> {
+            if (bootstrap.service(AuthService.class).isLoggedIn()) {
+                openBookingRequest(item);
+            } else {
+                openLoginInvite(LoginInviteController.REQUEST_MESSAGE);
+            }
+        });
         controller.addAction(request);
     }
 
