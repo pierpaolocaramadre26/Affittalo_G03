@@ -2,9 +2,11 @@ package it.unicas.se.affittalo.gui;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.List;
 import java.util.Optional;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
+import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
@@ -106,11 +108,19 @@ public class Navigator {
      * {@code backToList}. No service is needed, so anyone can open it.
      */
     public Parent openItemDetail(Item item, Runnable backToList) {
-        ItemDetailController controller = new ItemDetailController(item);
+        ItemDetailController controller = new ItemDetailController(item, photosOf(item));
         controller.setOnBack(backToList);
         Parent view = load(ItemDetailController.FXML_FILE, controller);
         addDetailActions(controller, item);
         return view;
+    }
+
+    private List<byte[]> photosOf(Item item) {
+        try {
+            return bootstrap.service(ListingService.class).photosOf(item);
+        } catch (DatabaseUnavailableException unreachable) {
+            return List.of();
+        }
     }
 
     public void openBookingRequest(Item item) {

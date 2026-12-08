@@ -247,6 +247,19 @@ public class ListingService {
      * {@link InvalidListingDataException} travels wrapped in this unchecked one.
      * A RuntimeException also tells TransactionTemplate to roll back.
      */
+    public List<byte[]> photosOf(Item item) {
+        if (item == null || item.getId() == null) {
+            return List.of();
+        }
+        try {
+            return transaction.execute(status -> photos.findByItemIdOrderByPositionAsc(item.getId()).stream()
+                    .map(ItemPhoto::getData)
+                    .toList());
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
     private static final class Refused extends RuntimeException {
         private final InvalidListingDataException reason;
 

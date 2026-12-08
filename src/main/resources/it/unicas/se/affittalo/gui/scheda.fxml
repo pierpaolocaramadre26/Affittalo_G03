@@ -4,9 +4,11 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <!--
@@ -31,6 +33,17 @@
                 <Label fx:id="categoryLabel" styleClass="etichetta-categoria"/>
                 <Label fx:id="cityLabel" styleClass="sottotitolo"/>
             </HBox>
+
+            <VBox styleClass="galleria" alignment="CENTER" spacing="8">
+                <StackPane styleClass="riquadro-foto" minHeight="320" prefHeight="320">
+                    <ImageView fx:id="galleryImage" fitWidth="560" fitHeight="320" preserveRatio="true" smooth="true"/>
+                </StackPane>
+                <HBox alignment="CENTER" spacing="16">
+                    <Button fx:id="previousButton" text="‹" styleClass="secondario" onAction="#onPrevious"/>
+                    <Label fx:id="positionLabel" styleClass="suggerimento"/>
+                    <Button fx:id="nextButton" text="›" styleClass="secondario" onAction="#onNext"/>
+                </HBox>
+            </VBox>
 
             <Separator/>
 
