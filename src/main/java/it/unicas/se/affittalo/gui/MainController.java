@@ -20,6 +20,9 @@ public class MainController {
     private Button publishButton;
 
     @FXML
+    private Button myRequestsButton;
+
+    @FXML
     private Button logoutButton;
 
     @FXML
@@ -73,6 +76,7 @@ public class MainController {
 
         userName.setText(user.map(u -> u.getFirstName() + " " + u.getLastName()).orElse(""));
         Forms.setShown(userName, loggedIn);
+        Forms.setShown(myRequestsButton, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);
         // Task #146: «Pubblica annuncio» stays enabled for everyone (user story
@@ -90,6 +94,15 @@ public class MainController {
         } else {
             navigator.openLoginInvite(LoginInviteController.PUBLISH_MESSAGE);
         }
+    }
+
+    /**
+     * Task #125: «Le mie richieste» takes the place of the list, as the details
+     * of a listing do (task #103); «Torna all'elenco» puts the list back.
+     */
+    @FXML
+    private void onMyRequests() {
+        listContainer.getChildren().setAll(navigator.openMyRequests(this::showList));
     }
 
     @FXML
