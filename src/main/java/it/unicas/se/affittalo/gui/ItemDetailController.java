@@ -1,14 +1,20 @@
 package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
+import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 
 /**
@@ -30,6 +36,9 @@ public class ItemDetailController {
     static final String FXML_FILE = "scheda.fxml";
 
     static final String NO_DESCRIPTION = "Nessuna descrizione";
+
+    static final String PREVIOUS_PHOTO = "‹";
+    static final String NEXT_PHOTO = "›";
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -60,13 +69,34 @@ public class ItemDetailController {
     @FXML
     private HBox actionBox;
 
+    @FXML
+    private ImageView galleryImage;
+
+    @FXML
+    private Button previousButton;
+
+    @FXML
+    private Button nextButton;
+
+    @FXML
+    private Label positionLabel;
+
     private final Item item;
+    private final List<byte[]> photos;
+    private final List<Image> images = new ArrayList<>();
+
+    private int current;
 
     /** What «Torna all'elenco» does (task #103): put the list back, as it was left. */
     private Runnable back = () -> { };
 
     public ItemDetailController(Item item) {
+        this(item, List.of());
+    }
+
+    public ItemDetailController(Item item, List<byte[]> photos) {
         this.item = item;
+        this.photos = photos == null ? List.of() : List.copyOf(photos);
     }
 
     public void setOnBack(Runnable handler) {
@@ -87,11 +117,60 @@ public class ItemDetailController {
         depositLabel.setText(formatEuro(item.getDeposit()));
         ownerLabel.setText(ownerName(item.getOwner()));
         publishedLabel.setText(formatDate(item.getPublishedAt()));
+        loadGallery();
     }
 
     @FXML
     private void onBack() {
         back.run();
+    }
+
+    @FXML
+    private void onPrevious() {
+        if (current > 0) {
+            current--;
+            showPhoto();
+        }
+    }
+
+    @FXML
+    private void onNext() {
+        if (current < images.size() - 1) {
+            current++;
+            showPhoto();
+        }
+    }
+
+    private void loadGallery() {
+        Image placeholder = loadPlaceholder();
+        for (byte[] photo : photos) {
+            images.add(ItemCard.toImage(photo, placeholder));
+        }
+        if (images.isEmpty()) {
+            images.add(placeholder);
+        }
+        current = 0;
+        showPhoto();
+    }
+
+    private void showPhoto() {
+        galleryImage.setImage(images.get(current));
+        boolean several = images.size() > 1;
+        Forms.setShown(previousButton, several);
+        Forms.setShown(nextButton, several);
+        Forms.setShown(positionLabel, several);
+        positionLabel.setText(describePosition(current, images.size()));
+        previousButton.setDisable(current == 0);
+        nextButton.setDisable(current == images.size() - 1);
+    }
+
+    private static Image loadPlaceholder() {
+        URL url = ItemDetailController.class.getResource(ItemListController.PLACEHOLDER_IMAGE);
+        return url == null ? null : new Image(url.toExternalForm());
+    }
+
+    static String describePosition(int index, int total) {
+        return (index + 1) + " di " + total;
     }
 
     static String describe(String description) {
