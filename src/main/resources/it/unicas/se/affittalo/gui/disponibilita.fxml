@@ -45,13 +45,13 @@
         </columnConstraints>
 
         <Label text="Dal" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-        <DatePicker fx:id="startPicker" maxWidth="Infinity" editable="false" promptText="gg/mm/aaaa"
+        <DatePicker fx:id="startPicker" maxWidth="Infinity" editable="true" promptText="gg/mm/aaaa"
                     GridPane.columnIndex="0" GridPane.rowIndex="1"/>
         <Label fx:id="startError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
                GridPane.columnIndex="0" GridPane.rowIndex="2"/>
 
         <Label text="Al" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-        <DatePicker fx:id="endPicker" maxWidth="Infinity" editable="false" promptText="gg/mm/aaaa"
+        <DatePicker fx:id="endPicker" maxWidth="Infinity" editable="true" promptText="gg/mm/aaaa"
                     GridPane.columnIndex="1" GridPane.rowIndex="1"/>
         <Label fx:id="endError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
                GridPane.columnIndex="1" GridPane.rowIndex="2"/>

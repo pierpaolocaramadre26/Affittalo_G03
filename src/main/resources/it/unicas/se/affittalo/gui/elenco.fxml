@@ -36,11 +36,15 @@
         <HBox alignment="BOTTOM_LEFT" spacing="12">
             <VBox spacing="4">
                 <Label text="Dal" styleClass="etichetta"/>
-                <DatePicker fx:id="fromPicker" prefWidth="150" editable="false" promptText="gg/mm/aaaa"/>
+                <DatePicker fx:id="fromPicker" prefWidth="150" editable="true" promptText="gg/mm/aaaa"/>
             </VBox>
             <VBox spacing="4">
                 <Label text="Al" styleClass="etichetta"/>
-                <DatePicker fx:id="toPicker" prefWidth="150" editable="false" promptText="gg/mm/aaaa"/>
+                <DatePicker fx:id="toPicker" prefWidth="150" editable="true" promptText="gg/mm/aaaa"/>
+            </VBox>
+            <VBox spacing="4">
+                <Label text="Prezzo minimo" styleClass="etichetta"/>
+                <TextField fx:id="minPriceField" prefWidth="130" promptText="€ al giorno"/>
             </VBox>
             <VBox spacing="4">
                 <Label text="Prezzo massimo" styleClass="etichetta"/>

@@ -36,11 +36,12 @@ class ItemListSearchFieldsTest {
     }
 
     @Test
-    @DisplayName("the filter bar has «Cerca», «Dal», «Al» and «Prezzo massimo»")
+    @DisplayName("the filter bar has «Cerca», «Dal», «Al», «Prezzo minimo» and «Prezzo massimo»")
     void labels() {
         assertNotNull(byText("Label", "Cerca"));
         assertNotNull(byText("Label", "Dal"));
         assertNotNull(byText("Label", "Al"));
+        assertNotNull(byText("Label", "Prezzo minimo"));
         assertNotNull(byText("Label", "Prezzo massimo"));
     }
 
@@ -50,6 +51,7 @@ class ItemListSearchFieldsTest {
         assertEquals("TextField", byId("keywordField").getTagName());
         assertEquals("DatePicker", byId("fromPicker").getTagName());
         assertEquals("DatePicker", byId("toPicker").getTagName());
+        assertEquals("TextField", byId("minPriceField").getTagName());
         assertEquals("TextField", byId("maxPriceField").getTagName());
     }
 

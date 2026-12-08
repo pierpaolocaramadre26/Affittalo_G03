@@ -64,6 +64,10 @@ public class ItemListController {
     @FXML
     private DatePicker toPicker;
 
+    /** «Prezzo minimo», next to «Prezzo massimo»: same format, € per day. */
+    @FXML
+    private TextField minPriceField;
+
     @FXML
     private TextField maxPriceField;
 
@@ -117,7 +121,10 @@ public class ItemListController {
     private void initialize() {
         searchFields.put(Field.FROM, fromPicker);
         searchFields.put(Field.TO, toPicker);
+        searchFields.put(Field.MIN_PRICE, minPriceField);
         searchFields.put(Field.MAX_PRICE, maxPriceField);
+        // The dates can be typed (gg/mm/aaaa) as well as picked from the calendar.
+        Forms.allowTypedDates(fromPicker, toPicker);
         emptyLabel.setText(NO_RESULTS);
         placeholder = loadPlaceholder();
         cardPane.prefWrapLengthProperty().bind(Bindings.createDoubleBinding(
@@ -131,6 +138,16 @@ public class ItemListController {
         Forms.setShown(errorBox, false);
         clearSearchError();
 
+        // The two prices are read the same way; a word in one of them is shown
+        // under the filters with the red border on that field only.
+        BigDecimal minPrice;
+        try {
+            minPrice = parseAmount(minPriceField.getText());
+        } catch (NumberFormatException notANumber) {
+            showSearchError(Field.MIN_PRICE, PRICE_NOT_A_NUMBER);
+            return;
+        }
+
         BigDecimal maxPrice;
         try {
             maxPrice = parseAmount(maxPriceField.getText());
@@ -143,7 +160,7 @@ public class ItemListController {
         Map<Long, byte[]> covers;
         try {
             items = search.search(new SearchFilters(keywordField.getText(), fromPicker.getValue(),
-                    toPicker.getValue(), maxPrice, categoryBox.getValue(), cityBox.getValue()));
+                    toPicker.getValue(), minPrice, maxPrice, categoryBox.getValue(), cityBox.getValue()));
             covers = covers(items);
         } catch (InvalidSearchException invalid) {
             showSearchError(invalid.getField(), invalid.getMessage());
@@ -172,6 +189,7 @@ public class ItemListController {
             cityBox.setValue(null);
             fromPicker.setValue(null);
             toPicker.setValue(null);
+            minPriceField.clear();
             maxPriceField.clear();
         } finally {
             resetting = false;
@@ -235,6 +253,7 @@ public class ItemListController {
         keywordField.textProperty().addListener((property, before, now) -> onFilterChanged());
         fromPicker.valueProperty().addListener((property, before, now) -> onFilterChanged());
         toPicker.valueProperty().addListener((property, before, now) -> onFilterChanged());
+        minPriceField.textProperty().addListener((property, before, now) -> onFilterChanged());
         maxPriceField.textProperty().addListener((property, before, now) -> onFilterChanged());
     }
 

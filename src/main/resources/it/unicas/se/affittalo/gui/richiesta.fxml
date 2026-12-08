@@ -4,6 +4,8 @@
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -17,6 +19,22 @@
     <Label fx:id="itemTitle" styleClass="sottotitolo" wrapText="true"/>
     <Label fx:id="itemPrice" styleClass="importo-scheda"/>
 
+    <!-- The periods entered by the owner, in a table like the one of the
+         «Disponibilità» screen (filled by BookingRequestController.showPeriods).
+         Read-only: the dates are chosen in «Dal» and «Al» below. -->
+    <Label text="Periodi di disponibilità" styleClass="etichetta"/>
+    <!-- minHeight = prefHeight: the table is never squeezed under the date fields. -->
+    <TableView fx:id="periodTable" minHeight="150" prefHeight="150">
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="startColumn" text="Dal" sortable="false"/>
+            <TableColumn fx:id="endColumn" text="Al" sortable="false"/>
+            <TableColumn fx:id="daysColumn" text="Giorni" sortable="false"/>
+        </columns>
+    </TableView>
+
     <Separator/>
 
     <GridPane hgap="12" vgap="4">
@@ -26,13 +44,13 @@
         </columnConstraints>
 
         <Label text="Dal" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-        <DatePicker fx:id="startPicker" maxWidth="Infinity" editable="false" promptText="gg/mm/aaaa"
+        <DatePicker fx:id="startPicker" maxWidth="Infinity" editable="true" promptText="gg/mm/aaaa"
                     GridPane.columnIndex="0" GridPane.rowIndex="1"/>
         <Label fx:id="startError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
                GridPane.columnIndex="0" GridPane.rowIndex="2"/>
 
         <Label text="Al" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-        <DatePicker fx:id="endPicker" maxWidth="Infinity" editable="false" promptText="gg/mm/aaaa"
+        <DatePicker fx:id="endPicker" maxWidth="Infinity" editable="true" promptText="gg/mm/aaaa"
                     GridPane.columnIndex="1" GridPane.rowIndex="1"/>
         <Label fx:id="endError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
                GridPane.columnIndex="1" GridPane.rowIndex="2"/>

@@ -61,6 +61,10 @@ public class SearchService {
     static final String INVALID_RANGE = "Intervallo di date non valido";
     static final String BOTH_DATES = "Indica entrambe le date";
     static final String PRICE_NOT_POSITIVE = "Il prezzo massimo deve essere maggiore di 0";
+    /** «Prezzo minimo» below zero: no listing can cost less than nothing. */
+    static final String MIN_PRICE_NEGATIVE = "Il prezzo minimo non può essere negativo";
+    /** «Prezzo minimo» above «Prezzo massimo»: no listing could ever match. */
+    static final String MIN_ABOVE_MAX = "Il prezzo minimo non può superare il prezzo massimo";
 
     private final ItemRepository items;
     private final ItemPhotoRepository photos;
@@ -175,6 +179,8 @@ public class SearchService {
 
         List<Item> found = filter(chosen.category(), chosen.city()).stream()
                 .filter(item -> keyword.isEmpty() || contains(item, keyword))
+                // «Prezzo minimo»: the bound is included, a listing at exactly the minimum is kept.
+                .filter(item -> chosen.minPrice() == null || item.getPricePerDay().compareTo(chosen.minPrice()) >= 0)
                 .filter(item -> chosen.maxPrice() == null || item.getPricePerDay().compareTo(chosen.maxPrice()) <= 0)
                 .toList();
         if (!chosen.hasDates() || found.isEmpty()) {
@@ -200,6 +206,16 @@ public class SearchService {
         BigDecimal maxPrice = filters.maxPrice();
         if (maxPrice != null && maxPrice.signum() <= 0) {
             throw new InvalidSearchException(Field.MAX_PRICE, PRICE_NOT_POSITIVE);
+        }
+        BigDecimal minPrice = filters.minPrice();
+        // Zero is allowed for the minimum: it simply keeps every listing.
+        if (minPrice != null && minPrice.signum() < 0) {
+            throw new InvalidSearchException(Field.MIN_PRICE, MIN_PRICE_NEGATIVE);
+        }
+        // Both prices given: the minimum cannot be above the maximum (equal is fine,
+        // it keeps the listings at exactly that price).
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new InvalidSearchException(Field.MIN_PRICE, MIN_ABOVE_MAX);
         }
     }
 
