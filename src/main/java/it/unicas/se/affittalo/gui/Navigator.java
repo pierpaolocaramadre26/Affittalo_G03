@@ -140,6 +140,18 @@ public class Navigator {
         return view;
     }
 
+    /**
+     * «Le mie richieste» (task #125). Like the details of a listing, shown by
+     * the main window in place of the list; «Torna all'elenco» runs
+     * {@code backToList}. The rows are read again at every opening, so a
+     * request just sent is already there.
+     */
+    public Parent openMyRequests(Runnable backToList) {
+        MyRequestsController controller = new MyRequestsController(bootstrap.service(BookingService.class));
+        controller.setOnBack(backToList);
+        return load(MyRequestsController.FXML_FILE, controller);
+    }
+
     private List<byte[]> photosOf(Item item) {
         try {
             return bootstrap.service(ListingService.class).photosOf(item);

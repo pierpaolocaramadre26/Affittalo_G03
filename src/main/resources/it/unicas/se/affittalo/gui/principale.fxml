@@ -24,6 +24,8 @@
             <Label fx:id="userName" styleClass="nome-utente"/>
             <!-- User story #75, criterion 5, and user story #3, criterion 1. -->
             <Button fx:id="publishButton" text="Pubblica annuncio" styleClass="primario" onAction="#onPublish"/>
+            <!-- Task #125 (user story #14, criterion 10): only with a user logged in, like «Esci». -->
+            <Button fx:id="myRequestsButton" text="Le mie richieste" styleClass="secondario" onAction="#onMyRequests"/>
             <!-- User story #75, criterion 4. -->
             <Button fx:id="logoutButton" text="Esci" styleClass="secondario" onAction="#onLogout"/>
             <Button fx:id="loginButton" text="Accedi" styleClass="secondario" onAction="#onLogin"/>
