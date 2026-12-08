@@ -22,7 +22,6 @@ public class BookingRequestController {
     static final String FXML_FILE = "richiesta.fxml";
 
     static final String REQUEST_BUTTON = "Richiedi";
-    static final String LOGIN_HINT = "Accedi per richiedere un noleggio";
 
     @FXML
     private Label itemTitle;

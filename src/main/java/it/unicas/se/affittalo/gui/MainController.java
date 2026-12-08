@@ -9,7 +9,6 @@ import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
 
 public class MainController {
@@ -76,14 +75,21 @@ public class MainController {
         Forms.setShown(userName, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);
-
-        publishButton.setDisable(!loggedIn);
-        publishButton.setTooltip(loggedIn ? null : new Tooltip("Accedi per pubblicare un annuncio"));
+        // Task #146: «Pubblica annuncio» stays enabled for everyone (user story
+        // #145, criterion 1); onPublish decides what a click does.
     }
 
+    /**
+     * With a user logged in, the publish form (criterion 8); otherwise the
+     * invitation to log in or to register (user story #145, criterion 2).
+     */
     @FXML
     private void onPublish() {
-        navigator.openPublish(this::showItems);
+        if (auth.isLoggedIn()) {
+            navigator.openPublish(this::showItems);
+        } else {
+            navigator.openLoginInvite(LoginInviteController.PUBLISH_MESSAGE);
+        }
     }
 
     @FXML
