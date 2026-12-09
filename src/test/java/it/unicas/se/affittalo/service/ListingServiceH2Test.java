@@ -199,7 +199,7 @@ class ListingServiceH2Test {
         assertEquals(ItemPhoto.JPEG, cover.getContentType());
         List<ItemThumbnail> thumbnails = itemPhotos.findCoverThumbnailsByItemIds(List.of(published.getId()));
         assertEquals(1, thumbnails.size());
-        assertEquals(120, TestPhotos.decode(thumbnails.get(0).thumbnail()).getWidth());
+        assertEquals(ItemPhoto.THUMBNAIL_WIDTH, TestPhotos.decode(thumbnails.get(0).thumbnail()).getWidth());
     }
 
     @Test
