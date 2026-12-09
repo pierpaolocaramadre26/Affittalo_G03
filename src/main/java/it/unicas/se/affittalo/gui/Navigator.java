@@ -204,6 +204,14 @@ public class Navigator {
             throw new IllegalStateException("FXML file not found on the classpath: " + fxmlFile);
         }
         FXMLLoader loader = new FXMLLoader(resource);
+        // The FXMLLoader finds the classes of the <?import?> lines (VBox, Label,
+        // TableView, ...) with the "context class loader" of the current thread.
+        // On macOS, once AWT has started (it does when a photo is resized while
+        // publishing a listing, see PhotoFiles), the JavaFX events run on the
+        // «AppKit Thread», whose context class loader is null: every FXML opened
+        // afterwards failed with «Could not load scheda.fxml». Giving the loader
+        // the class loader of the application makes it independent of the thread.
+        loader.setClassLoader(Navigator.class.getClassLoader());
         loader.setControllerFactory(declaredType -> {
             if (!declaredType.isInstance(controller)) {
                 throw new IllegalStateException("The fx:controller of " + fxmlFile + " declares "
