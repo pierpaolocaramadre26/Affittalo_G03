@@ -94,6 +94,8 @@ public class AvailabilityController {
         periodTable.setPlaceholder(new Label(NO_PERIODS));
         deleteButton.disableProperty().bind(periodTable.getSelectionModel().selectedItemProperty().isNull());
 
+        // The dates can be typed (gg/mm/aaaa) as well as picked from the calendar.
+        Forms.allowTypedDates(startPicker, endPicker);
         startPicker.setDayCellFactory(picker -> new AvailableDayCell());
         endPicker.setDayCellFactory(picker -> new AvailableDayCell());
 

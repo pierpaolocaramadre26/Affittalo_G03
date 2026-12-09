@@ -5,6 +5,8 @@ public class InvalidSearchException extends Exception {
     public enum Field {
         FROM,
         TO,
+        /** «Prezzo minimo» of the list screen. */
+        MIN_PRICE,
         MAX_PRICE
     }
 

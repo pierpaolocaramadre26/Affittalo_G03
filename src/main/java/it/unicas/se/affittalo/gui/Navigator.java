@@ -162,7 +162,7 @@ public class Navigator {
 
     public void openBookingRequest(Item item) {
         BookingRequestController controller = new BookingRequestController(
-                bootstrap.service(BookingService.class), item);
+                bootstrap.service(BookingService.class), bootstrap.service(AvailabilityService.class), item);
         Stage form = new Stage();
         form.initOwner(stage);
         form.initModality(Modality.WINDOW_MODAL);
