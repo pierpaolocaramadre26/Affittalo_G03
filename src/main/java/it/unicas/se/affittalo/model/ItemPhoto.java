@@ -106,8 +106,18 @@ public class ItemPhoto {
     /** Position of the cover photo, the one whose thumbnail appears in the list. */
     public static final int COVER_POSITION = 0;
 
-    /** Width in pixels of the thumbnail shown in the list. */
-    public static final int THUMBNAIL_WIDTH = 120;
+    /**
+     * Width in pixels of the thumbnail shown in the list.
+     *
+     * <p>It was 120 px when the thumbnail was a small column of a table. The
+     * card of the list draws the cover 220 x 150 points, and on a Retina
+     * screen a point is 2 pixels: a 120 px image was enlarged almost four
+     * times and looked blurred. 480 px covers the card on a Retina screen and
+     * is still a few tens of KB, against the megabytes of the original.
+     * The thumbnail is made when the listing is published: photos published
+     * before this change keep their 120 px thumbnail.
+     */
+    public static final int THUMBNAIL_WIDTH = 480;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -155,7 +165,7 @@ public class ItemPhoto {
     private byte[] data;
 
     /*
-     * The copy reduced to THUMBNAIL_WIDTH (120) px wide, same format as data.
+     * The copy reduced to THUMBNAIL_WIDTH (480) px wide, same format as data.
      * It weighs a few KB, but a PNG may still pass the 64 KB of a plain BLOB:
      * same LONGBLOB as the original, so no size can surprise us.
      */

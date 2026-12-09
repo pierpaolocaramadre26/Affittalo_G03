@@ -241,13 +241,13 @@ class PhotoRulesTest {
     }
 
     @Test
-    @DisplayName("miniatura larga 120 px, altezza in proporzione (300 x 200 diventa 120 x 80)")
-    void thumbnailIs120PixelsWide() throws Exception {
+    @DisplayName("miniatura larga 480 px, altezza in proporzione (300 x 200 diventa 480 x 320)")
+    void thumbnailIs480PixelsWide() throws Exception {
         Item published = listings.publish(request(List.of(resource("bicicletta.png"))));
 
         BufferedImage thumbnail = TestPhotos.decode(photosOf(published).get(0).getThumbnail());
-        assertEquals(120, thumbnail.getWidth());
-        assertEquals(80, thumbnail.getHeight());
+        assertEquals(480, thumbnail.getWidth());
+        assertEquals(320, thumbnail.getHeight());
     }
 
     /* --------------------------------- errore sulla terza foto: tutto annullato */

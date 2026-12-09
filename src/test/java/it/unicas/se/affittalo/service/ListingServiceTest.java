@@ -548,14 +548,14 @@ class ListingServiceTest {
         }
 
         @Test
-        @DisplayName("miniatura larga 120 px, altezza in proporzione, stesso formato dell'originale")
+        @DisplayName("miniatura larga 480 px, altezza in proporzione, stesso formato dell'originale")
         void thumbnail() throws ListingException {
-            service.publish(withPhotos(List.of(TestPhotos.image(folder, "largo.png", "png", 600, 300))));
+            service.publish(withPhotos(List.of(TestPhotos.image(folder, "largo.png", "png", 2000, 1000))));
 
             ItemPhoto saved = savedPhotos().get(0);
             BufferedImage thumbnail = TestPhotos.decode(saved.getThumbnail());
-            assertEquals(120, thumbnail.getWidth());
-            assertEquals(60, thumbnail.getHeight());
+            assertEquals(480, thumbnail.getWidth());
+            assertEquals(240, thumbnail.getHeight());
             // A PNG starts with the byte 0x89, a JPG with 0xFF.
             assertEquals((byte) 0x89, saved.getThumbnail()[0]);
         }
@@ -567,7 +567,7 @@ class ListingServiceTest {
 
             ItemPhoto saved = savedPhotos().get(0);
             assertEquals((byte) 0xFF, saved.getThumbnail()[0]);
-            assertEquals(120, TestPhotos.decode(saved.getThumbnail()).getWidth());
+            assertEquals(ItemPhoto.THUMBNAIL_WIDTH, TestPhotos.decode(saved.getThumbnail()).getWidth());
         }
 
         // ------------------------------------------------------ criteri 7 e 8
