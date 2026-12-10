@@ -67,21 +67,106 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 
 ## Dettaglio per membro
 
-### Tommaso Zerre (Gemini)
+### Tommaso Zerre (Gemini nello Sprint 1, Claude a partire dallo Sprint 2)
 
-**Cosa ho chiesto.** Un docker-compose per MySQL sul modello di quello del corso, adattato
-ad Affittalo_G03, con commenti in inglese; poi un README per GitHub con i comandi del LEGGIMI.
+**Sprint 1 (#86).** Ho chiesto a Gemini un `docker-compose.yml` per MySQL sul modello di
+quello del corso, adattato ad Affittalo_G03 e con i commenti in inglese: immagine `mysql:8.4`,
+un volume per i dati, un healthcheck e le variabili lette dall'ambiente con valori di ripiego.
+Il file dell'AI non l'ho caricato così com'era: ho cambiato le credenziali predefinite e ho reso
+dinamico l'healthcheck (`-p$$MYSQL_ROOT_PASSWORD` invece della password scritta nel comando). Mi
+sono fatto spiegare perché il container partisse anche senza `.env`, per capire la sintassi
+`${VAR:-default}` invece di usarla senza saperla spiegare. Prima del primo commit ho chiesto se
+`.env` e docker-compose si potessero mettere su GitHub: il `.env` è finito in `.gitignore` e
+abbiamo caricato solo un `.env.example` senza segreti, a cui ho aggiunto commenti miei su chi
+legge il file, su come cambiare porta e su `docker compose down -v`. Ho avviato il container con
+`docker compose` e funzionava. Sulla stessa task Andrea ha poi fatto leggere all'app porta, utente
+e password da `.env`, che prima aveva la porta fissa a 3306.
 
-**Come ho verificato e cosa ho cambiato.** Ho avviato il container con `docker compose` e
-funzionava. Prima di caricare i file ho chiesto se `.env` e docker-compose si potessero
-mettere su GitHub: il `.env` è finito in `.gitignore` e abbiamo caricato solo
-`.env.example`. Ho chiesto anche perché il container partisse senza `.env`, per capire la
-sintassi `${VAR:-default}` invece di usarla senza saperla spiegare. Il file dell'AI non l'ho
-caricato così com'era: ho cambiato le credenziali predefinite, ho applicato il suggerimento
-sull'healthcheck (`-p$$MYSQL_ROOT_PASSWORD` invece della password scritta nel comando) e ho
-scritto nel `.env.example` commenti miei su chi legge il file e su come cambiare porta. Il
-README l'ho fatto tradurre e riordinare. Su questa base Andrea ha poi completato la lettura
-di porta e credenziali da `.env` (#86).
+**Sprint 1 (#88).** Ho chiesto un `README.md` per GitHub con le funzionalità dell'app e i comandi
+di avvio presi dal LEGGIMI. Prima del commit l'ho fatto tradurre in inglese e riordinare, con la
+sezione del team in cima.
+
+**Sprint 2 (#136).** Ho chiesto di aggiungere al servizio di pubblicazione del #68 i controlli
+e il salvataggio delle foto (criteri 2, 3, 4, 7, 8 e 11 della storia #128), seguendo la struttura
+del codice già presente. `PublishRequest` ha ora una lista di foto, in cui la posizione è l'indice
+e la prima è la copertina; `InvalidListingDataException` ha il nuovo campo `PHOTOS`. I controlli
+su ogni file sono in una classe nuova, `PhotoFiles`, visibile solo nel pacchetto `service`:
+estensione, peso massimo di 5 MB letto prima di caricare il file, contenuto riconosciuto dai primi
+byte (così un file rinominato .jpg non passa) e immagine leggibile, ognuno con il messaggio esatto
+dei criteri. Mi sono fatto spiegare la differenza tra «Formato non supportato» (GIF o BMP) e
+«Impossibile leggere la foto» (un file che non è un'immagine). Per ogni foto si salvano sia
+l'originale sia una miniatura da 120 px: l'elenco mostra solo quella della copertina, ma la colonna
+è `NOT NULL` e così ogni foto è già pronta se in futuro diventa copertina. `ListingService.publish`
+controlla prima il numero di foto (da 1 a 5), legge i file fuori dalla transazione e poi salva
+annuncio e foto nella stessa transazione: se il salvataggio di una foto fallisce, l'annuncio non
+resta nel database (provato su H2). `PublishController` per ora passa una lista vuota, perché il
+pulsante «Aggiungi foto» è di un'altra task.
+
+**Sprint 2 (#100).** Per la storia #96 ho chiesto di verificare a livello di database i vincoli
+delle tabelle `availabilities` e `bookings` create da Valdis nel #99, mantenendo lo stile della
+verifica del #83 di Giulia. In `SchemaConstraintsTest` ho fatto aggiungere quattro test che
+scrivono le righe in SQL nativo, aggirando i costruttori Java: una disponibilità e una
+prenotazione valide (per provare che gli inserimenti in sé funzionano), una disponibilità che
+finisce prima di iniziare, una prenotazione con uno stato che non è uno dei sei previsti e una
+prenotazione di un oggetto inesistente. Gli stessi tre casi sono stati aggiunti allo script
+`db/verify-schema-mysql.sql` (7f–7h, dentro la transazione chiusa da `ROLLBACK`), con una nuova
+sezione 8 che controlla con `SHOW INDEX` i due indici su (oggetto, inizio, fine). Nello script i
+valori attesi descrivevano ancora le quattro tabelle dello Sprint 1: li ho fatti aggiornare alle
+sette tabelle attuali, insieme alla tabella di controllo in `verify-schema-mysql.md`. Il codice di
+produzione non è stato toccato. Per essere sicuro che il test serva ho fatto togliere per prova il
+CHECK sulle date di `Availability`: il test diventa rosso, poi il codice è stato rimesso com'era.
+Su MySQL in Docker i tre inserimenti sono rifiutati (3819, 3819 e 1452) e i due indici compaiono.
+
+**Sprint 2 (#102).** Per la storia #97 ho chiesto prima solo la parte grafica della scheda
+dell'annuncio, lasciando l'apertura e la chiusura a un'altra task: `scheda.fxml` e
+`ItemDetailController` mostrano titolo, descrizione, categoria, città, prezzo al giorno, cauzione,
+proprietario e data di pubblicazione. Gli importi usano lo stesso formato in euro delle schede
+dell'elenco (`ItemCard.formatEuro`) e la data lo stesso formato della schermata delle
+disponibilità; un annuncio senza descrizione, o con solo spazi, mostra «Nessuna descrizione». Il
+controller riceve solo l'`Item`, senza servizi e senza utente collegato, ed è per questo che la
+scheda si apre anche senza accesso. I quattro dati principali sono in una griglia (`GridPane`) a
+due colonne: mi sono fatto spiegare cos'è e ho deciso di tenerla. In fondo c'è un `actionBox` vuoto
+per i pulsanti «Disponibilità» (#4) e «Richiedi» (#14). In `stile.css` ci sono tre stili nuovi.
+Prima del commit ho chiesto un'anteprima della scheda come immagine, con e senza descrizione,
+generata da un programma fuori dal progetto, per vedere com'era senza modificare il codice.
+
+**Sprint 2 (#103).** Poi ho chiesto di collegare la scheda all'elenco, senza scrivere classi di
+test perché spettano a un collega. Il clic su una scheda dell'elenco mostra la scheda di
+quell'annuncio al centro della finestra principale, al posto dell'elenco
+(`Navigator.openItemDetail`, collegato a `setOnItemSelected` in `MainController`). Il pulsante
+«Torna all'elenco» rimette lo stesso nodo dell'elenco senza ricaricarlo, così categoria, città e
+scorrimento restano come li avevo lasciati. Siccome la scheda non era più una finestra a parte,
+l'aspetto del #102 è cambiato: il riquadro è centrato, largo al massimo 640 px, dentro uno
+`ScrollPane` per le descrizioni lunghe. Il percorso è stato provato sulla finestra principale vera
+senza utente collegato: con «Fai da te» e «Cassino (FR)» scelti, clic sulla prima scheda e ritorno
+con i due filtri ancora selezionati.
+
+**Sprint 2 (#146).** Per la storia #145 ho chiesto una finestra modale riutilizzabile che invita
+ad accedere o a registrarsi: `invito-accesso.fxml` e `LoginInviteController` ricevono il messaggio
+da mostrare e hanno i pulsanti «Accedi» e «Registrati», che chiudono la finestra e ricordano la
+scelta; chiudendo con la X non cambia nulla. `Navigator.openLoginInvite` apre la finestra e poi
+mostra la schermata di accesso o di registrazione. «Pubblica annuncio» non è più disattivato
+senza accesso: senza utente apre l'invito con «Solo gli utenti registrati possono pubblicare un
+annuncio», con l'utente apre il modulo. Nella prima versione «Richiedi» era rimasto disattivato,
+perché l'AI aveva lasciato il criterio 3 alla #14: l'ho scoperto provando l'app a mano e ho chiesto
+di collegarlo. Ora anche «Richiedi» è sempre attivo e senza accesso apre la stessa finestra con
+«Solo gli utenti registrati possono richiedere un noleggio»; l'accesso è controllato al momento
+del clic. Sono stati tolti i suggerimenti dei due pulsanti disattivati e la costante `LOGIN_HINT`,
+e aggiornati i commenti che parlavano ancora dei pulsanti disattivati. Un limite che conosco: dopo
+l'accesso dall'invito l'app torna all'elenco, quindi per premere «Richiedi» bisogna riaprire
+l'annuncio.
+
+**Sprint 2 (#125).** Per la storia #14 (criterio 10) ho chiesto la sezione «Le mie richieste»,
+sul modello della scheda del #103. Il pulsante nella barra in alto compare solo con l'accesso,
+come «Esci», e la sezione prende il posto dell'elenco con «Torna all'elenco»
+(`Navigator.openMyRequests`). `richieste.fxml` e `MyRequestsController` mostrano una tabella con
+oggetto, date del noleggio, totale da pagare e stato con l'etichetta italiana di `BookingStatus`
+(«In attesa», «Confermata», …). Le righe vengono da `BookingService.myBookings()`, che c'era già:
+solo le richieste dell'utente collegato, dalla più recente. Le colonne non si possono riordinare,
+così l'ordine resta quello del servizio. Senza richieste compare «Non hai ancora inviato
+richieste», e a database non raggiungibile il solito riquadro rosso. Il «Totale da pagare»
+comprende la cauzione, come nel riepilogo della schermata di richiesta (#124); se il team lo vuole
+senza cauzione basta cambiare una riga in `MyRequestsController.totalToPay`.
 
 ### Giulia Coletta (Claude)
 
