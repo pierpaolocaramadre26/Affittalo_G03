@@ -21,6 +21,24 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByItemIdAndStatusInOrderByStartDateAsc(Long itemId, Collection<BookingStatus> statuses);
 
+    @EntityGraph(attributePaths = {"item", "item.city", "item.owner", "renter"})
+    List<Booking> findByItemOwnerIdOrderByRequestedAtDesc(Long ownerId);
+
+    @Query("""
+            select b
+            from Booking b
+            where b.item.id = :itemId
+              and b.status = it.unicas.se.affittalo.model.BookingStatus.PENDING
+              and b.id <> :excludedId
+              and b.startDate <= :endDate
+              and b.endDate >= :startDate
+            order by b.requestedAt asc
+            """)
+    List<Booking> findPendingOverlapping(@Param("itemId") Long itemId,
+                                         @Param("startDate") LocalDate startDate,
+                                         @Param("endDate") LocalDate endDate,
+                                         @Param("excludedId") Long excludedId);
+
     @Query("""
             select case when count(b) > 0 then true else false end
             from Booking b
