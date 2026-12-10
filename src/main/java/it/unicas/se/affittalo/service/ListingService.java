@@ -272,6 +272,34 @@ public class ListingService {
         }
     }
 
+    /**
+     * The listings of the logged-in user for the tab «I miei annunci» of «Il mio
+     * profilo» (task #170, user story #156, criterion 4): every item the user
+     * published that is not deleted, the most recent first.
+     *
+     * <p>Unlike {@link #activeListingsOf}, which shows the ACTIVE items of any
+     * owner to anybody, here the owner is always the logged-in user, and the
+     * suspended items are listed too: they still belong to the user.
+     *
+     * @return the items of the logged-in user not in {@link ItemStatus#DELETED};
+     *         an empty list if nothing has been published yet (criterion 6)
+     * @throws NotLoggedInException         if nobody is logged in
+     * @throws DatabaseUnavailableException if the database does not answer
+     */
+    public List<Item> myListings() throws NotLoggedInException {
+        // 1. Whose listings? Only the logged-in user's: nobody can ask for
+        //    somebody else's id, because the method takes no parameter.
+        User owner = auth.currentUser().orElseThrow(NotLoggedInException::new);
+
+        // 2. One query: the filter on the status and the order are done by the
+        //    database, not here.
+        try {
+            return items.findByOwnerIdAndStatusNotOrderByPublishedAtDesc(owner.getId(), ItemStatus.DELETED);
+        } catch (DataAccessException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
     private static final class Refused extends RuntimeException {
         private final InvalidListingDataException reason;
 

@@ -7,5 +7,12 @@ package it.unicas.se.affittalo.model;
  */
 public enum ItemStatus {
     ACTIVE,
-    SUSPENDED
+    SUSPENDED,
+
+    /**
+     * Deleted by its owner (Sprint III): the row stays, so the bookings that
+     * point to it keep working, but the item is no longer shown, not even in
+     * «I miei annunci» (user story #156, criterion 4).
+     */
+    DELETED
 }

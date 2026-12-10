@@ -39,6 +39,23 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     List<Item> findByOwnerIdAndStatusOrderByPublishedAtDesc(Long ownerId, ItemStatus status);
 
     /**
+     * The items of one owner whose status is NOT the one given, newest first
+     * (task #170, user story #156, criterion 4).
+     *
+     * <p>Spring Data builds the query from the name of the method, word by word:
+     * {@code OwnerId} becomes {@code owner_id = ?}, {@code StatusNot} becomes
+     * {@code status <> ?} and {@code OrderByPublishedAtDesc} sorts from the most
+     * recent. «I miei annunci» calls it with {@link ItemStatus#DELETED}, so the
+     * owner sees the active and the suspended items, but not the deleted ones.
+     *
+     * @param ownerId id of the owner
+     * @param status  the status to leave out, normally {@link ItemStatus#DELETED}
+     * @return the items of the owner in any other status; empty if there are none
+     */
+    @EntityGraph(attributePaths = {"owner", "owner.city", "category", "city"})
+    List<Item> findByOwnerIdAndStatusNotOrderByPublishedAtDesc(Long ownerId, ItemStatus status);
+
+    /**
      * The ACTIVE items of a category and of a city, both optional
      * (user story #8, criteria 3, 4 and 5). The newest come first.
      *
