@@ -130,7 +130,7 @@ On the first launch with an empty database, the application loads demo data from
 | `utenti.csv` | first name, last name, email, municipality, province |
 | `oggetti.csv` | title, description, price per day, deposit, category, owner email, municipality, province |
 | `disponibilita.csv` | item title, start, end of an availability period |
-| `prenotazioni.csv` | item title, renter email, start, end, status (`CONFIRMED`) |
+| `prenotazioni.csv` | item title, renter email, start, end, status (`CONFIRMED`), paid (`si`/`no`) |
 
 The files are UTF-8, separated by `;`, with a header line.
 

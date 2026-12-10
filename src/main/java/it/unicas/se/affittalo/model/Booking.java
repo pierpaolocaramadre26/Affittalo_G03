@@ -42,6 +42,13 @@ import jakarta.persistence.Table;
  * constraints below refuse them again in the database, in case anything
  * bypasses the Java code. The CHECK on the six statuses is not written here:
  * Hibernate generates it by itself from the enum.
+ *
+ * <h2>The simulated payment (task #193, user story #164)</h2>
+ * <p>{@code paidAt} is empty when the booking is created and gets the date
+ * and time of the payment when the renter pays. There is no separate
+ * "paid" flag: a booking is paid exactly when {@code paidAt} is not null, so
+ * the two can never disagree. The payment is simulated: no card or bank
+ * data is asked or saved, only the moment of the payment.
  */
 @Entity
 @Table(name = "bookings",
@@ -94,6 +101,13 @@ public class Booking {
     @Column(name = "total", precision = 8, scale = 2, nullable = false)
     private BigDecimal total;
 
+    /**
+     * When the renter paid (task #193). Null until the booking is paid, so
+     * the column is nullable; Hibernate adds it with ddl-auto=update.
+     */
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
     /** Required by JPA. */
     protected Booking() {
     }
@@ -145,6 +159,33 @@ public class Booking {
         this.status = BookingStatus.CONFIRMED;
     }
 
+    /**
+     * The renter pays the booking (simulated payment, task #193): the
+     * payment date and time is saved in {@code paidAt}.
+     *
+     * <p>Only a CONFIRMED booking not yet paid can be paid: a request still
+     * waiting, rejected or cancelled has nothing to pay, and a booking
+     * already paid must not be paid twice. As in {@link #confirm()}, a wrong
+     * call is a programming error, because the «Paga» button is enabled only
+     * when the payment is allowed (see {@code BookingService.canPay}).
+     *
+     * @throws IllegalStateException if the booking is not CONFIRMED or is already paid
+     */
+    public void pay() {
+        if (status != BookingStatus.CONFIRMED) {
+            throw new IllegalStateException("only a CONFIRMED booking can be paid, this one is " + status);
+        }
+        if (isPaid()) {
+            throw new IllegalStateException("the booking is already paid, on " + paidAt);
+        }
+        this.paidAt = LocalDateTime.now();
+    }
+
+    /** True once the renter has paid, that is when the payment date is set. */
+    public boolean isPaid() {
+        return paidAt != null;
+    }
+
     /** Number of days, both ends included: from 5 to 5 is 1, from 5 to 7 is 3. */
     public static long days(LocalDate startDate, LocalDate endDate) {
         return ChronoUnit.DAYS.between(startDate, endDate) + 1;
@@ -193,6 +234,11 @@ public class Booking {
 
     public BigDecimal getTotal() {
         return total;
+    }
+
+    /** Date and time of the payment, or null if the booking is not paid yet. */
+    public LocalDateTime getPaidAt() {
+        return paidAt;
     }
 
     /** Same id, same row. See {@link City#equals(Object)}. */

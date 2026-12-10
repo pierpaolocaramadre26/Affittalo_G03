@@ -291,7 +291,7 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     }
 
     /**
-     * prenotazioni.csv: titolo_oggetto;email_noleggiatore;inizio;fine;stato (task #101).
+     * prenotazioni.csv: titolo_oggetto;email_noleggiatore;inizio;fine;stato;pagata (task #101, #193).
      *
      * <p>Each booking is created as a real one would be: {@link Booking}
      * copies price and deposit from the item and computes the total, and the
@@ -300,16 +300,22 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
      * accepted: the other statuses (rejected, in progress, completed,
      * cancelled) need dates in the past or a story still to come (#15).
      *
+     * <p>The column «pagata» ("si" or "no", task #193) marks the confirmed
+     * bookings already paid: the loader calls {@link Booking#pay()} after
+     * confirm(), the same path as a real payment. A PENDING booking cannot
+     * be paid, so "si" on a PENDING line is an error in the file.
+     *
      * @return the number of bookings saved
      */
     private int loadBookings(Map<String, Item> itemByTitle, Map<String, User> userByEmail,
                              Map<Item, List<Availability>> periodsByItem, LocalDate today) {
         Map<Item, List<Booking>> confirmedByItem = new HashMap<>();
         List<Booking> toSave = new ArrayList<>();
-        for (Row row : read("prenotazioni.csv", 5)) {
+        for (Row row : read("prenotazioni.csv", 6)) {
             Item item = row.lookup(itemByTitle, itemKey(row.get(0)), "oggetto");
             User renter = row.lookup(userByEmail, row.get(1).toLowerCase(Locale.ROOT), "noleggiatore");
             BookingStatus status = row.status(4);
+            boolean paid = row.yesNo(5);
 
             // An owner does not rent their own item (criterion 7 of #14). Emails are unique.
             if (renter.getEmail().equals(item.getOwner().getEmail())) {
@@ -343,6 +349,14 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                 }
                 booking.confirm();
                 confirmed.add(booking);
+            }
+
+            // Already paid (task #193): only a confirmed booking can be paid.
+            if (paid) {
+                if (status != BookingStatus.CONFIRMED) {
+                    throw row.error("solo una prenotazione confermata può essere già pagata");
+                }
+                booking.pay();
             }
             toSave.add(booking);
         }
@@ -432,6 +446,15 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                         + "\" (ammessi CONFIRMED e PENDING)");
             }
             return BookingStatus.valueOf(text);
+        }
+
+        /** "si" or "no" (task #193), in any case; anything else is an error in the file. */
+        boolean yesNo(int column) {
+            String text = get(column).toLowerCase(Locale.ROOT);
+            if (!text.equals("si") && !text.equals("no")) {
+                throw error("valore non ammesso: \"" + get(column) + "\" (ammessi si e no)");
+            }
+            return text.equals("si");
         }
 
         <T> T lookup(Map<String, T> map, String key, String what) {
