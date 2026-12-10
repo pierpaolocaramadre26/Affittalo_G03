@@ -1,8 +1,9 @@
 package it.unicas.se.affittalo.error;
 
 /**
- * Somebody tried to publish a listing while nobody is logged in (task #68:
- * «chiamabile solo con un utente collegato»).
+ * Somebody tried to publish a listing (task #68: «chiamabile solo con un
+ * utente collegato») or to send or read a message (task #186) while nobody
+ * is logged in.
  *
  * <p>In that case the GUI opens the invitation to log in or to register
  * instead of the form (user story #145, task #146), so normally this never
@@ -16,5 +17,13 @@ public class NotLoggedInException extends ListingException {
 
     public NotLoggedInException() {
         super(MESSAGE);
+    }
+
+    /**
+     * For the other services that need a logged-in user, each with the text
+     * of its own criteria (e.g. the messages of user story #152).
+     */
+    public NotLoggedInException(String message) {
+        super(message);
     }
 }

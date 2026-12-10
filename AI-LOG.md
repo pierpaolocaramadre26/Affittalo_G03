@@ -65,6 +65,15 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 
 ---
 
+## Sprint 3 (dal 10/12/2026)
+
+| Sprint | Data | Membro | Strumento | Storia o task | Cosa è stato chiesto | Cosa si è usato | Come è stato verificato |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sprint 3 | 10/12/2026 | Valdis Seghesio | Claude | Storia #152 · Task #186 | MessageRepository e servizio dei messaggi con invio e lettura della chat seguendo la task (`send(User to, String text)`, `conversationWith(User other)`, messaggi più recenti di un istante per l'aggiornamento, `NotLoggedInException` senza accesso); prima controllato che su `main` e sui branch non ci fosse ancora niente dei messaggi; una sola chat per coppia di utenti (criterio 4), messaggi dal più vecchio al più recente (6), testi esatti dei criteri 3, 5, 7, 8 e 9 | Message (mittente, destinatario, testo VARCHAR(1000), data; CHECK `sender_id <> recipient_id`; regole nel costruttore come in Booking), MessageRepository (`findChat`: una query con le due direzioni, `order by sentAt, id`; `findChatAfter` per i messaggi dopo un istante), MessageService (`send`, `conversationWith` anche con l'istante, `firstTextFor`), MessageException; costruttore con testo in NotLoggedInException; MessageTest (6 test) | `./mvnw test` verde; tabella generata con `ddl-auto` e SQL letto nel log; i 1000 caratteri contati come li conta MySQL (un'emoji vale 1, `String.length()` la conterebbe 2); testo per il messaggio a sé stessi («Non puoi scrivere a te stesso») scelto da noi perché non è nei criteri |
+| Sprint 3 | 10/12/2026 | Valdis Seghesio | Claude | Storia #152 · Task #187 | Test JUnit delle regole dei messaggi, un gruppo per ogni caso della task: vuoto o di soli spazi, 1000 caratteri ammessi e 1001 rifiutati, messaggio a sé stessi, chat A-B e B-A uguali e in ordine di data, senza accesso errore | MessageServiceTest (28 test con mock in 7 gruppi `@Nested`, spazi provati con `@ValueSource`, salvataggio fallito → «Messaggio non inviato, riprova»); MessageRulesH2Test (12 test su H2 con commit reale: solo i messaggi dopo un istante per l'aggiornamento, messaggi salvati apposta in disordine per provare che l'ordine viene dalla data e non dall'id, chat vista da tutti e due gli utenti, terzo utente escluso, 1001 caratteri e messaggio a sé stessi rifiutati anche scrivendo in SQL nella tabella) | `./mvnw test` verde (751 test, 46 nuovi con la #186); controllato che i test servano rompendo per prova il codice: `>=` al posto di `>` sui 1000 caratteri (4 test rossi), query con una sola direzione (2), ordine per id invece che per data (1), `isEmpty` al posto di `isBlank` (6), lunghezza con `String.length()` (1), `>=` al posto di `>` sull'istante dell'aggiornamento (1); poi codice rimesso com'era |
+
+---
+
 ## Dettaglio per membro
 
 ### Tommaso Zerre (Gemini nello Sprint 1, Claude a partire dallo Sprint 2)
@@ -348,6 +357,21 @@ la provo in tutti e due i modi. Siccome `Booking` in Java passa solo da PENDING 
 come avere una prenotazione rifiutata, annullata o in corso senza toccare l'entità: un piccolo UPDATE in
 SQL dentro il test. Stessa cosa per l'ordine per data di richiesta: `requested_at` è «adesso», e due
 prenotazioni salvate di fila possono avere lo stesso istante, quindi l'ho fissato a mano.
+
+**Sprint 3 (#186, #187).** La task #187 era di soli test, ma su `main` e sui branch dei messaggi non
+c'era ancora niente; dalla taskboard la #186 (repository e servizio) era mia, quindi l'ho fatta prima
+e in un commit separato. Ho chiesto di partire dai criteri della storia #152: una chat è di una coppia
+di utenti e non di un annuncio (criterio 4), quindi il messaggio non ha l'oggetto e l'annuncio serve
+solo per il testo già scritto nel campo (criterio 5). Mi sono fatto spiegare perché la chat A-B e B-A
+è la stessa: la query prende i messaggi nelle due direzioni con un `or`. Per l'ordine ho chiesto un
+test in cui i messaggi sono salvati apposta in disordine, perché con messaggi salvati di fila l'ordine
+per data e quello per id coincidono e il test passerebbe anche sbagliato. Sui 1000 caratteri ho
+scoperto che `String.length()` conta un'emoji come 2, mentre MySQL la conta 1: si contano i code point.
+Dopo aver riletto il testo della #186 ho fatto allineare il codice: metodo `conversationWith`, `NotLoggedInException`
+senza accesso (con il testo del criterio 3) e i messaggi dopo un istante per l'aggiornamento ogni 5 secondi.
+Per il messaggio a sé stessi i criteri non danno un testo (il pulsante «Contatta» non c'è sui propri
+annunci): l'ho scelto io e va confermato con il team. Anche qui ho rotto per prova il codice in sei
+punti, e ogni volta è diventato rosso il test del caso giusto.
 
 ---
 
