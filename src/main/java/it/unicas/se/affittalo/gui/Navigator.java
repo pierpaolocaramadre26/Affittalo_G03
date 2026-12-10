@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
@@ -150,6 +151,14 @@ public class Navigator {
         MyRequestsController controller = new MyRequestsController(bootstrap.service(BookingService.class));
         controller.setOnBack(backToList);
         return load(MyRequestsController.FXML_FILE, controller);
+    }
+
+    public Parent openPublicProfile(User owner, Runnable back, Consumer<Item> openItem) {
+        PublicProfileController controller = new PublicProfileController(owner,
+                bootstrap.service(ListingService.class), bootstrap.service(SearchService.class));
+        controller.setOnBack(back);
+        controller.setOnItemSelected(openItem);
+        return load(PublicProfileController.FXML_FILE, controller);
     }
 
     private List<byte[]> photosOf(Item item) {
