@@ -35,6 +35,9 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     @EntityGraph(attributePaths = {"owner", "owner.city", "category", "city"})
     List<Item> findByOwnerIdOrderByPublishedAtDesc(Long ownerId);
 
+    @EntityGraph(attributePaths = {"owner", "owner.city", "category", "city"})
+    List<Item> findByOwnerIdAndStatusOrderByPublishedAtDesc(Long ownerId, ItemStatus status);
+
     /**
      * The ACTIVE items of a category and of a city, both optional
      * (user story #8, criteria 3, 4 and 5). The newest come first.

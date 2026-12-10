@@ -20,6 +20,7 @@ import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
+import it.unicas.se.affittalo.model.ItemStatus;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
@@ -256,6 +257,17 @@ public class ListingService {
                     .map(ItemPhoto::getData)
                     .toList());
         } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    public List<Item> activeListingsOf(User owner) {
+        if (owner == null || owner.getId() == null) {
+            return List.of();
+        }
+        try {
+            return items.findByOwnerIdAndStatusOrderByPublishedAtDesc(owner.getId(), ItemStatus.ACTIVE);
+        } catch (DataAccessException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
     }
