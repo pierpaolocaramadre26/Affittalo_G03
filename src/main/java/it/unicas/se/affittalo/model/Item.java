@@ -152,6 +152,29 @@ public class Item {
         status = ItemStatus.ACTIVE;
     }
 
+    /**
+     * The owner deletes the listing (task #180, user story #159): the item
+     * goes to {@link ItemStatus#DELETED}. The row stays in the database, so
+     * the bookings that point to it keep working and the renters still see
+     * their requests in «Richieste inviate».
+     *
+     * <p>Whether the item can be deleted (only by its owner, not with a
+     * confirmed rental) is decided by the listing service, as for the
+     * bookings in {@link Booking#confirm()}.
+     *
+     * @throws IllegalStateException if the item is already deleted
+     */
+    public void delete() {
+        if (status == ItemStatus.DELETED) {
+            throw new IllegalStateException("the item is already deleted");
+        }
+        status = ItemStatus.DELETED;
+    }
+
+    public boolean isDeleted() {
+        return status == ItemStatus.DELETED;
+    }
+
     public Long getId() {
         return id;
     }
