@@ -13,6 +13,8 @@
   the main window instead of the list; «Torna all'elenco» puts the list back.
   The columns are not sortable: the order is the one of BookingService,
   the most recent request first.
+  Task #195: the column «Pagamento» and, under the table, the button «Paga»
+  for the selected row (disabled until MyRequestsController enables it).
 -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.MyRequestsController"
@@ -36,8 +38,13 @@
                 <TableColumn fx:id="datesColumn" text="Date del noleggio" sortable="false"/>
                 <TableColumn fx:id="totalColumn" text="Totale da pagare" sortable="false"/>
                 <TableColumn fx:id="statusColumn" text="Stato" sortable="false"/>
+                <TableColumn fx:id="paymentColumn" text="Pagamento" sortable="false"/>
             </columns>
         </TableView>
+
+        <HBox alignment="CENTER_RIGHT">
+            <Button fx:id="payButton" text="Paga" styleClass="primario" disable="true" onAction="#onPay"/>
+        </HBox>
 
         <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
     </VBox>

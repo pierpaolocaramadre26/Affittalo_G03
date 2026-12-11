@@ -1,0 +1,236 @@
+package it.unicas.se.affittalo.gui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import it.unicas.se.affittalo.error.BookingException;
+import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.model.Booking;
+import it.unicas.se.affittalo.model.Category;
+import it.unicas.se.affittalo.model.City;
+import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.service.BookingService;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+
+/**
+ * The button «Paga» and the column «Pagamento» of the sent requests
+ * (task #195, user story #164, criteria 1, 2, 3, 5, 6).
+ *
+ * <p>The screen is loaded from richieste.fxml as the app does, with JavaFX
+ * started by Monocle headless (no window, see CardListScreenTest).
+ * BookingService is a Mockito stub: the rules of the payment are already
+ * tested in BookingPaymentTest (task #194), here we only check that the
+ * screen follows what the service answers. The summary window is built but
+ * never shown: showAndWait() would wait for a click that never comes.
+ */
+@DisplayName("«Paga» in the sent requests (task #195)")
+class MyRequestsPaymentTest {
+
+    private static final long TIMEOUT_SECONDS = 10;
+
+    @BeforeAll
+    static void startJavaFx() throws InterruptedException {
+        System.setProperty("glass.platform", "Monocle");
+        System.setProperty("monocle.platform", "Headless");
+        System.setProperty("prism.order", "sw");
+        System.setProperty("java.awt.headless", "true");
+        CountDownLatch started = new CountDownLatch(1);
+        try {
+            Platform.startup(started::countDown);
+        } catch (IllegalStateException alreadyStarted) {
+            // Another test class started JavaFX in this JVM: it can only start once.
+            started.countDown();
+        }
+        assertTrue(started.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "JavaFX did not start");
+        Platform.setImplicitExit(false);
+    }
+
+    @Test
+    @DisplayName("criterion 1: «Paga» is disabled with no row, enabled only where canPay says yes")
+    void buttonFollowsCanPay() throws Exception {
+        Booking payable = confirmed();
+        Booking pending = pending();
+        BookingService service = service(List.of(payable, pending));
+        when(service.canPay(payable)).thenReturn(true);
+        MyRequestsController controller = screen(service);
+        Button pay = button(controller);
+
+        assertEquals(MyRequestsController.PAY_BUTTON, pay.getText());
+        assertTrue(pay.isDisable(), "no row selected yet");
+
+        assertFalse(onFx(() -> select(controller, payable).isDisable()), "confirmed and not paid");
+        assertTrue(onFx(() -> select(controller, pending).isDisable()), "still «In attesa»");
+    }
+
+    @Test
+    @DisplayName("criteria 2 and 3: summary with the amounts saved in the booking, two buttons, no card data")
+    void summaryWindow() throws Exception {
+        Alert dialog = onFx(() -> MyRequestsController.paymentDialog(confirmed()));
+        String text = dialog.getContentText();
+
+        // 3 days at 20,00 € = 60,00 €, deposit 150,00 €: the copies kept in the booking.
+        assertTrue(text.contains("Totale noleggio: " + ItemCard.formatEuro(new BigDecimal("60.00"))), text);
+        assertTrue(text.contains("Cauzione: " + ItemCard.formatEuro(new BigDecimal("150.00"))), text);
+        assertTrue(text.contains("Totale da pagare: " + ItemCard.formatEuro(new BigDecimal("210.00"))), text);
+        assertTrue(text.contains(MyRequestsController.SIMULATED), text);
+        assertEquals(List.of("Conferma pagamento", "Annulla"),
+                dialog.getButtonTypes().stream().map(ButtonType::getText).toList());
+    }
+
+    @Test
+    @DisplayName("criterion 5: after the payment the table is read again and shows «Pagato il gg/mm/aaaa»")
+    void paidRowShowsTheDate() throws Exception {
+        Booking row = confirmed();
+        BookingService service = service(List.of(row));
+        when(service.canPay(row)).thenReturn(true);
+        Booking paid = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        when(service.pay(row)).thenReturn(paid);
+        MyRequestsController controller = screen(service);
+        when(service.myBookings()).thenReturn(List.of(paid));
+
+        assertTrue(onFx(() -> {
+            select(controller, row);
+            return controller.pay(row);
+        }));
+
+        assertEquals("Pagato il 11/12/2026", onFx(() -> paymentColumn(controller).getCellData(0)));
+        assertTrue(button(controller).isDisable(), "the reload clears the selection");
+    }
+
+    @Test
+    @DisplayName("criterion 6: the column «Pagamento» and its text, the one «Richieste ricevute» reuses")
+    void paymentText() throws Exception {
+        MyRequestsController controller = screen(service(List.of()));
+
+        assertEquals("Pagamento", paymentColumn(controller).getText());
+        assertEquals("", MyRequestsController.describePayment(confirmed()));
+        assertEquals("Pagato il 05/01/2027",
+                MyRequestsController.describePayment(paidOn(confirmed(), LocalDateTime.of(2027, 1, 5, 9, 0))));
+    }
+
+    @Test
+    @DisplayName("a refused payment shows the message in red and the table is not read again")
+    void refused() throws Exception {
+        Booking row = confirmed();
+        BookingService service = service(List.of(row));
+        when(service.pay(row)).thenThrow(new BookingException(null, "Puoi pagare solo i tuoi noleggi"));
+        MyRequestsController controller = screen(service);
+
+        assertFalse(onFx(() -> controller.pay(row)));
+
+        Label error = (Label) ReflectionTestUtils.getField(controller, "formError");
+        assertTrue(error.isVisible());
+        assertEquals("Puoi pagare solo i tuoi noleggi", error.getText());
+        verify(service, times(1)).myBookings();
+    }
+
+    @Test
+    @DisplayName("database down: the error in red, «Pagamento registrato» is not shown")
+    void databaseDown() throws Exception {
+        Booking row = confirmed();
+        BookingService service = service(List.of(row));
+        when(service.pay(any())).thenThrow(new DatabaseUnavailableException(new RuntimeException()));
+        MyRequestsController controller = screen(service);
+
+        assertFalse(onFx(() -> controller.pay(row)));
+        assertTrue(((Label) ReflectionTestUtils.getField(controller, "formError")).isVisible());
+        verify(service, times(1)).myBookings();
+    }
+
+    // =================================================================== helpers
+
+    private static BookingService service(List<Booking> rows) {
+        BookingService service = mock(BookingService.class);
+        when(service.myBookings()).thenReturn(rows);
+        return service;
+    }
+
+    private static MyRequestsController screen(BookingService service) throws Exception {
+        MyRequestsController controller = new MyRequestsController(service);
+        onFx(() -> Navigator.load(MyRequestsController.FXML_FILE, controller));
+        return controller;
+    }
+
+    /** A request for 3 days of a karaoke at 20,00 € a day with 150,00 € of deposit. */
+    private static Booking pending() {
+        City aprilia = new City("Aprilia", "LT", new BigDecimal("41.594000"), new BigDecimal("12.654000"));
+        User chiara = new User("Chiara", "Romano", "chiara@example.com", "hash", aprilia);
+        User laura = new User("Laura", "Bianchi", "laura@example.com", "hash", aprilia);
+        Item karaoke = new Item("Karaoke completo con schermo", "Impianto karaoke", new BigDecimal("20.00"),
+                new BigDecimal("150.00"), chiara, new Category("Feste ed eventi"), aprilia);
+        LocalDate start = LocalDate.of(2026, 12, 20);
+        return new Booking(karaoke, laura, start, start.plusDays(2));
+    }
+
+    private static Booking confirmed() {
+        Booking booking = pending();
+        booking.confirm();
+        return booking;
+    }
+
+    /** Sets the payment date directly, so the expected text does not depend on today. */
+    private static Booking paidOn(Booking booking, LocalDateTime when) {
+        ReflectionTestUtils.setField(booking, "paidAt", when);
+        return booking;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static TableView<Booking> table(MyRequestsController controller) {
+        return (TableView<Booking>) ReflectionTestUtils.getField(controller, "requestTable");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static TableColumn<Booking, String> paymentColumn(MyRequestsController controller) {
+        return (TableColumn<Booking, String>) ReflectionTestUtils.getField(controller, "paymentColumn");
+    }
+
+    private static Button button(MyRequestsController controller) {
+        return (Button) ReflectionTestUtils.getField(controller, "payButton");
+    }
+
+    /** Selects the row as a click would, and returns «Paga» to read its state. */
+    private static Button select(MyRequestsController controller, Booking row) {
+        table(controller).getSelectionModel().select(row);
+        return button(controller);
+    }
+
+    /** Runs the code on the JavaFX thread, as the app does, and returns its result. */
+    private static <T> T onFx(Callable<T> work) throws Exception {
+        CompletableFuture<T> result = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                result.complete(work.call());
+            } catch (Throwable failure) {
+                result.completeExceptionally(failure);
+            }
+        });
+        return result.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+}
