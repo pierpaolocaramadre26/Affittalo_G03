@@ -121,22 +121,24 @@ $env:SPRING_PROFILES_ACTIVE="h2"; .\mvnw.cmd javafx:run
 
 ## Demo data
 
-On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users, 201 items, 252 availability periods (151 items have at least one, the other 50 have none) and 12 confirmed bookings. Later launches find the users already there and load nothing.
+On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users, 201 items, 252 availability periods (151 items have at least one, the other 50 have none), 12 confirmed bookings and the photos of the items. Later launches find the users already there and load nothing.
 
 | File | Content |
 |:--|:--|
 | `comuni.csv` | name, province code, latitude, longitude |
-| `categorie.csv` | category name |
+| `categorie.csv` | category name, photo of the category |
 | `utenti.csv` | first name, last name, email, municipality, province |
-| `oggetti.csv` | title, description, price per day, deposit, category, owner email, municipality, province |
+| `oggetti.csv` | title, description, price per day, deposit, category, owner email, municipality, province, photos (optional) |
 | `disponibilita.csv` | item title, start, end of an availability period |
 | `prenotazioni.csv` | item title, renter email, start, end, status (`CONFIRMED`), paid (`si`/`no`) |
 
 The files are UTF-8, separated by `;`, with a header line.
 
+Every item has at least one photo, because the photo is required when publishing. The 20 items shown first in the list (the newest) have photos of their own in `foto/annunci/`, listed in the column `foto` of `oggetti.csv` and separated by `|` (the first is the cover); five of them have a gallery of 2 or 3 photos. The column is empty for the other items, which get the photo of their category from `foto/categorie/`. All the photos come from Wikimedia Commons under free licenses; authors and licenses are in `foto/CREDITI.md`.
+
 Periods and bookings use dates relative to the day of the load: `+0` is today, `+3` is three days later. The demo data never expires: whenever the database is created, periods start today or later and bookings are in the future. The loader also checks that the periods of an item do not overlap, that every booking falls inside a period of its item, that two confirmed bookings of the same item never share a day and that nobody rents their own item; a wrong line stops the load with the file name and the line number.
 
-> **Already have a MySQL database from an earlier version?** The loader only runs when the `users` table is empty, so a database filled before the periods and bookings were added will not get them. Empty it once with `docker compose down -v`, then `docker compose up -d` and launch the application again. With the H2 profile the database is new at every launch, so nothing needs to be done.
+> **Already have a MySQL database from an earlier version?** The loader only runs when the `users` table is empty, so a database filled before the periods and bookings were added will not get them, nor the photos. Empty it once with `docker compose down -v`, then `docker compose up -d` and launch the application again. With the H2 profile the database is new at every launch, so nothing needs to be done.
 
 Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`. The other accounts are listed in `utenti.csv`.
 

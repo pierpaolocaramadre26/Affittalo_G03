@@ -1,202 +1,202 @@
-titolo;descrizione;prezzo_giorno;cauzione;categoria;email_proprietario;comune;provincia
-Trapano a percussione Bosch;Trapano a percussione 750 W con valigetta e set di punte per muro, legno e metallo.;8.00;40.00;Fai da te;mario.rossi@example.com;Cassino;FR
-Avvitatore a batteria Makita 18V;Avvitatore con due batterie e caricatore rapido.;7.00;40.00;Fai da te;laura.bianchi@example.com;Pontecorvo;FR
-Smerigliatrice angolare 125 mm;Smerigliatrice con disco da taglio e disco per levigare.;6.00;30.00;Fai da te;giuseppe.russo@example.com;Latina;LT
-Sega circolare 1400 W;Sega circolare con guida parallela e lama per legno.;10.00;60.00;Fai da te;francesca.ferrari@example.com;Rieti;RI
-Seghetto alternativo;Seghetto con lame per legno e metallo, ideale per tagli curvi.;6.00;30.00;Fai da te;antonio.esposito@example.com;Campobasso;CB
-Levigatrice orbitale;Levigatrice con sacchetto raccogli polvere e fogli abrasivi.;5.00;25.00;Fai da te;chiara.romano@example.com;Torino;TO
-Scala telescopica 3,8 m;Scala in alluminio richiudibile, portata 150 kg.;6.00;40.00;Fai da te;luca.colombo@example.com;Trieste;TS
-Trabattello in alluminio;Trabattello per lavori fino a 4 metri, facile da montare.;15.00;100.00;Fai da te;sara.ricci@example.com;Cagliari;CA
-Martello demolitore;Martello demolitore SDS-Max da 1500 W con punta e scalpello.;18.00;120.00;Fai da te;marco.marino@example.com;Ferentino;FR
-Tassellatore SDS Plus;Tassellatore 800 W con tre punte da muro.;9.00;50.00;Fai da te;elena.greco@example.com;Civitavecchia;RM
-Pistola termica;Pistola ad aria calda per sverniciare e piegare tubi in plastica.;4.00;20.00;Fai da te;mario.rossi@example.com;Viterbo;VT
-Idropulitrice Kärcher K5;Idropulitrice 145 bar con lancia rotante, per cortili e auto.;12.00;60.00;Fai da te;laura.bianchi@example.com;Isernia;IS
-Aspiratore solidi e liquidi;Bidone aspiratutto da 30 litri con presa per elettroutensili.;7.00;40.00;Fai da te;giuseppe.russo@example.com;Milano;MI
-Livella laser a croce;Livella laser autolivellante con treppiede.;6.00;50.00;Fai da te;francesca.ferrari@example.com;Padova;PD
-Tagliapiastrelle manuale 60 cm;Tagliapiastrelle per ceramica e gres fino a 60 cm.;6.00;30.00;Fai da te;antonio.esposito@example.com;Catania;CT
-Pistola per silicone professionale;Pistola per cartucce di silicone con dosaggio regolabile.;2.00;10.00;Fai da te;chiara.romano@example.com;Ceccano;FR
-Compressore 24 litri;Compressore con pistola di gonfiaggio e soffiatore.;9.00;60.00;Fai da te;luca.colombo@example.com;Velletri;RM
-Saldatrice a inverter;Saldatrice ad elettrodo 160 A con maschera e pinza.;12.00;80.00;Fai da te;sara.ricci@example.com;Gaeta;LT
-Pialla elettrica;Pialla 750 W per porte e infissi in legno.;6.00;30.00;Fai da te;marco.marino@example.com;Avellino;AV
-Fresatrice verticale;Fresatrice 1200 W con set di frese.;8.00;50.00;Fai da te;elena.greco@example.com;Teramo;TE
-Miscelatore per malta;Frusta miscelatrice per cemento, colla e pittura.;8.00;40.00;Fai da te;mario.rossi@example.com;Verona;VR
-Rilevatore di cavi e tubi;Rileva cavi elettrici, metallo e legno nel muro prima di forare.;4.00;30.00;Fai da te;laura.bianchi@example.com;Palermo;PA
-Pistola a spruzzo per vernici;Sistema di verniciatura a bassa pressione per pareti e mobili.;7.00;40.00;Fai da te;giuseppe.russo@example.com;Anagni;FR
-Set chiavi a bussola 94 pezzi;Valigetta con bussole, cricchetti e prolunghe.;4.00;30.00;Fai da te;francesca.ferrari@example.com;Tivoli;RM
-Cassetta attrezzi completa;Martello, cacciaviti, pinze, metro e chiavi in una cassetta.;5.00;40.00;Fai da te;antonio.esposito@example.com;Formia;LT
-Carotatrice per muro;Carotatrice con corona da 68 mm per scatole elettriche.;20.00;150.00;Fai da te;chiara.romano@example.com;Benevento;BN
-Tenda da campeggio 4 posti;Tenda a cupola con veranda, montaggio in dieci minuti.;10.00;50.00;Campeggio;luca.colombo@example.com;Chieti;CH
-Tenda da campeggio 2 posti;Tenda leggera per escursioni, 2,5 kg.;7.00;30.00;Campeggio;sara.ricci@example.com;Venezia;VE
-Sacco a pelo invernale;Sacco a pelo a mummia, temperatura comfort -5 gradi.;4.00;20.00;Campeggio;marco.marino@example.com;Lecce;LE
-Sacco a pelo estivo;Sacco a pelo rettangolare, comfort 15 gradi.;3.00;15.00;Campeggio;elena.greco@example.com;Alatri;FR
-Materassino autogonfiante;Materassino da 5 cm con sacca di trasporto.;3.00;15.00;Campeggio;mario.rossi@example.com;Roma;RM
-Materasso gonfiabile matrimoniale;Materasso con pompa elettrica integrata.;4.00;20.00;Campeggio;laura.bianchi@example.com;Fondi;LT
-Fornellino da campo a gas;Fornellino a cartuccia con piastra e paravento.;3.00;15.00;Campeggio;giuseppe.russo@example.com;Salerno;SA
-Lampada da campeggio LED;Lanterna ricaricabile con tre livelli di luce.;2.00;10.00;Campeggio;francesca.ferrari@example.com;Pescara;PE
-Zaino da trekking 60 litri;Zaino con schienale regolabile e coprizaino antipioggia.;5.00;30.00;Campeggio;antonio.esposito@example.com;Firenze;FI
-Zaino da trekking 35 litri;Zaino da giornata con sacca idrica.;4.00;20.00;Campeggio;chiara.romano@example.com;Bari;BA
-Frigo portatile 12V 30 litri;Frigorifero a compressore per auto e campeggio.;8.00;50.00;Campeggio;luca.colombo@example.com;Sora;FR
-Borsa frigo 25 litri;Borsa termica con siberini inclusi.;2.00;10.00;Campeggio;sara.ricci@example.com;Veroli;FR
-Gazebo pieghevole 3x3;Gazebo richiudibile con pareti laterali.;12.00;60.00;Campeggio;marco.marino@example.com;Terracina;LT
-Tavolo da campeggio con 4 sedie;Set pieghevole in alluminio, si chiude a valigetta.;6.00;30.00;Campeggio;elena.greco@example.com;Caserta;CE
-Sedia da campeggio pieghevole;Sedia con portabicchiere e borsa di trasporto.;2.00;10.00;Campeggio;mario.rossi@example.com;Avezzano;AQ
-Amaca con supporto;Amaca in cotone con struttura in acciaio.;4.00;20.00;Campeggio;laura.bianchi@example.com;Bologna;BO
-Bastoncini da trekking;Coppia di bastoncini telescopici in alluminio.;2.00;15.00;Campeggio;giuseppe.russo@example.com;Ancona;AN
-Kit cucina da campo;Pentole, padella, posate e piatti per quattro persone.;3.00;15.00;Campeggio;francesca.ferrari@example.com;Frosinone;FR
-Doccia solare da campeggio;Sacca da 20 litri che scalda l'acqua al sole.;2.00;10.00;Campeggio;antonio.esposito@example.com;Isola del Liri;FR
-Tenda da tetto per auto;Tenda da montare sulle barre del tetto, due posti.;35.00;300.00;Campeggio;chiara.romano@example.com;Aprilia;LT
-Canoa gonfiabile 2 posti;Canoa con pagaie, pompa e sacca di trasporto.;15.00;80.00;Campeggio;luca.colombo@example.com;Napoli;NA
-GPS da escursionismo Garmin;GPS palmare con mappe topografiche dell'Italia.;6.00;80.00;Campeggio;sara.ricci@example.com;L'Aquila;AQ
-Powerbank solare 20000 mAh;Batteria esterna con pannello solare.;2.00;20.00;Campeggio;marco.marino@example.com;Genova;GE
-Coperta isotermica e kit pronto soccorso;Kit di emergenza per escursioni in montagna.;1.00;5.00;Campeggio;elena.greco@example.com;Perugia;PG
-Ramponi da neve;Ramponi a 12 punte regolabili.;4.00;30.00;Campeggio;mario.rossi@example.com;Cassino;FR
-Reflex Canon EOS 2000D con obiettivo 18-55;Reflex da 24 megapixel, ideale per iniziare.;20.00;200.00;Fotografia;laura.bianchi@example.com;Pontecorvo;FR
-Mirrorless Sony A7 III;Mirrorless full frame con batteria di scorta e scheda 64 GB.;45.00;600.00;Fotografia;giuseppe.russo@example.com;Latina;LT
-Mirrorless Fujifilm X-T30;Mirrorless APS-C con obiettivo 15-45.;30.00;350.00;Fotografia;francesca.ferrari@example.com;Rieti;RI
-Obiettivo Canon 50 mm f/1.8;Obiettivo luminoso per ritratti.;6.00;60.00;Fotografia;antonio.esposito@example.com;Campobasso;CB
-Obiettivo Sigma 70-200 f/2.8;Teleobiettivo per sport ed eventi, attacco Canon EF.;25.00;400.00;Fotografia;chiara.romano@example.com;Torino;TO
-Obiettivo grandangolare 10-18 mm;Grandangolo per paesaggi e interni, attacco Canon EF-S.;10.00;120.00;Fotografia;luca.colombo@example.com;Trieste;TS
-Treppiede Manfrotto;Treppiede in alluminio con testa a sfera, altezza 170 cm.;5.00;50.00;Fotografia;sara.ricci@example.com;Cagliari;CA
-Flash Godox V860 III;Flash a slitta con batteria al litio e trigger radio.;8.00;80.00;Fotografia;marco.marino@example.com;Ferentino;FR
-Kit luci da studio softbox;Due softbox 50x70 con stativi e lampade LED.;15.00;100.00;Fotografia;elena.greco@example.com;Civitavecchia;RM
-Fondale fotografico con supporto;Struttura 2x3 m con fondali bianco, nero e verde.;8.00;50.00;Fotografia;mario.rossi@example.com;Viterbo;VT
-Drone DJI Mini 3;Drone sotto i 249 g con tre batterie e radiocomando.;30.00;300.00;Fotografia;laura.bianchi@example.com;Isernia;IS
-Drone DJI Air 2S;Drone con sensore da 1 pollice e video 5.4K.;40.00;500.00;Fotografia;giuseppe.russo@example.com;Milano;MI
-Action cam GoPro Hero 11;Action cam con custodia subacquea e supporti.;15.00;150.00;Fotografia;francesca.ferrari@example.com;Padova;PD
-Gimbal per smartphone DJI Osmo;Stabilizzatore a tre assi con treppiedino.;6.00;50.00;Fotografia;antonio.esposito@example.com;Catania;CT
-Gimbal per fotocamera DJI RS 3;Stabilizzatore per mirrorless e reflex fino a 3 kg.;18.00;200.00;Fotografia;chiara.romano@example.com;Ceccano;FR
-Fotocamera istantanea Instax Mini 12;Fotocamera istantanea, ideale per feste. Pellicola esclusa.;6.00;40.00;Fotografia;luca.colombo@example.com;Velletri;RM
-Microfono Rode VideoMic;Microfono direzionale da slitta per video.;6.00;50.00;Fotografia;sara.ricci@example.com;Gaeta;LT
-Microfono wireless Rode Wireless Go II;Coppia di trasmettitori con ricevitore.;10.00;100.00;Fotografia;marco.marino@example.com;Avellino;AV
-Pannello LED portatile;Luce LED con temperatura colore regolabile.;5.00;40.00;Fotografia;elena.greco@example.com;Teramo;TE
-Telecamera Sony Handycam 4K;Videocamera con stabilizzatore ottico.;25.00;250.00;Fotografia;mario.rossi@example.com;Verona;VR
-Slider per video 80 cm;Slider in carbonio per riprese in movimento.;8.00;50.00;Fotografia;laura.bianchi@example.com;Palermo;PA
-Riflettore pieghevole 5 in 1;Pannello riflettente oro, argento, bianco, nero e diffusore.;2.00;10.00;Fotografia;giuseppe.russo@example.com;Anagni;FR
-Zaino fotografico Lowepro;Zaino con divisori per corpo macchina e tre obiettivi.;3.00;30.00;Fotografia;francesca.ferrari@example.com;Tivoli;RM
-Proiettore di diapositive;Proiettore con caricatore circolare.;8.00;60.00;Fotografia;antonio.esposito@example.com;Formia;LT
-Scanner per pellicole;Scanner per negativi e diapositive 35 mm.;6.00;50.00;Fotografia;chiara.romano@example.com;Benevento;BN
-Proiettore Full HD Epson;Proiettore 3000 lumen con cavo HDMI.;15.00;150.00;Elettronica;luca.colombo@example.com;Chieti;CH
-Telo per proiettore 100 pollici;Schermo con treppiede, formato 16:9.;5.00;30.00;Elettronica;sara.ricci@example.com;Venezia;VE
-PlayStation 5 con due controller;Console con due DualSense e un gioco incluso.;15.00;200.00;Elettronica;marco.marino@example.com;Lecce;LE
-Nintendo Switch OLED;Console con due Joy-Con e custodia.;10.00;150.00;Elettronica;elena.greco@example.com;Alatri;FR
-Xbox Series X;Console con controller e Game Pass di prova.;14.00;200.00;Elettronica;mario.rossi@example.com;Roma;RM
-Visore VR Meta Quest 3;Visore per realtà virtuale con due controller.;15.00;200.00;Elettronica;laura.bianchi@example.com;Fondi;LT
-Cassa Bluetooth JBL PartyBox;Cassa da 160 W con luci e ingresso microfono.;12.00;100.00;Elettronica;giuseppe.russo@example.com;Salerno;SA
-Impianto audio con mixer;Due casse attive, mixer a 6 canali e cavi.;35.00;300.00;Elettronica;francesca.ferrari@example.com;Pescara;PE
-Microfono karaoke wireless;Coppia di microfoni senza fili con ricevitore.;4.00;30.00;Elettronica;antonio.esposito@example.com;Firenze;FI
-Console DJ Pioneer DDJ-400;Controller DJ a due canali con cuffie.;15.00;150.00;Elettronica;chiara.romano@example.com;Bari;BA
-Tablet iPad 10 generazione;iPad 64 GB con custodia e caricatore.;10.00;200.00;Elettronica;luca.colombo@example.com;Sora;FR
-Portatile Lenovo ThinkPad;Portatile 14 pollici, 16 GB di RAM, Windows 11.;15.00;300.00;Elettronica;sara.ricci@example.com;Veroli;FR
-Monitor 27 pollici 4K;Monitor IPS con cavo HDMI e DisplayPort.;8.00;100.00;Elettronica;marco.marino@example.com;Terracina;LT
-Stampante 3D Creality Ender 3;Stampante 3D con bobina di PLA.;12.00;150.00;Elettronica;elena.greco@example.com;Caserta;CE
-E-reader Kindle Paperwhite;Lettore di ebook con luce regolabile.;3.00;50.00;Elettronica;mario.rossi@example.com;Avezzano;AQ
-Router 4G portatile;Hotspot mobile per connettersi in vacanza. SIM esclusa.;4.00;40.00;Elettronica;laura.bianchi@example.com;Bologna;BO
-Walkie talkie coppia;Ricetrasmittenti PMR con portata fino a 5 km.;3.00;20.00;Elettronica;giuseppe.russo@example.com;Ancona;AN
-Macchina per il caffè espresso;Macchina a leva per eventi e ospiti.;5.00;60.00;Elettronica;francesca.ferrari@example.com;Frosinone;FR
-Robot aspirapolvere Roomba;Robot con mappatura e base di ricarica.;6.00;100.00;Elettronica;antonio.esposito@example.com;Isola del Liri;FR
-Generatore di corrente 2 kW;Generatore inverter silenzioso, benzina esclusa.;20.00;150.00;Elettronica;chiara.romano@example.com;Aprilia;LT
-Stazione di ricarica portatile EcoFlow;Batteria da 768 Wh con prese 230 V.;15.00;200.00;Elettronica;luca.colombo@example.com;Napoli;NA
-Fotocamera di sorveglianza Wi-Fi;Telecamera da interno con visione notturna.;3.00;30.00;Elettronica;sara.ricci@example.com;L'Aquila;AQ
-Lettore Blu-ray;Lettore Blu-ray con uscita 4K upscaling.;3.00;30.00;Elettronica;marco.marino@example.com;Genova;GE
-Ventilatore a colonna;Ventilatore silenzioso con telecomando.;3.00;20.00;Elettronica;elena.greco@example.com;Perugia;PG
-Climatizzatore portatile;Condizionatore 9000 BTU con tubo di scarico.;10.00;100.00;Elettronica;mario.rossi@example.com;Cassino;FR
-Mountain bike 29 pollici;MTB front con forcella ammortizzata, taglia M.;15.00;150.00;Sport;laura.bianchi@example.com;Pontecorvo;FR
-Bicicletta da corsa in carbonio;Bici da strada Shimano 105, taglia 54.;25.00;300.00;Sport;giuseppe.russo@example.com;Latina;LT
-Kayak rigido monoposto;Kayak con pagaia e giubbotto salvagente.;20.00;150.00;Sport;francesca.ferrari@example.com;Rieti;RI
-Tavola SUP gonfiabile;Stand up paddle con pagaia e pompa.;15.00;100.00;Sport;antonio.esposito@example.com;Campobasso;CB
-Tavola da surf 7 piedi;Tavola per principianti con leash.;12.00;100.00;Sport;chiara.romano@example.com;Torino;TO
-Muta da sub 5 mm;Muta intera taglia L.;6.00;40.00;Sport;luca.colombo@example.com;Trieste;TS
-Attrezzatura da snorkeling;Maschera, boccaglio e pinne taglia 42-43.;3.00;20.00;Sport;sara.ricci@example.com;Cagliari;CA
-Sci con attacchi 160 cm;Sci all-mountain con attacchi regolati.;15.00;100.00;Sport;marco.marino@example.com;Ferentino;FR
-Scarponi da sci taglia 42;Scarponi con flex 90.;8.00;50.00;Sport;elena.greco@example.com;Civitavecchia;RM
-Snowboard con attacchi;Tavola 155 cm per tutte le nevi.;15.00;100.00;Sport;mario.rossi@example.com;Viterbo;VT
-Ciaspole da neve;Racchette da neve con bastoncini.;5.00;30.00;Sport;laura.bianchi@example.com;Isernia;IS
-Racchette da tennis coppia;Due racchette Wilson con tubo di palline.;4.00;30.00;Sport;giuseppe.russo@example.com;Milano;MI
-Racchette da padel coppia;Due racchette Bullpadel e palline.;5.00;40.00;Sport;francesca.ferrari@example.com;Padova;PD
-Tapis roulant pieghevole;Tapis roulant fino a 14 km/h.;10.00;150.00;Sport;antonio.esposito@example.com;Catania;CT
-Cyclette magnetica;Cyclette con 8 livelli di resistenza.;6.00;80.00;Sport;chiara.romano@example.com;Ceccano;FR
-Set manubri e bilanciere 50 kg;Dischi in ghisa con bilanciere e due manubri.;5.00;60.00;Sport;luca.colombo@example.com;Velletri;RM
-Panca multifunzione;Panca regolabile per esercizi a corpo libero e pesi.;5.00;50.00;Sport;sara.ricci@example.com;Gaeta;LT
-Tavolo da ping pong;Tavolo pieghevole da esterno con racchette.;10.00;80.00;Sport;marco.marino@example.com;Avellino;AV
-Porta da calcio pieghevole;Coppia di porte 180x120 cm con picchetti.;5.00;30.00;Sport;elena.greco@example.com;Teramo;TE
-Canestro da basket regolabile;Canestro con base zavorrabile, altezza fino a 3,05 m.;6.00;50.00;Sport;mario.rossi@example.com;Verona;VR
-Rete da beach volley;Rete con pali e linee di campo.;4.00;30.00;Sport;laura.bianchi@example.com;Palermo;PA
-Pattini in linea taglia 40;Pattini con protezioni per polsi e ginocchia.;4.00;30.00;Sport;giuseppe.russo@example.com;Anagni;FR
-Casco da arrampicata e imbrago;Imbrago taglia M e casco regolabile.;5.00;40.00;Sport;francesca.ferrari@example.com;Tivoli;RM
-Sacca da golf con mazze;Set di mazze per principianti con sacca.;15.00;150.00;Sport;antonio.esposito@example.com;Formia;LT
-Seggiolino bici per bambini;Seggiolino posteriore fino a 22 kg.;3.00;20.00;Sport;chiara.romano@example.com;Benevento;BN
-Monopattino elettrico Xiaomi;Monopattino con autonomia di 30 km e casco.;12.00;150.00;Mobilità;luca.colombo@example.com;Chieti;CH
-Bicicletta elettrica da città;E-bike con batteria da 500 Wh e cestino.;18.00;200.00;Mobilità;sara.ricci@example.com;Venezia;VE
-Cargo bike elettrica;Bici da carico con cassone per bambini o spesa.;25.00;300.00;Mobilità;marco.marino@example.com;Lecce;LE
-Carrello appendice per auto;Carrello 150x100 cm, portata 600 kg, targato.;20.00;150.00;Mobilità;elena.greco@example.com;Alatri;FR
-Box da tetto 420 litri;Box Thule con barre portatutto universali.;8.00;80.00;Mobilità;mario.rossi@example.com;Roma;RM
-Portabici da gancio traino;Portabici per tre biciclette.;7.00;60.00;Mobilità;laura.bianchi@example.com;Fondi;LT
-Catene da neve;Catene a rombo per pneumatici 205/55 R16.;4.00;30.00;Mobilità;giuseppe.russo@example.com;Salerno;SA
-Seggiolino auto gruppo 1-2-3;Seggiolino Isofix da 9 a 36 kg.;4.00;40.00;Mobilità;francesca.ferrari@example.com;Pescara;PE
-Passeggino trio;Navicella, ovetto e passeggino con adattatori.;6.00;60.00;Mobilità;antonio.esposito@example.com;Firenze;FI
-Passeggino leggero da viaggio;Passeggino richiudibile, misura bagaglio a mano.;3.00;30.00;Mobilità;chiara.romano@example.com;Bari;BA
-Valigia grande rigida;Trolley da 90 litri con lucchetto TSA.;4.00;40.00;Mobilità;luca.colombo@example.com;Sora;FR
-Trolley bagaglio a mano;Trolley 55x40x20 cm.;3.00;30.00;Mobilità;sara.ricci@example.com;Veroli;FR
-Navigatore satellitare TomTom;Navigatore con mappe d'Europa aggiornate.;3.00;40.00;Mobilità;marco.marino@example.com;Terracina;LT
-Avviatore di emergenza per auto;Booster 12V con torcia e powerbank.;4.00;40.00;Mobilità;elena.greco@example.com;Caserta;CE
-Cric idraulico a carrello;Sollevatore da 2 tonnellate.;4.00;30.00;Mobilità;mario.rossi@example.com;Avezzano;AQ
-Compressore portatile per gomme;Compressore 12V con manometro digitale.;2.00;15.00;Mobilità;laura.bianchi@example.com;Bologna;BO
-Scooter elettrico 50 cc;Scooter con due caschi, patente AM richiesta.;30.00;300.00;Mobilità;giuseppe.russo@example.com;Ancona;AN
-Hoverboard;Hoverboard con ruote da 6,5 pollici.;6.00;60.00;Mobilità;francesca.ferrari@example.com;Frosinone;FR
-Skateboard elettrico;Skateboard con telecomando, autonomia 20 km.;10.00;100.00;Mobilità;antonio.esposito@example.com;Isola del Liri;FR
-Bicicletta pieghevole;Bici pieghevole da 20 pollici, entra nel bagagliaio.;8.00;80.00;Mobilità;chiara.romano@example.com;Aprilia;LT
-Rimorchio per bicicletta per bambini;Carrellino per due bambini, anche passeggino.;8.00;60.00;Mobilità;luca.colombo@example.com;Napoli;NA
-Tandem;Bicicletta per due persone.;15.00;120.00;Mobilità;sara.ricci@example.com;L'Aquila;AQ
-Casco moto integrale taglia M;Casco omologato ECE 22.06.;4.00;40.00;Mobilità;marco.marino@example.com;Genova;GE
-Bauletto moto 45 litri;Bauletto con piastra universale.;3.00;30.00;Mobilità;elena.greco@example.com;Perugia;PG
-Barre portatutto universali;Barre in alluminio per auto con mancorrenti.;4.00;30.00;Mobilità;mario.rossi@example.com;Cassino;FR
-Tosaerba a scoppio;Tosaerba semovente con taglio 46 cm e raccoglitore.;15.00;100.00;Giardinaggio;laura.bianchi@example.com;Pontecorvo;FR
-Tosaerba elettrico;Tosaerba 1600 W per giardini piccoli.;8.00;60.00;Giardinaggio;giuseppe.russo@example.com;Latina;LT
-Decespugliatore a benzina;Decespugliatore con testina a filo e lama.;12.00;80.00;Giardinaggio;francesca.ferrari@example.com;Rieti;RI
-Tagliasiepi elettrico;Tagliasiepi con lama da 60 cm.;7.00;40.00;Giardinaggio;antonio.esposito@example.com;Campobasso;CB
-Motosega a scoppio;Motosega con barra da 40 cm, protezioni incluse.;18.00;120.00;Giardinaggio;chiara.romano@example.com;Torino;TO
-Motozappa;Motozappa da 6 CV con frese da 80 cm.;25.00;150.00;Giardinaggio;luca.colombo@example.com;Trieste;TS
-Soffiatore per foglie;Soffiatore aspiratore elettrico con sacco.;6.00;40.00;Giardinaggio;sara.ricci@example.com;Cagliari;CA
-Biotrituratore;Trituratore per rami fino a 40 mm.;15.00;100.00;Giardinaggio;marco.marino@example.com;Ferentino;FR
-Arieggiatore per prato;Scarificatore elettrico per eliminare il muschio.;10.00;60.00;Giardinaggio;elena.greco@example.com;Civitavecchia;RM
-Tagliabordi a batteria;Tagliabordi con due batterie.;5.00;30.00;Giardinaggio;mario.rossi@example.com;Viterbo;VT
-Potatore telescopico;Svettatoio elettrico che arriva a 4 metri.;8.00;50.00;Giardinaggio;laura.bianchi@example.com;Isernia;IS
-Carriola in acciaio;Carriola da 100 litri con ruota gonfiabile.;3.00;20.00;Giardinaggio;giuseppe.russo@example.com;Milano;MI
-Spaccalegna idraulico;Spaccalegna orizzontale da 7 tonnellate.;20.00;150.00;Giardinaggio;francesca.ferrari@example.com;Padova;PD
-Pompa irrorante a zaino;Pompa da 16 litri per trattamenti.;4.00;20.00;Giardinaggio;antonio.esposito@example.com;Catania;CT
-Pompa sommersa per acque chiare;Pompa per svuotare cisterne e piscine.;5.00;40.00;Giardinaggio;chiara.romano@example.com;Ceccano;FR
-Kit irrigazione a goccia;Tubi, gocciolatori e programmatore a batteria.;3.00;20.00;Giardinaggio;luca.colombo@example.com;Velletri;RM
-Rasaerba robot;Robot tagliaerba per prati fino a 600 mq.;15.00;200.00;Giardinaggio;sara.ricci@example.com;Gaeta;LT
-Trivella per buche;Trivella a scoppio con punta da 150 mm.;15.00;100.00;Giardinaggio;marco.marino@example.com;Avellino;AV
-Rullo da giardino;Rullo zavorrabile per livellare il prato.;5.00;30.00;Giardinaggio;elena.greco@example.com;Teramo;TE
-Seminatrice e spandiconcime;Carrello per semi e concime.;4.00;20.00;Giardinaggio;mario.rossi@example.com;Verona;VR
-Scala da frutteto treppiede;Scala a tre gambe per raccogliere la frutta.;5.00;40.00;Giardinaggio;laura.bianchi@example.com;Palermo;PA
-Abbacchiatore per olive;Scuotitore elettrico con asta telescopica.;12.00;100.00;Giardinaggio;giuseppe.russo@example.com;Anagni;FR
-Reti per la raccolta delle olive;Quattro reti 6x10 m.;5.00;30.00;Giardinaggio;francesca.ferrari@example.com;Tivoli;RM
-Serra da giardino;Serra a tunnel 3x2 m con telo.;6.00;40.00;Giardinaggio;antonio.esposito@example.com;Formia;LT
-Idropulitrice ad acqua calda;Idropulitrice professionale per piazzali.;25.00;200.00;Giardinaggio;chiara.romano@example.com;Benevento;BN
-Gazebo per feste 3x6;Gazebo con pareti, adatto a 30 persone.;25.00;150.00;Feste ed eventi;luca.colombo@example.com;Chieti;CH
-Tavolo pieghevole 180 cm;Tavolo da buffet in resina.;4.00;20.00;Feste ed eventi;sara.ricci@example.com;Venezia;VE
-Set di 10 sedie pieghevoli;Sedie in plastica bianca.;8.00;50.00;Feste ed eventi;marco.marino@example.com;Lecce;LE
-Macchina per lo zucchero filato;Macchina con zucchero colorato per 50 porzioni.;15.00;80.00;Feste ed eventi;elena.greco@example.com;Alatri;FR
-Macchina per i popcorn;Macchina da carrello in stile cinema.;10.00;60.00;Feste ed eventi;mario.rossi@example.com;Roma;RM
-Fontana di cioccolato;Fontana a tre piani.;12.00;60.00;Feste ed eventi;laura.bianchi@example.com;Fondi;LT
-Macchina del fumo;Macchina 900 W con liquido incluso.;8.00;40.00;Feste ed eventi;giuseppe.russo@example.com;Salerno;SA
-Luci da discoteca LED;Quattro fari RGB con controller.;8.00;50.00;Feste ed eventi;francesca.ferrari@example.com;Pescara;PE
-Catena di luci da esterno 20 m;Lampadine LED per giardini e terrazze.;4.00;20.00;Feste ed eventi;antonio.esposito@example.com;Firenze;FI
-Castello gonfiabile;Gonfiabile 4x4 m con soffiatore, per bambini fino a 10 anni.;40.00;200.00;Feste ed eventi;chiara.romano@example.com;Bari;BA
-Barbecue a gas;Barbecue con tre fuochi e piano laterale.;12.00;80.00;Feste ed eventi;luca.colombo@example.com;Sora;FR
-Barbecue a carbonella;Barbecue a cupola da 57 cm.;6.00;30.00;Feste ed eventi;sara.ricci@example.com;Veroli;FR
-Friggitrice professionale;Friggitrice da 8 litri per sagre e feste.;10.00;60.00;Feste ed eventi;marco.marino@example.com;Terracina;LT
-Pentola per paella 80 cm;Paellera con fornello a gas.;8.00;40.00;Feste ed eventi;elena.greco@example.com;Caserta;CE
-Forno per pizza portatile;Forno a gas che arriva a 500 gradi.;15.00;120.00;Feste ed eventi;mario.rossi@example.com;Avezzano;AQ
-Spillatore per birra;Impianto refrigerato per fusti da 30 litri.;15.00;100.00;Feste ed eventi;laura.bianchi@example.com;Bologna;BO
-Frigorifero per bevande;Frigo vetrina da 100 litri.;12.00;80.00;Feste ed eventi;giuseppe.russo@example.com;Ancona;AN
-Stufa a fungo a gas;Riscaldatore da esterno, bombola esclusa.;10.00;60.00;Feste ed eventi;francesca.ferrari@example.com;Frosinone;FR
-Photo booth con stampante;Cabina fotografica con stampa istantanea e accessori.;45.00;300.00;Feste ed eventi;antonio.esposito@example.com;Isola del Liri;FR
-Karaoke completo con schermo;Impianto karaoke con 5000 canzoni italiane.;20.00;150.00;Feste ed eventi;chiara.romano@example.com;Aprilia;LT
-Piatti e posate per 50 persone;Servizio in ceramica con bicchieri.;10.00;50.00;Feste ed eventi;luca.colombo@example.com;Napoli;NA
-Tovaglie bianche set da 10;Tovaglie rettangolari 180x120 cm.;5.00;20.00;Feste ed eventi;sara.ricci@example.com;L'Aquila;AQ
-Arco di palloncini con struttura;Struttura riutilizzabile, palloncini esclusi.;6.00;30.00;Feste ed eventi;marco.marino@example.com;Genova;GE
-Pista da ballo modulare;Pannelli 4x4 m per esterni.;50.00;300.00;Feste ed eventi;elena.greco@example.com;Perugia;PG
-Microfono e leggio per cerimonie;Microfono con cassa amplificata e leggio.;6.00;40.00;Feste ed eventi;mario.rossi@example.com;Cassino;FR
+titolo;descrizione;prezzo_giorno;cauzione;categoria;email_proprietario;comune;provincia;foto
+Trapano a percussione Bosch;Trapano a percussione 750 W con valigetta e set di punte per muro, legno e metallo.;8.00;40.00;Fai da te;mario.rossi@example.com;Cassino;FR;
+Avvitatore a batteria Makita 18V;Avvitatore con due batterie e caricatore rapido.;7.00;40.00;Fai da te;laura.bianchi@example.com;Pontecorvo;FR;
+Smerigliatrice angolare 125 mm;Smerigliatrice con disco da taglio e disco per levigare.;6.00;30.00;Fai da te;giuseppe.russo@example.com;Latina;LT;
+Sega circolare 1400 W;Sega circolare con guida parallela e lama per legno.;10.00;60.00;Fai da te;francesca.ferrari@example.com;Rieti;RI;
+Seghetto alternativo;Seghetto con lame per legno e metallo, ideale per tagli curvi.;6.00;30.00;Fai da te;antonio.esposito@example.com;Campobasso;CB;
+Levigatrice orbitale;Levigatrice con sacchetto raccogli polvere e fogli abrasivi.;5.00;25.00;Fai da te;chiara.romano@example.com;Torino;TO;
+Scala telescopica 3,8 m;Scala in alluminio richiudibile, portata 150 kg.;6.00;40.00;Fai da te;luca.colombo@example.com;Trieste;TS;
+Trabattello in alluminio;Trabattello per lavori fino a 4 metri, facile da montare.;15.00;100.00;Fai da te;sara.ricci@example.com;Cagliari;CA;
+Martello demolitore;Martello demolitore SDS-Max da 1500 W con punta e scalpello.;18.00;120.00;Fai da te;marco.marino@example.com;Ferentino;FR;
+Tassellatore SDS Plus;Tassellatore 800 W con tre punte da muro.;9.00;50.00;Fai da te;elena.greco@example.com;Civitavecchia;RM;
+Pistola termica;Pistola ad aria calda per sverniciare e piegare tubi in plastica.;4.00;20.00;Fai da te;mario.rossi@example.com;Viterbo;VT;
+Idropulitrice Kärcher K5;Idropulitrice 145 bar con lancia rotante, per cortili e auto.;12.00;60.00;Fai da te;laura.bianchi@example.com;Isernia;IS;
+Aspiratore solidi e liquidi;Bidone aspiratutto da 30 litri con presa per elettroutensili.;7.00;40.00;Fai da te;giuseppe.russo@example.com;Milano;MI;
+Livella laser a croce;Livella laser autolivellante con treppiede.;6.00;50.00;Fai da te;francesca.ferrari@example.com;Padova;PD;
+Tagliapiastrelle manuale 60 cm;Tagliapiastrelle per ceramica e gres fino a 60 cm.;6.00;30.00;Fai da te;antonio.esposito@example.com;Catania;CT;
+Pistola per silicone professionale;Pistola per cartucce di silicone con dosaggio regolabile.;2.00;10.00;Fai da te;chiara.romano@example.com;Ceccano;FR;
+Compressore 24 litri;Compressore con pistola di gonfiaggio e soffiatore.;9.00;60.00;Fai da te;luca.colombo@example.com;Velletri;RM;
+Saldatrice a inverter;Saldatrice ad elettrodo 160 A con maschera e pinza.;12.00;80.00;Fai da te;sara.ricci@example.com;Gaeta;LT;
+Pialla elettrica;Pialla 750 W per porte e infissi in legno.;6.00;30.00;Fai da te;marco.marino@example.com;Avellino;AV;
+Fresatrice verticale;Fresatrice 1200 W con set di frese.;8.00;50.00;Fai da te;elena.greco@example.com;Teramo;TE;
+Miscelatore per malta;Frusta miscelatrice per cemento, colla e pittura.;8.00;40.00;Fai da te;mario.rossi@example.com;Verona;VR;
+Rilevatore di cavi e tubi;Rileva cavi elettrici, metallo e legno nel muro prima di forare.;4.00;30.00;Fai da te;laura.bianchi@example.com;Palermo;PA;
+Pistola a spruzzo per vernici;Sistema di verniciatura a bassa pressione per pareti e mobili.;7.00;40.00;Fai da te;giuseppe.russo@example.com;Anagni;FR;
+Set chiavi a bussola 94 pezzi;Valigetta con bussole, cricchetti e prolunghe.;4.00;30.00;Fai da te;francesca.ferrari@example.com;Tivoli;RM;
+Cassetta attrezzi completa;Martello, cacciaviti, pinze, metro e chiavi in una cassetta.;5.00;40.00;Fai da te;antonio.esposito@example.com;Formia;LT;
+Carotatrice per muro;Carotatrice con corona da 68 mm per scatole elettriche.;20.00;150.00;Fai da te;chiara.romano@example.com;Benevento;BN;
+Tenda da campeggio 4 posti;Tenda a cupola con veranda, montaggio in dieci minuti.;10.00;50.00;Campeggio;luca.colombo@example.com;Chieti;CH;
+Tenda da campeggio 2 posti;Tenda leggera per escursioni, 2,5 kg.;7.00;30.00;Campeggio;sara.ricci@example.com;Venezia;VE;
+Sacco a pelo invernale;Sacco a pelo a mummia, temperatura comfort -5 gradi.;4.00;20.00;Campeggio;marco.marino@example.com;Lecce;LE;
+Sacco a pelo estivo;Sacco a pelo rettangolare, comfort 15 gradi.;3.00;15.00;Campeggio;elena.greco@example.com;Alatri;FR;
+Materassino autogonfiante;Materassino da 5 cm con sacca di trasporto.;3.00;15.00;Campeggio;mario.rossi@example.com;Roma;RM;
+Materasso gonfiabile matrimoniale;Materasso con pompa elettrica integrata.;4.00;20.00;Campeggio;laura.bianchi@example.com;Fondi;LT;
+Fornellino da campo a gas;Fornellino a cartuccia con piastra e paravento.;3.00;15.00;Campeggio;giuseppe.russo@example.com;Salerno;SA;
+Lampada da campeggio LED;Lanterna ricaricabile con tre livelli di luce.;2.00;10.00;Campeggio;francesca.ferrari@example.com;Pescara;PE;
+Zaino da trekking 60 litri;Zaino con schienale regolabile e coprizaino antipioggia.;5.00;30.00;Campeggio;antonio.esposito@example.com;Firenze;FI;
+Zaino da trekking 35 litri;Zaino da giornata con sacca idrica.;4.00;20.00;Campeggio;chiara.romano@example.com;Bari;BA;
+Frigo portatile 12V 30 litri;Frigorifero a compressore per auto e campeggio.;8.00;50.00;Campeggio;luca.colombo@example.com;Sora;FR;
+Borsa frigo 25 litri;Borsa termica con siberini inclusi.;2.00;10.00;Campeggio;sara.ricci@example.com;Veroli;FR;
+Gazebo pieghevole 3x3;Gazebo richiudibile con pareti laterali.;12.00;60.00;Campeggio;marco.marino@example.com;Terracina;LT;
+Tavolo da campeggio con 4 sedie;Set pieghevole in alluminio, si chiude a valigetta.;6.00;30.00;Campeggio;elena.greco@example.com;Caserta;CE;
+Sedia da campeggio pieghevole;Sedia con portabicchiere e borsa di trasporto.;2.00;10.00;Campeggio;mario.rossi@example.com;Avezzano;AQ;
+Amaca con supporto;Amaca in cotone con struttura in acciaio.;4.00;20.00;Campeggio;laura.bianchi@example.com;Bologna;BO;
+Bastoncini da trekking;Coppia di bastoncini telescopici in alluminio.;2.00;15.00;Campeggio;giuseppe.russo@example.com;Ancona;AN;
+Kit cucina da campo;Pentole, padella, posate e piatti per quattro persone.;3.00;15.00;Campeggio;francesca.ferrari@example.com;Frosinone;FR;
+Doccia solare da campeggio;Sacca da 20 litri che scalda l'acqua al sole.;2.00;10.00;Campeggio;antonio.esposito@example.com;Isola del Liri;FR;
+Tenda da tetto per auto;Tenda da montare sulle barre del tetto, due posti.;35.00;300.00;Campeggio;chiara.romano@example.com;Aprilia;LT;
+Canoa gonfiabile 2 posti;Canoa con pagaie, pompa e sacca di trasporto.;15.00;80.00;Campeggio;luca.colombo@example.com;Napoli;NA;
+GPS da escursionismo Garmin;GPS palmare con mappe topografiche dell'Italia.;6.00;80.00;Campeggio;sara.ricci@example.com;L'Aquila;AQ;
+Powerbank solare 20000 mAh;Batteria esterna con pannello solare.;2.00;20.00;Campeggio;marco.marino@example.com;Genova;GE;
+Coperta isotermica e kit pronto soccorso;Kit di emergenza per escursioni in montagna.;1.00;5.00;Campeggio;elena.greco@example.com;Perugia;PG;
+Ramponi da neve;Ramponi a 12 punte regolabili.;4.00;30.00;Campeggio;mario.rossi@example.com;Cassino;FR;
+Reflex Canon EOS 2000D con obiettivo 18-55;Reflex da 24 megapixel, ideale per iniziare.;20.00;200.00;Fotografia;laura.bianchi@example.com;Pontecorvo;FR;
+Mirrorless Sony A7 III;Mirrorless full frame con batteria di scorta e scheda 64 GB.;45.00;600.00;Fotografia;giuseppe.russo@example.com;Latina;LT;
+Mirrorless Fujifilm X-T30;Mirrorless APS-C con obiettivo 15-45.;30.00;350.00;Fotografia;francesca.ferrari@example.com;Rieti;RI;
+Obiettivo Canon 50 mm f/1.8;Obiettivo luminoso per ritratti.;6.00;60.00;Fotografia;antonio.esposito@example.com;Campobasso;CB;
+Obiettivo Sigma 70-200 f/2.8;Teleobiettivo per sport ed eventi, attacco Canon EF.;25.00;400.00;Fotografia;chiara.romano@example.com;Torino;TO;
+Obiettivo grandangolare 10-18 mm;Grandangolo per paesaggi e interni, attacco Canon EF-S.;10.00;120.00;Fotografia;luca.colombo@example.com;Trieste;TS;
+Treppiede Manfrotto;Treppiede in alluminio con testa a sfera, altezza 170 cm.;5.00;50.00;Fotografia;sara.ricci@example.com;Cagliari;CA;
+Flash Godox V860 III;Flash a slitta con batteria al litio e trigger radio.;8.00;80.00;Fotografia;marco.marino@example.com;Ferentino;FR;
+Kit luci da studio softbox;Due softbox 50x70 con stativi e lampade LED.;15.00;100.00;Fotografia;elena.greco@example.com;Civitavecchia;RM;
+Fondale fotografico con supporto;Struttura 2x3 m con fondali bianco, nero e verde.;8.00;50.00;Fotografia;mario.rossi@example.com;Viterbo;VT;
+Drone DJI Mini 3;Drone sotto i 249 g con tre batterie e radiocomando.;30.00;300.00;Fotografia;laura.bianchi@example.com;Isernia;IS;
+Drone DJI Air 2S;Drone con sensore da 1 pollice e video 5.4K.;40.00;500.00;Fotografia;giuseppe.russo@example.com;Milano;MI;
+Action cam GoPro Hero 11;Action cam con custodia subacquea e supporti.;15.00;150.00;Fotografia;francesca.ferrari@example.com;Padova;PD;
+Gimbal per smartphone DJI Osmo;Stabilizzatore a tre assi con treppiedino.;6.00;50.00;Fotografia;antonio.esposito@example.com;Catania;CT;
+Gimbal per fotocamera DJI RS 3;Stabilizzatore per mirrorless e reflex fino a 3 kg.;18.00;200.00;Fotografia;chiara.romano@example.com;Ceccano;FR;
+Fotocamera istantanea Instax Mini 12;Fotocamera istantanea, ideale per feste. Pellicola esclusa.;6.00;40.00;Fotografia;luca.colombo@example.com;Velletri;RM;
+Microfono Rode VideoMic;Microfono direzionale da slitta per video.;6.00;50.00;Fotografia;sara.ricci@example.com;Gaeta;LT;
+Microfono wireless Rode Wireless Go II;Coppia di trasmettitori con ricevitore.;10.00;100.00;Fotografia;marco.marino@example.com;Avellino;AV;
+Pannello LED portatile;Luce LED con temperatura colore regolabile.;5.00;40.00;Fotografia;elena.greco@example.com;Teramo;TE;
+Telecamera Sony Handycam 4K;Videocamera con stabilizzatore ottico.;25.00;250.00;Fotografia;mario.rossi@example.com;Verona;VR;
+Slider per video 80 cm;Slider in carbonio per riprese in movimento.;8.00;50.00;Fotografia;laura.bianchi@example.com;Palermo;PA;
+Riflettore pieghevole 5 in 1;Pannello riflettente oro, argento, bianco, nero e diffusore.;2.00;10.00;Fotografia;giuseppe.russo@example.com;Anagni;FR;
+Zaino fotografico Lowepro;Zaino con divisori per corpo macchina e tre obiettivi.;3.00;30.00;Fotografia;francesca.ferrari@example.com;Tivoli;RM;
+Proiettore di diapositive;Proiettore con caricatore circolare.;8.00;60.00;Fotografia;antonio.esposito@example.com;Formia;LT;
+Scanner per pellicole;Scanner per negativi e diapositive 35 mm.;6.00;50.00;Fotografia;chiara.romano@example.com;Benevento;BN;
+Proiettore Full HD Epson;Proiettore 3000 lumen con cavo HDMI.;15.00;150.00;Elettronica;luca.colombo@example.com;Chieti;CH;
+Telo per proiettore 100 pollici;Schermo con treppiede, formato 16:9.;5.00;30.00;Elettronica;sara.ricci@example.com;Venezia;VE;
+PlayStation 5 con due controller;Console con due DualSense e un gioco incluso.;15.00;200.00;Elettronica;marco.marino@example.com;Lecce;LE;
+Nintendo Switch OLED;Console con due Joy-Con e custodia.;10.00;150.00;Elettronica;elena.greco@example.com;Alatri;FR;
+Xbox Series X;Console con controller e Game Pass di prova.;14.00;200.00;Elettronica;mario.rossi@example.com;Roma;RM;
+Visore VR Meta Quest 3;Visore per realtà virtuale con due controller.;15.00;200.00;Elettronica;laura.bianchi@example.com;Fondi;LT;
+Cassa Bluetooth JBL PartyBox;Cassa da 160 W con luci e ingresso microfono.;12.00;100.00;Elettronica;giuseppe.russo@example.com;Salerno;SA;
+Impianto audio con mixer;Due casse attive, mixer a 6 canali e cavi.;35.00;300.00;Elettronica;francesca.ferrari@example.com;Pescara;PE;
+Microfono karaoke wireless;Coppia di microfoni senza fili con ricevitore.;4.00;30.00;Elettronica;antonio.esposito@example.com;Firenze;FI;
+Console DJ Pioneer DDJ-400;Controller DJ a due canali con cuffie.;15.00;150.00;Elettronica;chiara.romano@example.com;Bari;BA;
+Tablet iPad 10 generazione;iPad 64 GB con custodia e caricatore.;10.00;200.00;Elettronica;luca.colombo@example.com;Sora;FR;
+Portatile Lenovo ThinkPad;Portatile 14 pollici, 16 GB di RAM, Windows 11.;15.00;300.00;Elettronica;sara.ricci@example.com;Veroli;FR;
+Monitor 27 pollici 4K;Monitor IPS con cavo HDMI e DisplayPort.;8.00;100.00;Elettronica;marco.marino@example.com;Terracina;LT;
+Stampante 3D Creality Ender 3;Stampante 3D con bobina di PLA.;12.00;150.00;Elettronica;elena.greco@example.com;Caserta;CE;
+E-reader Kindle Paperwhite;Lettore di ebook con luce regolabile.;3.00;50.00;Elettronica;mario.rossi@example.com;Avezzano;AQ;
+Router 4G portatile;Hotspot mobile per connettersi in vacanza. SIM esclusa.;4.00;40.00;Elettronica;laura.bianchi@example.com;Bologna;BO;
+Walkie talkie coppia;Ricetrasmittenti PMR con portata fino a 5 km.;3.00;20.00;Elettronica;giuseppe.russo@example.com;Ancona;AN;
+Macchina per il caffè espresso;Macchina a leva per eventi e ospiti.;5.00;60.00;Elettronica;francesca.ferrari@example.com;Frosinone;FR;
+Robot aspirapolvere Roomba;Robot con mappatura e base di ricarica.;6.00;100.00;Elettronica;antonio.esposito@example.com;Isola del Liri;FR;
+Generatore di corrente 2 kW;Generatore inverter silenzioso, benzina esclusa.;20.00;150.00;Elettronica;chiara.romano@example.com;Aprilia;LT;
+Stazione di ricarica portatile EcoFlow;Batteria da 768 Wh con prese 230 V.;15.00;200.00;Elettronica;luca.colombo@example.com;Napoli;NA;
+Fotocamera di sorveglianza Wi-Fi;Telecamera da interno con visione notturna.;3.00;30.00;Elettronica;sara.ricci@example.com;L'Aquila;AQ;
+Lettore Blu-ray;Lettore Blu-ray con uscita 4K upscaling.;3.00;30.00;Elettronica;marco.marino@example.com;Genova;GE;
+Ventilatore a colonna;Ventilatore silenzioso con telecomando.;3.00;20.00;Elettronica;elena.greco@example.com;Perugia;PG;
+Climatizzatore portatile;Condizionatore 9000 BTU con tubo di scarico.;10.00;100.00;Elettronica;mario.rossi@example.com;Cassino;FR;
+Mountain bike 29 pollici;MTB front con forcella ammortizzata, taglia M.;15.00;150.00;Sport;laura.bianchi@example.com;Pontecorvo;FR;
+Bicicletta da corsa in carbonio;Bici da strada Shimano 105, taglia 54.;25.00;300.00;Sport;giuseppe.russo@example.com;Latina;LT;
+Kayak rigido monoposto;Kayak con pagaia e giubbotto salvagente.;20.00;150.00;Sport;francesca.ferrari@example.com;Rieti;RI;
+Tavola SUP gonfiabile;Stand up paddle con pagaia e pompa.;15.00;100.00;Sport;antonio.esposito@example.com;Campobasso;CB;
+Tavola da surf 7 piedi;Tavola per principianti con leash.;12.00;100.00;Sport;chiara.romano@example.com;Torino;TO;
+Muta da sub 5 mm;Muta intera taglia L.;6.00;40.00;Sport;luca.colombo@example.com;Trieste;TS;
+Attrezzatura da snorkeling;Maschera, boccaglio e pinne taglia 42-43.;3.00;20.00;Sport;sara.ricci@example.com;Cagliari;CA;
+Sci con attacchi 160 cm;Sci all-mountain con attacchi regolati.;15.00;100.00;Sport;marco.marino@example.com;Ferentino;FR;
+Scarponi da sci taglia 42;Scarponi con flex 90.;8.00;50.00;Sport;elena.greco@example.com;Civitavecchia;RM;
+Snowboard con attacchi;Tavola 155 cm per tutte le nevi.;15.00;100.00;Sport;mario.rossi@example.com;Viterbo;VT;
+Ciaspole da neve;Racchette da neve con bastoncini.;5.00;30.00;Sport;laura.bianchi@example.com;Isernia;IS;
+Racchette da tennis coppia;Due racchette Wilson con tubo di palline.;4.00;30.00;Sport;giuseppe.russo@example.com;Milano;MI;
+Racchette da padel coppia;Due racchette Bullpadel e palline.;5.00;40.00;Sport;francesca.ferrari@example.com;Padova;PD;
+Tapis roulant pieghevole;Tapis roulant fino a 14 km/h.;10.00;150.00;Sport;antonio.esposito@example.com;Catania;CT;
+Cyclette magnetica;Cyclette con 8 livelli di resistenza.;6.00;80.00;Sport;chiara.romano@example.com;Ceccano;FR;
+Set manubri e bilanciere 50 kg;Dischi in ghisa con bilanciere e due manubri.;5.00;60.00;Sport;luca.colombo@example.com;Velletri;RM;
+Panca multifunzione;Panca regolabile per esercizi a corpo libero e pesi.;5.00;50.00;Sport;sara.ricci@example.com;Gaeta;LT;
+Tavolo da ping pong;Tavolo pieghevole da esterno con racchette.;10.00;80.00;Sport;marco.marino@example.com;Avellino;AV;
+Porta da calcio pieghevole;Coppia di porte 180x120 cm con picchetti.;5.00;30.00;Sport;elena.greco@example.com;Teramo;TE;
+Canestro da basket regolabile;Canestro con base zavorrabile, altezza fino a 3,05 m.;6.00;50.00;Sport;mario.rossi@example.com;Verona;VR;
+Rete da beach volley;Rete con pali e linee di campo.;4.00;30.00;Sport;laura.bianchi@example.com;Palermo;PA;
+Pattini in linea taglia 40;Pattini con protezioni per polsi e ginocchia.;4.00;30.00;Sport;giuseppe.russo@example.com;Anagni;FR;
+Casco da arrampicata e imbrago;Imbrago taglia M e casco regolabile.;5.00;40.00;Sport;francesca.ferrari@example.com;Tivoli;RM;
+Sacca da golf con mazze;Set di mazze per principianti con sacca.;15.00;150.00;Sport;antonio.esposito@example.com;Formia;LT;
+Seggiolino bici per bambini;Seggiolino posteriore fino a 22 kg.;3.00;20.00;Sport;chiara.romano@example.com;Benevento;BN;
+Monopattino elettrico Xiaomi;Monopattino con autonomia di 30 km e casco.;12.00;150.00;Mobilità;luca.colombo@example.com;Chieti;CH;
+Bicicletta elettrica da città;E-bike con batteria da 500 Wh e cestino.;18.00;200.00;Mobilità;sara.ricci@example.com;Venezia;VE;
+Cargo bike elettrica;Bici da carico con cassone per bambini o spesa.;25.00;300.00;Mobilità;marco.marino@example.com;Lecce;LE;
+Carrello appendice per auto;Carrello 150x100 cm, portata 600 kg, targato.;20.00;150.00;Mobilità;elena.greco@example.com;Alatri;FR;
+Box da tetto 420 litri;Box Thule con barre portatutto universali.;8.00;80.00;Mobilità;mario.rossi@example.com;Roma;RM;
+Portabici da gancio traino;Portabici per tre biciclette.;7.00;60.00;Mobilità;laura.bianchi@example.com;Fondi;LT;
+Catene da neve;Catene a rombo per pneumatici 205/55 R16.;4.00;30.00;Mobilità;giuseppe.russo@example.com;Salerno;SA;
+Seggiolino auto gruppo 1-2-3;Seggiolino Isofix da 9 a 36 kg.;4.00;40.00;Mobilità;francesca.ferrari@example.com;Pescara;PE;
+Passeggino trio;Navicella, ovetto e passeggino con adattatori.;6.00;60.00;Mobilità;antonio.esposito@example.com;Firenze;FI;
+Passeggino leggero da viaggio;Passeggino richiudibile, misura bagaglio a mano.;3.00;30.00;Mobilità;chiara.romano@example.com;Bari;BA;
+Valigia grande rigida;Trolley da 90 litri con lucchetto TSA.;4.00;40.00;Mobilità;luca.colombo@example.com;Sora;FR;
+Trolley bagaglio a mano;Trolley 55x40x20 cm.;3.00;30.00;Mobilità;sara.ricci@example.com;Veroli;FR;
+Navigatore satellitare TomTom;Navigatore con mappe d'Europa aggiornate.;3.00;40.00;Mobilità;marco.marino@example.com;Terracina;LT;
+Avviatore di emergenza per auto;Booster 12V con torcia e powerbank.;4.00;40.00;Mobilità;elena.greco@example.com;Caserta;CE;
+Cric idraulico a carrello;Sollevatore da 2 tonnellate.;4.00;30.00;Mobilità;mario.rossi@example.com;Avezzano;AQ;
+Compressore portatile per gomme;Compressore 12V con manometro digitale.;2.00;15.00;Mobilità;laura.bianchi@example.com;Bologna;BO;
+Scooter elettrico 50 cc;Scooter con due caschi, patente AM richiesta.;30.00;300.00;Mobilità;giuseppe.russo@example.com;Ancona;AN;
+Hoverboard;Hoverboard con ruote da 6,5 pollici.;6.00;60.00;Mobilità;francesca.ferrari@example.com;Frosinone;FR;
+Skateboard elettrico;Skateboard con telecomando, autonomia 20 km.;10.00;100.00;Mobilità;antonio.esposito@example.com;Isola del Liri;FR;
+Bicicletta pieghevole;Bici pieghevole da 20 pollici, entra nel bagagliaio.;8.00;80.00;Mobilità;chiara.romano@example.com;Aprilia;LT;
+Rimorchio per bicicletta per bambini;Carrellino per due bambini, anche passeggino.;8.00;60.00;Mobilità;luca.colombo@example.com;Napoli;NA;
+Tandem;Bicicletta per due persone.;15.00;120.00;Mobilità;sara.ricci@example.com;L'Aquila;AQ;
+Casco moto integrale taglia M;Casco omologato ECE 22.06.;4.00;40.00;Mobilità;marco.marino@example.com;Genova;GE;
+Bauletto moto 45 litri;Bauletto con piastra universale.;3.00;30.00;Mobilità;elena.greco@example.com;Perugia;PG;
+Barre portatutto universali;Barre in alluminio per auto con mancorrenti.;4.00;30.00;Mobilità;mario.rossi@example.com;Cassino;FR;
+Tosaerba a scoppio;Tosaerba semovente con taglio 46 cm e raccoglitore.;15.00;100.00;Giardinaggio;laura.bianchi@example.com;Pontecorvo;FR;
+Tosaerba elettrico;Tosaerba 1600 W per giardini piccoli.;8.00;60.00;Giardinaggio;giuseppe.russo@example.com;Latina;LT;
+Decespugliatore a benzina;Decespugliatore con testina a filo e lama.;12.00;80.00;Giardinaggio;francesca.ferrari@example.com;Rieti;RI;
+Tagliasiepi elettrico;Tagliasiepi con lama da 60 cm.;7.00;40.00;Giardinaggio;antonio.esposito@example.com;Campobasso;CB;
+Motosega a scoppio;Motosega con barra da 40 cm, protezioni incluse.;18.00;120.00;Giardinaggio;chiara.romano@example.com;Torino;TO;
+Motozappa;Motozappa da 6 CV con frese da 80 cm.;25.00;150.00;Giardinaggio;luca.colombo@example.com;Trieste;TS;
+Soffiatore per foglie;Soffiatore aspiratore elettrico con sacco.;6.00;40.00;Giardinaggio;sara.ricci@example.com;Cagliari;CA;
+Biotrituratore;Trituratore per rami fino a 40 mm.;15.00;100.00;Giardinaggio;marco.marino@example.com;Ferentino;FR;
+Arieggiatore per prato;Scarificatore elettrico per eliminare il muschio.;10.00;60.00;Giardinaggio;elena.greco@example.com;Civitavecchia;RM;
+Tagliabordi a batteria;Tagliabordi con due batterie.;5.00;30.00;Giardinaggio;mario.rossi@example.com;Viterbo;VT;
+Potatore telescopico;Svettatoio elettrico che arriva a 4 metri.;8.00;50.00;Giardinaggio;laura.bianchi@example.com;Isernia;IS;
+Carriola in acciaio;Carriola da 100 litri con ruota gonfiabile.;3.00;20.00;Giardinaggio;giuseppe.russo@example.com;Milano;MI;
+Spaccalegna idraulico;Spaccalegna orizzontale da 7 tonnellate.;20.00;150.00;Giardinaggio;francesca.ferrari@example.com;Padova;PD;
+Pompa irrorante a zaino;Pompa da 16 litri per trattamenti.;4.00;20.00;Giardinaggio;antonio.esposito@example.com;Catania;CT;
+Pompa sommersa per acque chiare;Pompa per svuotare cisterne e piscine.;5.00;40.00;Giardinaggio;chiara.romano@example.com;Ceccano;FR;
+Kit irrigazione a goccia;Tubi, gocciolatori e programmatore a batteria.;3.00;20.00;Giardinaggio;luca.colombo@example.com;Velletri;RM;
+Rasaerba robot;Robot tagliaerba per prati fino a 600 mq.;15.00;200.00;Giardinaggio;sara.ricci@example.com;Gaeta;LT;
+Trivella per buche;Trivella a scoppio con punta da 150 mm.;15.00;100.00;Giardinaggio;marco.marino@example.com;Avellino;AV;
+Rullo da giardino;Rullo zavorrabile per livellare il prato.;5.00;30.00;Giardinaggio;elena.greco@example.com;Teramo;TE;
+Seminatrice e spandiconcime;Carrello per semi e concime.;4.00;20.00;Giardinaggio;mario.rossi@example.com;Verona;VR;
+Scala da frutteto treppiede;Scala a tre gambe per raccogliere la frutta.;5.00;40.00;Giardinaggio;laura.bianchi@example.com;Palermo;PA;
+Abbacchiatore per olive;Scuotitore elettrico con asta telescopica.;12.00;100.00;Giardinaggio;giuseppe.russo@example.com;Anagni;FR;
+Reti per la raccolta delle olive;Quattro reti 6x10 m.;5.00;30.00;Giardinaggio;francesca.ferrari@example.com;Tivoli;RM;
+Serra da giardino;Serra a tunnel 3x2 m con telo.;6.00;40.00;Giardinaggio;antonio.esposito@example.com;Formia;LT;
+Idropulitrice ad acqua calda;Idropulitrice professionale per piazzali.;25.00;200.00;Giardinaggio;chiara.romano@example.com;Benevento;BN;
+Gazebo per feste 3x6;Gazebo con pareti, adatto a 30 persone.;25.00;150.00;Feste ed eventi;luca.colombo@example.com;Chieti;CH;
+Tavolo pieghevole 180 cm;Tavolo da buffet in resina.;4.00;20.00;Feste ed eventi;sara.ricci@example.com;Venezia;VE;
+Set di 10 sedie pieghevoli;Sedie in plastica bianca.;8.00;50.00;Feste ed eventi;marco.marino@example.com;Lecce;LE;
+Macchina per lo zucchero filato;Macchina con zucchero colorato per 50 porzioni.;15.00;80.00;Feste ed eventi;elena.greco@example.com;Alatri;FR;
+Macchina per i popcorn;Macchina da carrello in stile cinema.;10.00;60.00;Feste ed eventi;mario.rossi@example.com;Roma;RM;
+Fontana di cioccolato;Fontana a tre piani.;12.00;60.00;Feste ed eventi;laura.bianchi@example.com;Fondi;LT;fontana-di-cioccolato-1.jpg|fontana-di-cioccolato-2.jpg
+Macchina del fumo;Macchina 900 W con liquido incluso.;8.00;40.00;Feste ed eventi;giuseppe.russo@example.com;Salerno;SA;macchina-del-fumo-1.jpg
+Luci da discoteca LED;Quattro fari RGB con controller.;8.00;50.00;Feste ed eventi;francesca.ferrari@example.com;Pescara;PE;luci-da-discoteca-led-1.jpg|luci-da-discoteca-led-2.jpg
+Catena di luci da esterno 20 m;Lampadine LED per giardini e terrazze.;4.00;20.00;Feste ed eventi;antonio.esposito@example.com;Firenze;FI;catena-di-luci-da-esterno-20-m-1.jpg
+Castello gonfiabile;Gonfiabile 4x4 m con soffiatore, per bambini fino a 10 anni.;40.00;200.00;Feste ed eventi;chiara.romano@example.com;Bari;BA;castello-gonfiabile-1.jpg|castello-gonfiabile-2.jpg|castello-gonfiabile-3.jpg
+Barbecue a gas;Barbecue con tre fuochi e piano laterale.;12.00;80.00;Feste ed eventi;luca.colombo@example.com;Sora;FR;barbecue-a-gas-1.jpg|barbecue-a-gas-2.jpg
+Barbecue a carbonella;Barbecue a cupola da 57 cm.;6.00;30.00;Feste ed eventi;sara.ricci@example.com;Veroli;FR;barbecue-a-carbonella-1.jpg|barbecue-a-carbonella-2.jpg|barbecue-a-carbonella-3.jpg
+Friggitrice professionale;Friggitrice da 8 litri per sagre e feste.;10.00;60.00;Feste ed eventi;marco.marino@example.com;Terracina;LT;friggitrice-professionale-1.jpg
+Pentola per paella 80 cm;Paellera con fornello a gas.;8.00;40.00;Feste ed eventi;elena.greco@example.com;Caserta;CE;pentola-per-paella-80-cm-1.jpg
+Forno per pizza portatile;Forno a gas che arriva a 500 gradi.;15.00;120.00;Feste ed eventi;mario.rossi@example.com;Avezzano;AQ;forno-per-pizza-portatile-1.jpg
+Spillatore per birra;Impianto refrigerato per fusti da 30 litri.;15.00;100.00;Feste ed eventi;laura.bianchi@example.com;Bologna;BO;spillatore-per-birra-1.jpg
+Frigorifero per bevande;Frigo vetrina da 100 litri.;12.00;80.00;Feste ed eventi;giuseppe.russo@example.com;Ancona;AN;frigorifero-per-bevande-1.jpg
+Stufa a fungo a gas;Riscaldatore da esterno, bombola esclusa.;10.00;60.00;Feste ed eventi;francesca.ferrari@example.com;Frosinone;FR;stufa-a-fungo-a-gas-1.jpg
+Photo booth con stampante;Cabina fotografica con stampa istantanea e accessori.;45.00;300.00;Feste ed eventi;antonio.esposito@example.com;Isola del Liri;FR;photo-booth-con-stampante-1.jpg
+Karaoke completo con schermo;Impianto karaoke con 5000 canzoni italiane.;20.00;150.00;Feste ed eventi;chiara.romano@example.com;Aprilia;LT;karaoke-completo-con-schermo-1.jpg
+Piatti e posate per 50 persone;Servizio in ceramica con bicchieri.;10.00;50.00;Feste ed eventi;luca.colombo@example.com;Napoli;NA;piatti-e-posate-per-50-persone-1.jpg
+Tovaglie bianche set da 10;Tovaglie rettangolari 180x120 cm.;5.00;20.00;Feste ed eventi;sara.ricci@example.com;L'Aquila;AQ;tovaglie-bianche-set-da-10-1.jpg
+Arco di palloncini con struttura;Struttura riutilizzabile, palloncini esclusi.;6.00;30.00;Feste ed eventi;marco.marino@example.com;Genova;GE;arco-di-palloncini-con-struttura-1.jpg
+Pista da ballo modulare;Pannelli 4x4 m per esterni.;50.00;300.00;Feste ed eventi;elena.greco@example.com;Perugia;PG;pista-da-ballo-modulare-1.jpg
+Microfono e leggio per cerimonie;Microfono con cassa amplificata e leggio.;6.00;40.00;Feste ed eventi;mario.rossi@example.com;Cassino;FR;microfono-e-leggio-per-cerimonie-1.jpg
