@@ -127,6 +127,18 @@
     -fx-font-weight: bold;
 }
 
+.hyperlink.nome-utente,
+.hyperlink.nome-utente:visited {
+    -fx-text-fill: -colore-testo;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-underline: false;
+}
+
+.hyperlink.nome-utente:hover {
+    -fx-underline: true;
+}
+
 .segnaposto {
     -fx-text-fill: -colore-testo-tenue;
     -fx-font-size: 15px;
