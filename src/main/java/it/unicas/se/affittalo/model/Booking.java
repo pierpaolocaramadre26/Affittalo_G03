@@ -159,6 +159,13 @@ public class Booking {
         this.status = BookingStatus.CONFIRMED;
     }
 
+    public void reject() {
+        if (status != BookingStatus.PENDING) {
+            throw new IllegalStateException("only a PENDING booking can be rejected, this one is " + status);
+        }
+        this.status = BookingStatus.REJECTED;
+    }
+
     /**
      * The renter pays the booking (simulated payment, task #193): the
      * payment date and time is saved in {@code paidAt}.
