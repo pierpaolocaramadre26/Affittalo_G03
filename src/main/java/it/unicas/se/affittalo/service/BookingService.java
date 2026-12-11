@@ -53,6 +53,9 @@ public class BookingService {
     static final String NOT_PENDING = "Questa richiesta non è più in attesa";
     static final String TOTAL_TOO_HIGH = "Periodo troppo lungo: il totale supera 999999,99 euro";
 
+    /** Criterion 7 of user story #164: only the renter of a booking can pay it. */
+    static final String NOT_YOUR_BOOKING = "Puoi pagare solo i tuoi noleggi";
+
     private static final BigDecimal MAX_TOTAL = new BigDecimal("999999.99");
 
     private final BookingRepository bookings;
@@ -154,6 +157,67 @@ public class BookingService {
         return current;
     }
 
+    /**
+     * True if the logged-in user can pay this booking now (criterion 1 of
+     * user story #164): it is CONFIRMED («Confermata»), not paid yet, and
+     * the logged-in user is its renter. The «Paga» button is enabled only
+     * when this returns true.
+     *
+     * <p>It reads only the booking in memory, with no query to the database,
+     * because the screen calls it once for every row of the table.
+     */
+    public boolean canPay(Booking booking) {
+        return booking != null
+                && booking.getStatus() == BookingStatus.CONFIRMED
+                && !booking.isPaid()
+                && isRenter(auth.currentUser(), booking);
+    }
+
+    /**
+     * Simulated payment of a confirmed booking (task #193, user story #164).
+     *
+     * <p>The steps:
+     * <ol>
+     *   <li>only the renter of the booking can pay it, otherwise
+     *       «Puoi pagare solo i tuoi noleggi» (criterion 7);</li>
+     *   <li>inside one transaction the booking is read again from the
+     *       database, so the check uses its current state and not the copy
+     *       shown on the screen, then {@link Booking#pay()} saves the date
+     *       of the payment, and the change is written with saveAndFlush;</li>
+     *   <li>if the database cannot be reached or the save fails, the
+     *       transaction is rolled back and DatabaseUnavailableException is
+     *       thrown: the booking stays unpaid, both in the database and in
+     *       the object passed by the screen, which is never changed here
+     *       (criterion 4).</li>
+     * </ol>
+     *
+     * <p>The transaction is the same TransactionTemplate used by
+     * {@link #request}: it works as {@code @Transactional}, but also lets the
+     * method turn a failed commit into DatabaseUnavailableException.
+     *
+     * @return the booking as saved, with its payment date
+     * @throws BookingException with «Puoi pagare solo i tuoi noleggi» if the
+     *         logged-in user is not the renter, or nobody is logged in
+     * @throws IllegalStateException if the booking is not CONFIRMED or is already paid
+     */
+    public Booking pay(Booking booking) throws BookingException {
+        if (booking == null || booking.getId() == null || !isRenter(auth.currentUser(), booking)) {
+            throw new BookingException(null, NOT_YOUR_BOOKING);
+        }
+        try {
+            return transaction.execute(status -> {
+                Booking current = bookings.findById(booking.getId())
+                        .orElseThrow(() -> new Refused(null, NOT_YOUR_BOOKING));
+                current.pay();
+                return bookings.saveAndFlush(current);
+            });
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
     public List<Booking> myBookings() {
         Optional<User> renter = auth.currentUser();
         if (renter.isEmpty() || renter.get().getId() == null) {
@@ -251,6 +315,12 @@ public class BookingService {
         } catch (DataAccessException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
+    }
+
+    /** True if the logged-in user (if any) is the renter of the booking. Compared by id, as in isOwner. */
+    private static boolean isRenter(Optional<User> user, Booking booking) {
+        return user.isPresent() && user.get().getId() != null && booking.getRenter() != null
+                && user.get().getId().equals(booking.getRenter().getId());
     }
 
     private static boolean isOwner(User user, Item item) {
