@@ -8,13 +8,13 @@ import it.unicas.se.affittalo.service.AuthService;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.layout.StackPane;
 
 public class MainController {
 
     @FXML
-    private Label userName;
+    private Hyperlink userName;
 
     @FXML
     private Button publishButton;
@@ -100,6 +100,19 @@ public class MainController {
      * Task #125: «Le mie richieste» takes the place of the list, as the details
      * of a listing do (task #103); «Torna all'elenco» puts the list back.
      */
+    @FXML
+    private void onProfile() {
+        showProfile();
+    }
+
+    private void showProfile() {
+        listContainer.getChildren().setAll(navigator.openProfile(this::showList, this::showDetailsFromProfile));
+    }
+
+    private void showDetailsFromProfile(Item item) {
+        listContainer.getChildren().setAll(navigator.openItemDetail(item, this::showProfile));
+    }
+
     @FXML
     private void onMyRequests() {
         listContainer.getChildren().setAll(navigator.openMyRequests(this::showList));

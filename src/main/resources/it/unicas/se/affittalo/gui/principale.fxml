@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -21,7 +22,7 @@
             <!-- An empty Pane that grows and pushes everything after it to the right. -->
             <Pane HBox.hgrow="ALWAYS"/>
             <!-- User story #75, criterion 3: after login the name appears at the top. -->
-            <Label fx:id="userName" styleClass="nome-utente"/>
+            <Hyperlink fx:id="userName" styleClass="nome-utente" onAction="#onProfile"/>
             <!-- User story #75, criterion 5, and user story #3, criterion 1. -->
             <Button fx:id="publishButton" text="Pubblica annuncio" styleClass="primario" onAction="#onPublish"/>
             <!-- Task #125 (user story #14, criterion 10): only with a user logged in, like «Esci». -->

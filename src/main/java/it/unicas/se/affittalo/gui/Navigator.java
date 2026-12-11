@@ -153,6 +153,14 @@ public class Navigator {
         return load(MyRequestsController.FXML_FILE, controller);
     }
 
+    public Parent openProfile(Runnable backToList, Consumer<Item> openItem) {
+        ProfileController controller = new ProfileController(
+                bootstrap.service(AuthService.class), bootstrap.service(ListingService.class));
+        controller.setOnBack(backToList);
+        controller.setOnItemSelected(openItem);
+        return load(ProfileController.FXML_FILE, controller);
+    }
+
     public Parent openPublicProfile(User owner, Runnable back, Consumer<Item> openItem) {
         PublicProfileController controller = new PublicProfileController(owner,
                 bootstrap.service(ListingService.class), bootstrap.service(SearchService.class));
