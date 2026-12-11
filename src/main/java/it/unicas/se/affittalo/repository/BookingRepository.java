@@ -21,6 +21,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByItemIdAndStatusInOrderByStartDateAsc(Long itemId, Collection<BookingStatus> statuses);
 
+    /**
+     * True if the item has at least one booking in one of the statuses given
+     * (task #180): the deletion of a listing is refused while a rental is
+     * confirmed and not yet concluded.
+     */
+    boolean existsByItemIdAndStatusIn(Long itemId, Collection<BookingStatus> statuses);
+
+    /** The bookings of an item in one status, e.g. the PENDING requests to reject when the item is deleted (task #180). */
+    List<Booking> findByItemIdAndStatus(Long itemId, BookingStatus status);
+
     @EntityGraph(attributePaths = {"item", "item.city", "item.owner", "renter"})
     List<Booking> findByItemOwnerIdOrderByRequestedAtDesc(Long ownerId);
 

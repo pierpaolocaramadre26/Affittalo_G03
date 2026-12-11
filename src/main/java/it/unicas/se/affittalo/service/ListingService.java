@@ -3,9 +3,13 @@ package it.unicas.se.affittalo.service;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -15,13 +19,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.error.InvalidListingDataException;
 import it.unicas.se.affittalo.error.InvalidListingDataException.Field;
+import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.error.NotLoggedInException;
+import it.unicas.se.affittalo.model.Booking;
+import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.ItemStatus;
 import it.unicas.se.affittalo.model.User;
+import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
@@ -63,6 +71,19 @@ public class ListingService {
     static final String PHOTO_REQUIRED = "Aggiungi almeno una foto";
     public static final String TOO_MANY_PHOTOS = "Puoi aggiungere al massimo " + ItemPhoto.MAX_PHOTOS_PER_ITEM + " foto";
 
+    /** The deletion of a listing (task #180, user story #159): the exact words of the criteria. */
+    public static final String NOT_YOUR_LISTING = "Puoi eliminare solo i tuoi annunci";
+    public static final String CONFIRMED_RENTALS = "Non puoi eliminare un annuncio con noleggi confermati";
+
+    /**
+     * The booking statuses that stop the deletion: a rental confirmed and not
+     * yet concluded («Confermata» or «In corso»). The other statuses do not:
+     * the PENDING requests are rejected, and REJECTED, CANCELLED and
+     * COMPLETED bookings are already closed.
+     */
+    static final Set<BookingStatus> STATUSES_BLOCKING_DELETION = Collections.unmodifiableSet(
+            EnumSet.of(BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS));
+
     /** The sizes of the columns of {@code items}: a longer value would make the INSERT fail. */
     public static final int MAX_TITLE_LENGTH = 100;
     public static final int MAX_DESCRIPTION_LENGTH = 1000;
@@ -74,6 +95,7 @@ public class ListingService {
     private final ItemPhotoRepository photos;
     private final CategoryRepository categories;
     private final CityRepository cities;
+    private final BookingRepository bookings;
     private final AuthService auth;
     private final TransactionTemplate transaction;
 
@@ -82,14 +104,27 @@ public class ListingService {
      * {@link PlatformTransactionManager} is the object that Spring Boot already
      * creates for JPA; the unit tests pass a mock.
      */
+    @Autowired
     public ListingService(ItemRepository items, ItemPhotoRepository photos, CategoryRepository categories,
-                          CityRepository cities, AuthService auth, PlatformTransactionManager transactionManager) {
+                          CityRepository cities, BookingRepository bookings, AuthService auth,
+                          PlatformTransactionManager transactionManager) {
         this.items = items;
         this.photos = photos;
         this.categories = categories;
         this.cities = cities;
+        this.bookings = bookings;
         this.auth = auth;
         this.transaction = new TransactionTemplate(transactionManager);
+    }
+
+    /**
+     * The constructor used before the deletion of listings (task #180),
+     * kept for the code that only publishes and reads listings: without the
+     * bookings, {@link #delete} cannot be called.
+     */
+    public ListingService(ItemRepository items, ItemPhotoRepository photos, CategoryRepository categories,
+                          CityRepository cities, AuthService auth, PlatformTransactionManager transactionManager) {
+        this(items, photos, categories, cities, null, auth, transactionManager);
     }
 
     /**
@@ -300,12 +335,95 @@ public class ListingService {
         }
     }
 
+    /**
+     * Deletes a listing of the logged-in user (task #180, user story #159).
+     *
+     * <p>The steps:
+     * <ol>
+     *   <li>inside one transaction the item is read again from the database,
+     *       so the checks use its current state and not the copy shown on the
+     *       screen;</li>
+     *   <li>only its owner can delete it, otherwise «Puoi eliminare solo i
+     *       tuoi annunci». The tab «I miei annunci» is shown only to a
+     *       logged-in user, so nobody logged in is not a separate case: as in
+     *       {@code BookingService.pay}, it gets the same refusal;</li>
+     *   <li>with a booking CONFIRMED or IN_PROGRESS (not yet COMPLETED) the
+     *       deletion is refused: «Non puoi eliminare un annuncio con noleggi
+     *       confermati»;</li>
+     *   <li>{@link Item#delete()} puts the item in DELETED, so it disappears
+     *       from the list, the search, «I miei annunci» and the public
+     *       profile, which all ask for other statuses; and every PENDING
+     *       request of the item is rejected. Item and requests are saved in
+     *       the same transaction: all or nothing.</li>
+     * </ol>
+     * <p>No row is removed: the bookings stay in the database, so the renters
+     * still see their requests in «Richieste inviate».
+     *
+     * @param item the listing to delete
+     * @return the item as saved, in {@link ItemStatus#DELETED}
+     * @throws ListingException             with {@link #NOT_YOUR_LISTING} or {@link #CONFIRMED_RENTALS}
+     * @throws DatabaseUnavailableException if the database does not answer
+     */
+    public Item delete(Item item) throws ListingException {
+        User owner = auth.currentUser().orElseThrow(() -> new ListingException(NOT_YOUR_LISTING));
+        if (item == null || item.getId() == null) {
+            throw new ListingException(NOT_YOUR_LISTING);
+        }
+        try {
+            return transaction.execute(status -> {
+                Item current = items.findById(item.getId())
+                        .filter(found -> !found.isDeleted())
+                        .orElseThrow(() -> new CannotDelete(NOT_YOUR_LISTING));
+                if (!isOwner(owner, current)) {
+                    throw new CannotDelete(NOT_YOUR_LISTING);
+                }
+                if (bookings.existsByItemIdAndStatusIn(current.getId(), STATUSES_BLOCKING_DELETION)) {
+                    throw new CannotDelete(CONFIRMED_RENTALS);
+                }
+                current.delete();
+                List<Booking> pending = bookings.findByItemIdAndStatus(current.getId(), BookingStatus.PENDING);
+                pending.forEach(Booking::reject);
+                bookings.saveAll(pending);
+                Item saved = items.save(current);
+                // flush sends the UPDATEs now, inside the try: a failure
+                // surfaces here and rolls back both the item and the requests.
+                items.flush();
+                return saved;
+            });
+            // Here the transaction is committed: only now is the listing deleted.
+        } catch (CannotDelete refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /** True if the user is the owner of the item. Compared by id, as in BookingService. */
+    private static boolean isOwner(User user, Item item) {
+        return user.getId() != null && item.getOwner() != null
+                && user.getId().equals(item.getOwner().getId());
+    }
+
     private static final class Refused extends RuntimeException {
         private final InvalidListingDataException reason;
 
         Refused(Field field, String message) {
             super(message, null, false, false);
             this.reason = new InvalidListingDataException(field, message);
+        }
+    }
+
+    /**
+     * Carries a refused deletion out of the transaction, as {@link Refused}
+     * does for the publication: the lambda may not throw the checked
+     * {@link ListingException}, and a RuntimeException rolls back.
+     */
+    private static final class CannotDelete extends RuntimeException {
+        private final ListingException reason;
+
+        CannotDelete(String message) {
+            super(message, null, false, false);
+            this.reason = new ListingException(message);
         }
     }
 }
