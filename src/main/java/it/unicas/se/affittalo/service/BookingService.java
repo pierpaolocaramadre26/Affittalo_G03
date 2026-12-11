@@ -33,6 +33,8 @@ import it.unicas.se.affittalo.repository.ItemRepository;
 public class BookingService {
 
     public static final String REQUEST_SENT = "Richiesta inviata";
+    public static final String REQUEST_ACCEPTED = "Richiesta accettata";
+    public static final String REQUEST_REJECTED = "Richiesta rifiutata";
 
     public static final Set<BookingStatus> BLOCKING_STATUSES = Collections.unmodifiableSet(
             EnumSet.of(BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS));
@@ -45,6 +47,10 @@ public class BookingService {
     static final String ITEM_NOT_ACTIVE = "Questo annuncio non è più disponibile";
     static final String NOT_AVAILABLE = "L'oggetto non è disponibile in queste date";
     static final String ALREADY_BOOKED = "Date già prenotate";
+    static final String ALREADY_STARTED = "Non puoi accettare un noleggio che doveva già iniziare";
+    static final String NOT_LOGGED_IN_OWNER = "Accedi per gestire le richieste ricevute";
+    static final String NOT_YOUR_REQUEST = "Puoi gestire solo le richieste dei tuoi annunci";
+    static final String NOT_PENDING = "Questa richiesta non è più in attesa";
     static final String TOTAL_TOO_HIGH = "Periodo troppo lungo: il totale supera 999999,99 euro";
 
     private static final BigDecimal MAX_TOTAL = new BigDecimal("999999.99");
@@ -158,6 +164,82 @@ public class BookingService {
         } catch (DataAccessException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
+    }
+
+    public List<Booking> receivedRequests() {
+        Optional<User> owner = auth.currentUser();
+        if (owner.isEmpty() || owner.get().getId() == null) {
+            return List.of();
+        }
+        try {
+            return bookings.findByItemOwnerIdOrderByRequestedAtDesc(owner.get().getId());
+        } catch (DataAccessException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    public Booking accept(Booking booking) throws BookingException {
+        User owner = currentOwner(booking);
+        try {
+            return transaction.execute(status -> {
+                Booking current = pendingRequestOf(owner, booking);
+                if (current.getStartDate().isBefore(LocalDate.now(clock))) {
+                    throw new Refused(null, ALREADY_STARTED);
+                }
+                Long itemId = current.getItem().getId();
+                if (bookings.existsOverlapping(itemId, current.getStartDate(), current.getEndDate(),
+                        BLOCKING_STATUSES)) {
+                    throw new Refused(null, ALREADY_BOOKED);
+                }
+                current.confirm();
+                List<Booking> others = bookings.findPendingOverlapping(itemId, current.getStartDate(),
+                        current.getEndDate(), current.getId());
+                others.forEach(Booking::reject);
+                bookings.saveAll(others);
+                Booking saved = bookings.save(current);
+                bookings.flush();
+                return saved;
+            });
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    public Booking reject(Booking booking) throws BookingException {
+        User owner = currentOwner(booking);
+        try {
+            return transaction.execute(status -> {
+                Booking current = pendingRequestOf(owner, booking);
+                current.reject();
+                return bookings.saveAndFlush(current);
+            });
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    private User currentOwner(Booking booking) throws BookingException {
+        User owner = auth.currentUser().orElseThrow(() -> new BookingException(null, NOT_LOGGED_IN_OWNER));
+        if (booking == null || booking.getId() == null) {
+            throw new BookingException(null, NOT_PENDING);
+        }
+        return owner;
+    }
+
+    private Booking pendingRequestOf(User owner, Booking booking) {
+        Booking current = bookings.findById(booking.getId())
+                .orElseThrow(() -> new Refused(null, NOT_PENDING));
+        if (!isOwner(owner, current.getItem())) {
+            throw new Refused(null, NOT_YOUR_REQUEST);
+        }
+        if (current.getStatus() != BookingStatus.PENDING) {
+            throw new Refused(null, NOT_PENDING);
+        }
+        return current;
     }
 
     public List<Booking> bookedPeriods(Item item) {

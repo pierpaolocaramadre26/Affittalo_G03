@@ -145,6 +145,13 @@ public class Booking {
         this.status = BookingStatus.CONFIRMED;
     }
 
+    public void reject() {
+        if (status != BookingStatus.PENDING) {
+            throw new IllegalStateException("only a PENDING booking can be rejected, this one is " + status);
+        }
+        this.status = BookingStatus.REJECTED;
+    }
+
     /** Number of days, both ends included: from 5 to 5 is 1, from 5 to 7 is 3. */
     public static long days(LocalDate startDate, LocalDate endDate) {
         return ChronoUnit.DAYS.between(startDate, endDate) + 1;
