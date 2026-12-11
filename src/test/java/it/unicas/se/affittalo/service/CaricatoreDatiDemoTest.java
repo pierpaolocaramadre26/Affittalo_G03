@@ -298,8 +298,11 @@ class CaricatoreDatiDemoTest {
     // Task #140: photos of the demo items (user story #128)
     // ---------------------------------------------------------------------------------
 
-    /** How many items the list shows with photos of their own (the newest, see the test below). */
-    private static final int ITEMS_WITH_OWN_PHOTOS = 20;
+    /**
+     * How many items have photos of their own: the newest, shown first in the
+     * list, which are the 25 items of «Feste ed eventi» (see the test below).
+     */
+    private static final int ITEMS_WITH_OWN_PHOTOS = 25;
 
     @Test
     @DisplayName("#140: every item has from 1 to 5 photos, in positions 0, 1, 2... (0 is the cover)")
@@ -324,14 +327,14 @@ class CaricatoreDatiDemoTest {
     }
 
     @Test
-    @DisplayName("#140: the 20 items shown first have their own cover, the others the cover of their category")
+    @DisplayName("#140: the 25 items shown first have their own cover, the others the cover of their category")
     void firstItemsOfTheListHaveTheirOwnPhotos() {
         loader.load();
         Map<Long, List<ItemPhoto>> byItem = photosByItem();
         // The list on opening the app: no filters, newest first.
         List<Item> list = items.findActiveByCategoryAndCity(null, null);
 
-        // The first 20 covers: all different from each other and from every other cover.
+        // The first 25 covers: all different from each other and from every other cover.
         for (int i = 0; i < ITEMS_WITH_OWN_PHOTOS; i++) {
             byte[] cover = byItem.get(list.get(i).getId()).get(0).getData();
             for (int j = 0; j < list.size(); j++) {

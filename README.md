@@ -134,7 +134,7 @@ On the first launch with an empty database, the application loads demo data from
 
 The files are UTF-8, separated by `;`, with a header line.
 
-Every item has at least one photo, because the photo is required when publishing. The 20 items shown first in the list (the newest) have photos of their own in `foto/annunci/`, listed in the column `foto` of `oggetti.csv` and separated by `|` (the first is the cover); five of them have a gallery of 2 or 3 photos. The column is empty for the other items, which get the photo of their category from `foto/categorie/`. All the photos come from Wikimedia Commons under free licenses; authors and licenses are in `foto/CREDITI.md`.
+Every item has at least one photo, because the photo is required when publishing. The 25 items shown first in the list (the newest, all of the category «Feste ed eventi») have photos of their own in `foto/annunci/`, listed in the column `foto` of `oggetti.csv` and separated by `|` (the first is the cover); 16 of them have a gallery of 2 or 3 photos. The column is empty for the other items, which get the photo of their category from `foto/categorie/`. All the photos come from Wikimedia Commons under free licenses; authors and licenses are in `foto/CREDITI.md`.
 
 Periods and bookings use dates relative to the day of the load: `+0` is today, `+3` is three days later. The demo data never expires: whenever the database is created, periods start today or later and bookings are in the future. The loader also checks that the periods of an item do not overlap, that every booking falls inside a period of its item, that two confirmed bookings of the same item never share a day and that nobody rents their own item; a wrong line stops the load with the file name and the line number.
 
