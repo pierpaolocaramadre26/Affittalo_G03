@@ -92,6 +92,8 @@ public class AvailabilityController {
         daysColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
                 describeDays(row.getValue().getStartDate(), row.getValue().getEndDate())));
         periodTable.setPlaceholder(new Label(NO_PERIODS));
+        // Columns as wide as their text, horizontal scroll bar if they do not fit.
+        Forms.fitColumnsToContent(periodTable);
         deleteButton.disableProperty().bind(periodTable.getSelectionModel().selectedItemProperty().isNull());
 
         // The dates can be typed (gg/mm/aaaa) as well as picked from the calendar.
