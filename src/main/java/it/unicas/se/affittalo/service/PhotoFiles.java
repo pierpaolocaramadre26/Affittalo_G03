@@ -22,9 +22,10 @@ import it.unicas.se.affittalo.model.ItemPhoto;
  * Reads and checks one photo chosen by the owner, and makes its thumbnail
  * (Taiga task #136, user story #128, criteria 2, 3 and 4).
  *
- * <p>Used only by {@link ListingService#publish}: a class of its own so that
+ * <p>Used by {@link ListingService#publish}: a class of its own so that
  * the service keeps the order of the steps, and the details of the files stay
- * here. Package-private: nobody else needs it.
+ * here. Since task #140 also by {@link CaricatoreDatiDemo}, for the photos of
+ * the demo items. Package-private: nobody else needs it.
  *
  * <h2>The checks, in order</h2>
  * <ol>
@@ -98,6 +99,21 @@ final class PhotoFiles {
         } catch (IOException missingOrLocked) {
             throw refused(ListingService.PHOTO_UNREADABLE);
         }
+        return check(data);
+    }
+
+    /**
+     * Checks the bytes of a photo already read, and makes its thumbnail:
+     * the size again, then steps 3 and 4. Used by {@link #check(Path)} and by
+     * {@link CaricatoreDatiDemo}, whose photos are inside the application
+     * (task #140): the demo photos follow the same path as the real ones.
+     *
+     * @param data the bytes of the file
+     * @return the photo, with its thumbnail
+     * @throws InvalidListingDataException on {@link Field#PHOTOS}, with the
+     *         exact message of criterion 3 or 4
+     */
+    static CheckedPhoto check(byte[] data) throws InvalidListingDataException {
         // The file may have changed between the two reads: the bytes decide.
         if (!ItemPhoto.isWithinMaxSize(data.length)) {
             throw refused(ListingService.PHOTO_TOO_BIG);
