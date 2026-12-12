@@ -6,7 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.InputStream;
@@ -14,6 +18,7 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -28,6 +33,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.w3c.dom.Document;
@@ -41,21 +47,27 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
+import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.SearchService;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 
-@DisplayName("«Il mio profilo» (task #169)")
+@DisplayName("«Il mio profilo» (tasks #169 and #172)")
 class ProfileScreenTest {
 
     private static final long TIMEOUT_SECONDS = 10;
@@ -208,6 +220,98 @@ class ProfileScreenTest {
         assertTrue(table(view).getItems().isEmpty());
     }
 
+    // ============================================ the main window (task #172)
+    //
+    // The tests above open profilo.fxml alone. The ones below open the whole
+    // main window (principale.fxml with a real MainController) and check the
+    // way in and the way out: the click on the name in the top bar
+    // (criterion 1), «Torna all'elenco» with the filters kept (criterion 9)
+    // and the double click that goes from the profile to the details of a
+    // listing (criterion 5). Navigator is a Mockito mock: every openXxx just
+    // returns a Label, so the test only looks at which node MainController
+    // puts in the centre of the window.
+
+    @Test
+    @DisplayName("criteria 1 and 9: a click on the name shows the profile; «Torna all'elenco» the same list, filters kept")
+    void fromTheNameToTheProfileAndBack() throws Exception {
+        Navigator navigator = mock(Navigator.class);
+        Label profile = new Label("profilo");
+        when(navigator.openProfile(any(), any())).thenReturn(profile);
+        ItemListController itemList = itemList();
+        MainController main = openMainWindow(navigator, itemList);
+        Hyperlink name = (Hyperlink) ReflectionTestUtils.getField(main, "userName");
+
+        // The name of the user logged in, shown in the top bar.
+        assertEquals("Mario Rossi", name.getText());
+        assertTrue(name.isVisible());
+
+        // A filter chosen in the list before going to the profile.
+        TextField keyword = (TextField) ReflectionTestUtils.getField(itemList, "keywordField");
+        onFx(() -> {
+            keyword.setText("trapano");
+            return null;
+        });
+        Node list = centre(main);
+
+        // Criterion 1: the click on the name puts the profile in the centre.
+        onFx(() -> {
+            name.fire();
+            return null;
+        });
+        assertSame(profile, centre(main));
+
+        // Criterion 9: «Torna all'elenco» runs the Runnable given to openProfile.
+        // It must put back the very same list node, so the keyword is still there.
+        ArgumentCaptor<Runnable> backToList = ArgumentCaptor.forClass(Runnable.class);
+        verify(navigator).openProfile(backToList.capture(), any());
+        onFx(() -> {
+            backToList.getValue().run();
+            return null;
+        });
+        assertSame(list, centre(main));
+        assertEquals("trapano", keyword.getText());
+    }
+
+    @Test
+    @DisplayName("criterion 5: a listing picked in the profile opens its details; their back button returns to the profile")
+    void fromTheProfileToTheDetails() throws Exception {
+        Navigator navigator = mock(Navigator.class);
+        Label profile = new Label("profilo");
+        Label details = new Label("scheda");
+        Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
+        when(navigator.openProfile(any(), any())).thenReturn(profile);
+        when(navigator.openItemDetail(same(drill), any())).thenReturn(details);
+        MainController main = openMainWindow(navigator, itemList());
+        Hyperlink name = (Hyperlink) ReflectionTestUtils.getField(main, "userName");
+        onFx(() -> {
+            name.fire();
+            return null;
+        });
+
+        // The double click in the table calls the Consumer given to openProfile
+        // (see doubleClickOpensTheListing): here it is called directly.
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Consumer<Item>> openItem = ArgumentCaptor.forClass(Consumer.class);
+        verify(navigator).openProfile(any(), openItem.capture());
+        onFx(() -> {
+            openItem.getValue().accept(drill);
+            return null;
+        });
+        assertSame(details, centre(main));
+
+        // The back button of the details opens the profile again.
+        ArgumentCaptor<Runnable> back = ArgumentCaptor.forClass(Runnable.class);
+        verify(navigator).openItemDetail(same(drill), back.capture());
+        onFx(() -> {
+            back.getValue().run();
+            return null;
+        });
+        verify(navigator, times(2)).openProfile(any(), any());
+        assertSame(profile, centre(main));
+    }
+
+    // =================================================================== helpers
+
     private static User mario() {
         User mario = new User("Mario", "Rossi", "mario.rossi@example.com", "x".repeat(60), CASSINO);
         ReflectionTestUtils.setField(mario, "id", 1L);
@@ -244,6 +348,40 @@ class ProfileScreenTest {
         controller.setOnBack(back);
         controller.setOnItemSelected(openItem);
         return onFx(() -> Navigator.load(ProfileController.FXML_FILE, controller));
+    }
+
+    /**
+     * The list of listings with services that return nothing: no listing, no
+     * category, no city. It is only there because MainController puts it in
+     * the centre at start-up.
+     */
+    private static ItemListController itemList() throws Exception {
+        SearchService search = mock(SearchService.class);
+        when(search.search(any())).thenReturn(List.of());
+        when(search.coverThumbnails(any())).thenReturn(Map.of());
+        CatalogService catalog = mock(CatalogService.class);
+        when(catalog.categories()).thenReturn(List.of());
+        when(catalog.cities()).thenReturn(List.of());
+        AuthService nobody = mock(AuthService.class);
+        when(nobody.currentUser()).thenReturn(Optional.empty());
+        return new ItemListController(search, catalog, nobody, item -> { });
+    }
+
+    /** principale.fxml with Mario logged in, loaded as Navigator.showMain() does. */
+    private static MainController openMainWindow(Navigator navigator, ItemListController itemList) throws Exception {
+        AuthService auth = mock(AuthService.class);
+        when(auth.currentUser()).thenReturn(Optional.of(mario()));
+        when(auth.isLoggedIn()).thenReturn(true);
+        MainController main = new MainController(auth, itemList, navigator);
+        onFx(() -> Navigator.load("principale.fxml", main));
+        return main;
+    }
+
+    /** The only node in the centre of the main window (list, profile or details). */
+    private static Node centre(MainController main) {
+        StackPane centre = (StackPane) ReflectionTestUtils.getField(main, "listContainer");
+        assertEquals(1, centre.getChildren().size());
+        return centre.getChildren().get(0);
     }
 
     private static Label label(Parent view, String fxId) {
