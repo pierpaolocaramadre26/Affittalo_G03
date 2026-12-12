@@ -6,6 +6,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Collection;
 
+import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -13,6 +14,11 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 
@@ -137,6 +143,88 @@ final class Forms {
     }
 
     /** Removes the red border from all the fields. */
+    // Fonts used to measure the text of a table, the same as stile.css:
+    // 14 px, the first of its families installed on this computer; bold for
+    // the column titles, as the default JavaFX theme draws them.
+    private static final String CSS_FAMILY = firstInstalled("Segoe UI", "Helvetica Neue", "Arial");
+    static final Font CELL_FONT = Font.font(CSS_FAMILY, 14);
+    static final Font HEADER_FONT = Font.font(CSS_FAMILY, FontWeight.BOLD, 14);
+
+    /** Room around the text: the padding of the cell and the sort arrow of the title. */
+    static final double COLUMN_MARGIN = 30;
+
+    /** Room left on the right for the border and the vertical scroll bar of the table. */
+    private static final double SCROLL_BAR_ROOM = 20;
+
+    /**
+     * Makes every column of the table as wide as its title and its longest
+     * cell, so that no text is cut with «...», and lets the user scroll to
+     * the right when the columns do not fit.
+     *
+     * <p>Why the resize policy changes: with CONSTRAINED_RESIZE_POLICY (the
+     * one written in the FXML files) the columns must fit the width of the
+     * table, so JavaFX shortens the texts and never shows the horizontal
+     * scroll bar. With UNCONSTRAINED_RESIZE_POLICY each column keeps its own
+     * width and the scroll bar appears as soon as they are wider than the
+     * table. When there is room left, the last column takes it, so the table
+     * still looks full as before.
+     *
+     * <p>The widths are computed again when the rows change (a reload, a
+     * payment, a deleted period), because a longer text may arrive later, and
+     * when the table changes width (the window is resized).
+     */
+    static <S> void fitColumnsToContent(TableView<S> table) {
+        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        table.getItems().addListener((ListChangeListener<S>) change -> resizeColumns(table));
+        table.widthProperty().addListener((observable, before, now) -> resizeColumns(table));
+        resizeColumns(table);
+    }
+
+    private static <S> void resizeColumns(TableView<S> table) {
+        double used = 0;
+        for (TableColumn<S, ?> column : table.getColumns()) {
+            double width = contentWidth(table, column);
+            column.setMinWidth(width);
+            column.setPrefWidth(width);
+            used += width;
+        }
+        // Room left over: it goes to the last column, so no empty strip
+        // remains on the right. No room left: nothing to add, the user scrolls.
+        double free = table.getWidth() - SCROLL_BAR_ROOM - used;
+        if (free > 0 && !table.getColumns().isEmpty()) {
+            TableColumn<S, ?> last = table.getColumns().get(table.getColumns().size() - 1);
+            last.setPrefWidth(last.getPrefWidth() + free);
+        }
+    }
+
+    /** The width the column needs: its title or its longest cell, whichever is wider, plus the margin. */
+    private static <S> double contentWidth(TableView<S> table, TableColumn<S, ?> column) {
+        double widest = textWidth(column.getText(), HEADER_FONT);
+        for (int row = 0; row < table.getItems().size(); row++) {
+            Object cell = column.getCellData(row);
+            if (cell != null) {
+                widest = Math.max(widest, textWidth(cell.toString(), CELL_FONT));
+            }
+        }
+        return Math.ceil(widest + COLUMN_MARGIN);
+    }
+
+    /** Width in pixels of the text written with that font, without drawing it. */
+    static double textWidth(String text, Font font) {
+        Text measure = new Text(text == null ? "" : text);
+        measure.setFont(font);
+        return measure.getLayoutBounds().getWidth();
+    }
+
+    private static String firstInstalled(String... families) {
+        for (String family : families) {
+            if (Font.getFamilies().contains(family)) {
+                return family;
+            }
+        }
+        return Font.getDefault().getFamily();
+    }
+
     static void clearInvalid(Collection<? extends Control> fields) {
         for (Control field : fields) {
             field.getStyleClass().remove(ERROR_STYLE);

@@ -100,6 +100,8 @@ public class ProfileController {
         publishedColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
                 formatDate(row.getValue().getPublishedAt())));
         listingTable.setPlaceholder(new Label(NO_LISTINGS));
+        // Columns as wide as their text, horizontal scroll bar if they do not fit.
+        Forms.fitColumnsToContent(listingTable);
         listingTable.setRowFactory(table -> doubleClickRow());
 
         reload();

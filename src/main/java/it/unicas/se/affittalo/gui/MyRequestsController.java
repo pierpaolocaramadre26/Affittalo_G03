@@ -106,6 +106,8 @@ public class MyRequestsController {
         statusColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describeStatus(row.getValue().getStatus())));
         paymentColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describePayment(row.getValue())));
         requestTable.setPlaceholder(new Label(NO_REQUESTS));
+        // Columns as wide as their text, horizontal scroll bar if they do not fit.
+        Forms.fitColumnsToContent(requestTable);
 
         // «Paga» follows the selected row: every time the selection changes
         // the service decides again. With no row selected (also right after a

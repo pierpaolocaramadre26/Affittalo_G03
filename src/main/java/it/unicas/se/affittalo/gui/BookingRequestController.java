@@ -186,6 +186,8 @@ public class BookingRequestController {
         daysColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
                 AvailabilityController.describeDays(row.getValue().getStartDate(), row.getValue().getEndDate())));
         periodTable.setPlaceholder(new Label(NO_PERIODS));
+        // Columns as wide as their text, horizontal scroll bar if they do not fit.
+        Forms.fitColumnsToContent(periodTable);
         try {
             periodTable.getItems().setAll(bookablePeriods(availability.periodsOf(item), LocalDate.now(clock)));
         } catch (DatabaseUnavailableException unreachable) {
