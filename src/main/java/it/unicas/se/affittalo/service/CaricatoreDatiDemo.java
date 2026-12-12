@@ -22,19 +22,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unicas.se.affittalo.error.InvalidListingDataException;
 import it.unicas.se.affittalo.model.Availability;
 import it.unicas.se.affittalo.model.Booking;
 import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
+import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
+import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
 
 /**
  * Loads the demo data on the first launch, when the database is empty
@@ -52,6 +56,15 @@ import it.unicas.se.affittalo.repository.UserRepository;
  *       rented (task #101);</li>
  *   <li>{@code prenotazioni.csv}: bookings already confirmed (task #101).</li>
  * </ol>
+ *
+ * <h2>Photos (task #140)</h2>
+ * <p>The photo is required (user story #128), so every demo item gets at
+ * least one. The column «foto» of {@code oggetti.csv} lists the photos of
+ * the item, separated by '|', from {@code foto/annunci/}: the first is the
+ * cover. When it is empty the item gets the photo of its category, named in
+ * the column «foto» of {@code categorie.csv} and kept in
+ * {@code foto/categorie/}. Each photo goes through the same checks as a real
+ * one and gets its thumbnail in the same way ({@link PhotoFiles}).
  *
  * <h2>When it loads, and when it does nothing</h2>
  * <p>If the {@code users} table already has a row, the database is not new and
@@ -113,17 +126,20 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     private final ItemRepository items;
     private final AvailabilityRepository availabilities;
     private final BookingRepository bookings;
+    private final ItemPhotoRepository photos;
     private final PasswordEncoder passwordEncoder;
 
     public CaricatoreDatiDemo(CityRepository cities, CategoryRepository categories, UserRepository users,
                               ItemRepository items, AvailabilityRepository availabilities,
-                              BookingRepository bookings, PasswordEncoder passwordEncoder) {
+                              BookingRepository bookings, ItemPhotoRepository photos,
+                              PasswordEncoder passwordEncoder) {
         this.cities = cities;
         this.categories = categories;
         this.users = users;
         this.items = items;
         this.availabilities = availabilities;
         this.bookings = bookings;
+        this.photos = photos;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -163,18 +179,19 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         long start = System.nanoTime();
 
         Map<String, City> cityByKey = loadCities();
-        Map<String, Category> categoryByName = loadCategories();
+        Map<String, String> photoOfCategory = new HashMap<>();
+        Map<String, Category> categoryByName = loadCategories(photoOfCategory);
         Map<String, User> userByEmail = loadUsers(cityByKey);
-        Map<String, Item> itemByTitle = loadItems(cityByKey, categoryByName, userByEmail);
+        Map<String, Item> itemByTitle = loadItems(cityByKey, categoryByName, photoOfCategory, userByEmail);
         Map<Item, List<Availability>> periodsByItem = loadAvailabilities(itemByTitle, today);
         int bookingCount = loadBookings(itemByTitle, userByEmail, periodsByItem, today);
 
         long millis = (System.nanoTime() - start) / 1_000_000;
         int periodCount = periodsByItem.values().stream().mapToInt(List::size).sum();
         LOG.info("Dati dimostrativi caricati in {} ms: {} comuni, {} categorie, {} utenti, {} oggetti, "
-                        + "{} periodi di disponibilità, {} prenotazioni ({} confermate)",
+                        + "{} foto, {} periodi di disponibilità, {} prenotazioni ({} confermate)",
                 millis, cityByKey.size(), categoryByName.size(), userByEmail.size(), itemByTitle.size(),
-                periodCount, bookingCount, bookings.countByStatus(BookingStatus.CONFIRMED));
+                photos.count(), periodCount, bookingCount, bookings.countByStatus(BookingStatus.CONFIRMED));
         return true;
     }
 
@@ -196,12 +213,18 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         return byKey;
     }
 
-    /** categorie.csv: nome. */
-    private Map<String, Category> loadCategories() {
+    /**
+     * categorie.csv: nome;foto.
+     *
+     * @param photoOfCategory filled here: the name of the photo of each
+     *        category (task #140), by category name in lower case
+     */
+    private Map<String, Category> loadCategories(Map<String, String> photoOfCategory) {
         Map<String, Category> byName = new HashMap<>();
         List<Category> toSave = new ArrayList<>();
-        for (Row row : read("categorie.csv", 1)) {
+        for (Row row : read("categorie.csv", 2)) {
             String name = row.get(0);
+            photoOfCategory.put(name.toLowerCase(Locale.ROOT), row.get(1));
             Category category = categories.findByNameIgnoreCase(name).orElse(null);
             if (category == null) {
                 category = new Category(name);
@@ -228,16 +251,21 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     }
 
     /**
-     * oggetti.csv: titolo;descrizione;prezzo_giorno;cauzione;categoria;email_proprietario;comune;provincia.
+     * oggetti.csv: titolo;descrizione;prezzo_giorno;cauzione;categoria;email_proprietario;comune;provincia;foto.
+     *
+     * <p>The items are saved first, then their photos (task #140): a photo
+     * points to the id of its item.
      *
      * @return the saved items by title (lower case), because periods and
      *         bookings refer to an item by its title; for this reason two
      *         items with the same title are refused
      */
     private Map<String, Item> loadItems(Map<String, City> cityByKey, Map<String, Category> categoryByName,
-                                        Map<String, User> userByEmail) {
+                                        Map<String, String> photoOfCategory, Map<String, User> userByEmail) {
         Map<String, Item> byTitle = new HashMap<>();
-        for (Row row : read("oggetti.csv", 8)) {
+        // The photo names of each item, read from its line (task #140).
+        Map<Item, String[]> photoNames = new HashMap<>();
+        for (Row row : read("oggetti.csv", 9)) {
             Category category = row.lookup(categoryByName, row.get(4).toLowerCase(Locale.ROOT), "categoria");
             User owner = row.lookup(userByEmail, row.get(5).toLowerCase(Locale.ROOT), "proprietario");
             City city = row.lookup(cityByKey, cityKey(row.get(6), row.get(7)), "comune");
@@ -251,9 +279,55 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                 throw row.error("titolo ripetuto: \"" + row.get(0) + "\" (periodi e prenotazioni "
                         + "indicano l'oggetto con il titolo, che deve quindi essere unico)");
             }
+            photoNames.put(item, row.photoNames(8, photoOfCategory.get(category.getName().toLowerCase(Locale.ROOT))));
         }
         items.saveAll(byTitle.values());
+        savePhotos(photoNames);
         return byTitle;
+    }
+
+    /**
+     * Saves the photos of the items (task #140). The position is the index
+     * in the column «foto»: 0, the first name, is the cover, as in
+     * {@link ListingService}.
+     *
+     * <p>A category photo is the cover of many items: it is read and checked
+     * once, then the same bytes are used for each item (every item still has
+     * its own row in {@code item_photos}).
+     *
+     * @param photoNames the photo names of each saved item: of its own photos
+     *        in {@code foto/annunci/}, or of its category photo in {@code foto/categorie/}
+     */
+    private void savePhotos(Map<Item, String[]> photoNames) {
+        Map<String, CheckedPhoto> checked = new HashMap<>();
+        List<ItemPhoto> toSave = new ArrayList<>();
+        for (Map.Entry<Item, String[]> entry : photoNames.entrySet()) {
+            String[] names = entry.getValue();
+            for (int position = 0; position < names.length; position++) {
+                CheckedPhoto photo = checked.computeIfAbsent(names[position], CaricatoreDatiDemo::readPhoto);
+                toSave.add(new ItemPhoto(entry.getKey(), position, photo.contentType(), photo.data(), photo.thumbnail()));
+            }
+        }
+        photos.saveAll(toSave);
+    }
+
+    /**
+     * Reads one photo of the demo folder and checks it with {@link PhotoFiles},
+     * which also makes the thumbnail.
+     *
+     * @param path the path inside {@code foto/}, for example {@code annunci/castello-gonfiabile-1.jpg}
+     */
+    private static CheckedPhoto readPhoto(String path) {
+        try (InputStream in = CaricatoreDatiDemo.class.getResourceAsStream(FOLDER + "foto/" + path)) {
+            if (in == null) {
+                throw new IllegalStateException("Foto dei dati dimostrativi non trovata: " + FOLDER + "foto/" + path);
+            }
+            return PhotoFiles.check(in.readAllBytes());
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Lettura non riuscita: " + FOLDER + "foto/" + path, failure);
+        } catch (InvalidListingDataException wrong) {
+            throw new IllegalStateException("Foto dei dati dimostrativi non valida: " + path + " (" + wrong.getMessage() + ")");
+        }
     }
 
     /**
@@ -436,6 +510,27 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                 throw error("data non valida: \"" + text + "\" (attesa nella forma +N, giorni da oggi)");
             }
             return today.plusDays(Long.parseLong(text.substring(1)));
+        }
+
+        /**
+         * The column «foto» of oggetti.csv (task #140): from 1 to 5 names
+         * separated by '|', each a file of {@code foto/annunci/}. When it is
+         * empty, the photo of the category, a file of {@code foto/categorie/}.
+         *
+         * @return the paths inside {@code foto/}, the cover first
+         */
+        String[] photoNames(int column, String categoryPhoto) {
+            if (get(column).isEmpty()) {
+                return new String[] { "categorie/" + categoryPhoto };
+            }
+            String[] names = get(column).split("\\|");
+            if (!ItemPhoto.isValidNumberOfPhotos(names.length)) {
+                throw error("da 1 a " + ItemPhoto.MAX_PHOTOS_PER_ITEM + " foto per oggetto, trovate " + names.length);
+            }
+            for (int i = 0; i < names.length; i++) {
+                names[i] = "annunci/" + names[i].trim();
+            }
+            return names;
         }
 
         /** "CONFIRMED" or "PENDING", the names of {@link BookingStatus} as in the database. */

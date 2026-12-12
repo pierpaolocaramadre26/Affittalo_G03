@@ -5,15 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,11 +35,13 @@ import it.unicas.se.affittalo.model.Booking;
 import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
+import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
@@ -45,6 +53,10 @@ import it.unicas.se.affittalo.repository.UserRepository;
  * confirmed bookings added by task #101 (user story #96, criterion 8). They
  * load with a fixed day, {@link #TODAY}, so the expected dates do not depend
  * on when the test runs.
+ *
+ * <p>The tests marked #140 check the photos: every item has at least one,
+ * five items have a gallery, and the items shown first in the list have
+ * photos of their own.
  *
  * <p>Spring may already have run the loader at startup, so each test first
  * empties the tables: every test starts from a new, empty database. The test
@@ -65,12 +77,14 @@ class CaricatoreDatiDemoTest {
     @Autowired private ItemRepository items;
     @Autowired private AvailabilityRepository availabilities;
     @Autowired private BookingRepository bookings;
+    @Autowired private ItemPhotoRepository photos;
     @Autowired private PasswordEncoder encoder;
 
     @BeforeEach
     void emptyDatabase() {
-        // Bookings and periods first: they point to the items (foreign keys).
+        // Bookings, periods and photos first: they point to the items (foreign keys).
         bookings.deleteAllInBatch();
+        photos.deleteAllInBatch();
         availabilities.deleteAllInBatch();
         items.deleteAllInBatch();
         users.deleteAllInBatch();
@@ -99,9 +113,11 @@ class CaricatoreDatiDemoTest {
         long itemCount = items.count();
         long periodCount = availabilities.count();
         long bookingCount = bookings.count();
+        long photoCount = photos.count();
 
         assertFalse(loader.load());
 
+        assertEquals(photoCount, photos.count());
         assertEquals(itemCount, items.count());
         assertEquals(periodCount, availabilities.count());
         assertEquals(bookingCount, bookings.count());
@@ -276,6 +292,84 @@ class CaricatoreDatiDemoTest {
         assertTrue(CaricatoreDatiDemo.overlap(d1, d9, d5, d6));
         assertFalse(CaricatoreDatiDemo.overlap(d1, d5, d6, d9));
         assertFalse(CaricatoreDatiDemo.overlap(d6, d9, d1, d5));
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Task #140: photos of the demo items (user story #128)
+    // ---------------------------------------------------------------------------------
+
+    /**
+     * How many items have photos of their own: the newest, shown first in the
+     * list, which are the 25 items of «Feste ed eventi» (see the test below).
+     */
+    private static final int ITEMS_WITH_OWN_PHOTOS = 25;
+
+    @Test
+    @DisplayName("#140: every item has from 1 to 5 photos, in positions 0, 1, 2... (0 is the cover)")
+    void everyItemHasPhotos() {
+        loader.load();
+        Map<Long, List<ItemPhoto>> byItem = photosByItem();
+        for (Item item : items.findAll()) {
+            List<ItemPhoto> ofItem = byItem.getOrDefault(item.getId(), List.of());
+            assertTrue(ItemPhoto.isValidNumberOfPhotos(ofItem.size()), item + ": " + ofItem.size() + " photos");
+            for (int position = 0; position < ofItem.size(); position++) {
+                assertEquals(position, ofItem.get(position).getPosition(), item.toString());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("#140: at least 5 items have a gallery of 2 to 5 photos")
+    void fiveItemsHaveAGallery() {
+        loader.load();
+        long galleries = photosByItem().values().stream().filter(ofItem -> ofItem.size() >= 2).count();
+        assertTrue(galleries >= 5, "items with a gallery: " + galleries);
+    }
+
+    @Test
+    @DisplayName("#140: the 25 items shown first have their own cover, the others the cover of their category")
+    void firstItemsOfTheListHaveTheirOwnPhotos() {
+        loader.load();
+        Map<Long, List<ItemPhoto>> byItem = photosByItem();
+        // The list on opening the app: no filters, newest first.
+        List<Item> list = items.findActiveByCategoryAndCity(null, null);
+
+        // The first 25 covers: all different from each other and from every other cover.
+        for (int i = 0; i < ITEMS_WITH_OWN_PHOTOS; i++) {
+            byte[] cover = byItem.get(list.get(i).getId()).get(0).getData();
+            for (int j = 0; j < list.size(); j++) {
+                byte[] other = byItem.get(list.get(j).getId()).get(0).getData();
+                assertTrue(i == j || !Arrays.equals(cover, other), list.get(i) + " and " + list.get(j));
+            }
+        }
+        // The others: the same cover for all the items of a category.
+        Map<String, byte[]> coverOfCategory = new HashMap<>();
+        for (Item item : list.subList(ITEMS_WITH_OWN_PHOTOS, list.size())) {
+            byte[] cover = byItem.get(item.getId()).get(0).getData();
+            byte[] first = coverOfCategory.putIfAbsent(item.getCategory().getName(), cover);
+            assertTrue(first == null || Arrays.equals(first, cover), item.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("#140: every photo is a JPG with a thumbnail " + ItemPhoto.THUMBNAIL_WIDTH + " px wide, as the service makes it")
+    void photosHaveThumbnails() throws IOException {
+        loader.load();
+        for (ItemPhoto photo : photos.findAll()) {
+            assertEquals(ItemPhoto.JPEG, photo.getContentType(), photo.toString());
+            BufferedImage thumbnail = ImageIO.read(new ByteArrayInputStream(photo.getThumbnail()));
+            assertEquals(ItemPhoto.THUMBNAIL_WIDTH, thumbnail.getWidth(), photo.toString());
+        }
+    }
+
+    /** The photos grouped by the id of their item, each list sorted by position. */
+    private Map<Long, List<ItemPhoto>> photosByItem() {
+        Map<Long, List<ItemPhoto>> byItem = new HashMap<>();
+        photos.findAll().stream()
+                .sorted((a, b) -> Integer.compare(a.getPosition(), b.getPosition()))
+                .forEach(photo -> byItem.computeIfAbsent(photo.getItem().getId(),
+                        id -> new ArrayList<>()).add(photo));
+        return byItem;
     }
 
     /** The periods grouped by the title of their item, each list sorted by start date. */

@@ -17,11 +17,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
+import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
@@ -67,11 +69,12 @@ class DemoDataSecondLaunchTest {
     }
 
     @Test
-    @DisplayName("the second launch leaves the counts and the rows unchanged")
+    @DisplayName("the second launch leaves the counts and the rows unchanged, photos included")
     void secondLaunchDoesNotDuplicate() {
         app = PersistenceBootstrap.start(args);
         Counts first = Counts.of(app);
         Set<Long> firstItemIds = itemIds(app);
+        Set<Long> firstPhotoIds = photoIds(app);
         app.stop();
 
         // The first launch really loaded the data: otherwise the comparison
@@ -80,6 +83,8 @@ class DemoDataSecondLaunchTest {
         assertEquals(10, first.users());
         assertTrue(first.availabilities() > 0, "no periods after the first launch");
         assertTrue(first.bookings() >= 5, "bookings after the first launch: " + first.bookings());
+        // Every item has at least one photo (task #140).
+        assertTrue(first.photos() >= first.items(), "photos after the first launch: " + first.photos());
 
         app = PersistenceBootstrap.start(args);
         Counts second = Counts.of(app);
@@ -87,6 +92,7 @@ class DemoDataSecondLaunchTest {
         assertEquals(first, second);
         // Same rows, not deleted and inserted again with new ids.
         assertEquals(firstItemIds, itemIds(app));
+        assertEquals(firstPhotoIds, photoIds(app));
     }
 
     @Test
@@ -114,8 +120,9 @@ class DemoDataSecondLaunchTest {
     @DisplayName("a database that already has users is left alone, even if it has no items")
     void loaderOnlyLooksAtTheUsersTable() {
         app = PersistenceBootstrap.start(args);
-        // Bookings and periods first: they point to the items (foreign keys, task #101).
+        // Bookings, periods and photos first: they point to the items (foreign keys, tasks #101 and #140).
         app.service(BookingRepository.class).deleteAllInBatch();
+        app.service(ItemPhotoRepository.class).deleteAllInBatch();
         app.service(AvailabilityRepository.class).deleteAllInBatch();
         app.service(ItemRepository.class).deleteAllInBatch();
         app.stop();
@@ -135,12 +142,21 @@ class DemoDataSecondLaunchTest {
         return ids;
     }
 
+    /** The ids of the photos (task #140): the second launch must not add or replace any. */
+    private static Set<Long> photoIds(PersistenceBootstrap app) {
+        Set<Long> ids = new HashSet<>();
+        for (ItemPhoto photo : app.service(ItemPhotoRepository.class).findAll()) {
+            ids.add(photo.getId());
+        }
+        return ids;
+    }
+
     /**
      * The four counts the guide asks to compare, plus periods and bookings
-     * (task #101). A record gives equals and a readable toString.
+     * (task #101) and photos (task #140). A record gives equals and a readable toString.
      */
     private record Counts(long cities, long categories, long users, long items,
-                          long availabilities, long bookings) {
+                          long availabilities, long bookings, long photos) {
 
         static Counts of(PersistenceBootstrap app) {
             return new Counts(
@@ -149,7 +165,8 @@ class DemoDataSecondLaunchTest {
                     app.service(UserRepository.class).count(),
                     app.service(ItemRepository.class).count(),
                     app.service(AvailabilityRepository.class).count(),
-                    app.service(BookingRepository.class).count());
+                    app.service(BookingRepository.class).count(),
+                    app.service(ItemPhotoRepository.class).count());
         }
     }
 }
