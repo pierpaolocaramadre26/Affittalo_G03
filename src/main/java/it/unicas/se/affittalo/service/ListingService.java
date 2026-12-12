@@ -75,6 +75,9 @@ public class ListingService {
     public static final String NOT_YOUR_LISTING = "Puoi eliminare solo i tuoi annunci";
     public static final String CONFIRMED_RENTALS = "Non puoi eliminare un annuncio con noleggi confermati";
 
+    /** The edit of a listing (task #177, user story #158): the exact words of the task. */
+    public static final String NOT_YOUR_LISTING_TO_EDIT = "Puoi modificare solo i tuoi annunci";
+
     /**
      * The booking statuses that stop the deletion: a rental confirmed and not
      * yet concluded («Confermata» or «In corso»). The other statuses do not:
@@ -139,6 +142,129 @@ public class ListingService {
      */
     public Item publish(PublishRequest request) throws NotLoggedInException, InvalidListingDataException {
         User owner = auth.currentUser().orElseThrow(NotLoggedInException::new);
+
+        // 1. and 2. The form and the photos, before touching the database.
+        CheckedForm form = checkForm(request);
+
+        // 3. Checks on the database and save, in one transaction: the item
+        //    and all its photos, or nothing (criterion 11 of story #128).
+        try {
+            return transaction.execute(status -> {
+                Category category = findCategory(request.category());
+                City city = findCity(request.city());
+                Item item = new Item(form.title(), form.description(), form.pricePerDay(), form.deposit(),
+                        owner, category, city);
+                // saveAndFlush sends the INSERT now, inside the try: a failure
+                // surfaces here, not later.
+                Item saved = items.saveAndFlush(item);
+                savePhotos(saved, form.photos());
+                return saved;
+            });
+            // Here the transaction is committed: only now is the listing published.
+        } catch (Refused refused) {
+            // A category or city that does not exist: TransactionTemplate has
+            // already rolled back (nothing had been written anyway).
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            // Also a photo that the database refuses ends here: the exception
+            // left the lambda, so TransactionTemplate rolled back the item too.
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
+     * Changes the data and the photos of a listing of the logged-in user
+     * (task #177, user story #158).
+     *
+     * <p>The form is the same as the publication, so the rules are the same
+     * and so are the messages: the method uses {@link #checkForm}, as
+     * {@link #publish} does. The steps:
+     * <ol>
+     *   <li>only the owner can edit the listing, otherwise «Puoi modificare
+     *       solo i tuoi annunci». As in {@link #delete}, nobody logged in gets
+     *       the same refusal: the edit is reached from «I miei annunci», shown
+     *       only to a logged-in user. This check comes first, so a stranger
+     *       does not even learn which field of his form is wrong;</li>
+     *   <li>the form and the photos are checked as in {@link #publish}, before
+     *       the transaction;</li>
+     *   <li>inside one transaction the item is read again from the database
+     *       (owner checked again on the current data, a deleted listing can no
+     *       longer be edited), category and city must exist,
+     *       {@link Item#update} changes the fields, and the old photos are
+     *       replaced by the new ones.</li>
+     * </ol>
+     *
+     * <h2>All or nothing</h2>
+     * <p>The new photos replace <em>all</em> the old ones: the list in the
+     * request is the whole new list, in order, the first one is the cover. To
+     * keep a photo, the GUI passes it again. If anything fails (a wrong field,
+     * a wrong photo, a category deleted in the meantime, the database refusing
+     * a row) the exception leaves the lambda, TransactionTemplate rolls back,
+     * and the listing keeps its old data and its old photos.
+     *
+     * <p>The bookings are not touched: each one has its own copy of price
+     * and deposit, so the requests already made keep the amounts they had.
+     * Status and publication date do not change either.
+     *
+     * @param item    the listing to edit, as shown on the screen
+     * @param request the new data of the form, photos included
+     * @return the item as saved, already committed
+     * @throws ListingException             with {@link #NOT_YOUR_LISTING_TO_EDIT} if the user is
+     *                                      not the owner, or an {@link InvalidListingDataException}
+     *                                      with the same message and field as {@link #publish}
+     * @throws DatabaseUnavailableException if the database does not answer
+     */
+    public Item update(Item item, PublishRequest request) throws ListingException {
+        // 1. Only the owner: first on the copy shown on the screen, without the database.
+        User owner = auth.currentUser().orElseThrow(() -> new ListingException(NOT_YOUR_LISTING_TO_EDIT));
+        if (item == null || item.getId() == null || !isOwner(owner, item)) {
+            throw new ListingException(NOT_YOUR_LISTING_TO_EDIT);
+        }
+
+        // 2. The form and the photos: the same checks and messages as publish.
+        CheckedForm form = checkForm(request);
+
+        // 3. Read again, change and save, in one transaction.
+        try {
+            return transaction.execute(status -> {
+                Item current = items.findById(item.getId())
+                        .filter(found -> !found.isDeleted())
+                        .orElseThrow(() -> new NotAllowed(NOT_YOUR_LISTING_TO_EDIT));
+                if (!isOwner(owner, current)) {
+                    throw new NotAllowed(NOT_YOUR_LISTING_TO_EDIT);
+                }
+                Category category = findCategory(request.category());
+                City city = findCity(request.city());
+                current.update(form.title(), form.description(), form.pricePerDay(), form.deposit(),
+                        category, city);
+                Item saved = items.saveAndFlush(current);
+                // The old photos go away with one DELETE, then the new ones
+                // take positions 0, 1, ... again: the UNIQUE (item_id, position)
+                // allows it because the DELETE is sent first.
+                photos.deleteByItemId(saved.getId());
+                savePhotos(saved, form.photos());
+                return saved;
+            });
+            // Here the transaction is committed: only now is the listing changed.
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (NotAllowed refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            // Also a photo that the database refuses: the item is rolled back
+            // to its old data, and the old photos are back.
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
+     * The checks of the form that need no database, shared by {@link #publish}
+     * and {@link #update}: first the fields, in the order of the form, then
+     * the photos.
+     *
+     * @return the cleaned values (title trimmed) and the photos already read
+     */
+    private static CheckedForm checkForm(PublishRequest request) throws InvalidListingDataException {
         if (request == null) {
             throw new InvalidListingDataException(null, "Dati dell'annuncio mancanti");
         }
@@ -180,30 +306,12 @@ public class ListingService {
         //    the connection to the database is not held while Java decodes
         //    up to 25 MB of images.
         List<CheckedPhoto> checkedPhotos = checkPhotos(request.photos());
+        return new CheckedForm(title, description, pricePerDay, deposit, checkedPhotos);
+    }
 
-        // 3. Checks on the database and save, in one transaction: the item
-        //    and all its photos, or nothing (criterion 11 of story #128).
-        try {
-            return transaction.execute(status -> {
-                Category category = findCategory(request.category());
-                City city = findCity(request.city());
-                Item item = new Item(title, description, pricePerDay, deposit, owner, category, city);
-                // saveAndFlush sends the INSERT now, inside the try: a failure
-                // surfaces here, not later.
-                Item saved = items.saveAndFlush(item);
-                savePhotos(saved, checkedPhotos);
-                return saved;
-            });
-            // Here the transaction is committed: only now is the listing published.
-        } catch (Refused refused) {
-            // A category or city that does not exist: TransactionTemplate has
-            // already rolled back (nothing had been written anyway).
-            throw refused.reason;
-        } catch (DataAccessException | TransactionException unreachable) {
-            // Also a photo that the database refuses ends here: the exception
-            // left the lambda, so TransactionTemplate rolled back the item too.
-            throw new DatabaseUnavailableException(unreachable);
-        }
+    /** The values of the form after {@link #checkForm}: ready to be saved. */
+    private record CheckedForm(String title, String description, BigDecimal pricePerDay, BigDecimal deposit,
+                               List<CheckedPhoto> photos) {
     }
 
     /**
@@ -275,14 +383,7 @@ public class ListingService {
         return value.trim();
     }
 
-    /**
-     * Carries a refusal out of the transaction.
-     *
-     * <p>The code inside {@code transaction.execute(...)} is a lambda that may
-     * not throw checked exceptions, so the checked
-     * {@link InvalidListingDataException} travels wrapped in this unchecked one.
-     * A RuntimeException also tells TransactionTemplate to roll back.
-     */
+    /** The original photos of an item, in order (the cover first); empty for an item not saved. */
     public List<byte[]> photosOf(Item item) {
         if (item == null || item.getId() == null) {
             return List.of();
@@ -373,12 +474,12 @@ public class ListingService {
             return transaction.execute(status -> {
                 Item current = items.findById(item.getId())
                         .filter(found -> !found.isDeleted())
-                        .orElseThrow(() -> new CannotDelete(NOT_YOUR_LISTING));
+                        .orElseThrow(() -> new NotAllowed(NOT_YOUR_LISTING));
                 if (!isOwner(owner, current)) {
-                    throw new CannotDelete(NOT_YOUR_LISTING);
+                    throw new NotAllowed(NOT_YOUR_LISTING);
                 }
                 if (bookings.existsByItemIdAndStatusIn(current.getId(), STATUSES_BLOCKING_DELETION)) {
-                    throw new CannotDelete(CONFIRMED_RENTALS);
+                    throw new NotAllowed(CONFIRMED_RENTALS);
                 }
                 current.delete();
                 List<Booking> pending = bookings.findByItemIdAndStatus(current.getId(), BookingStatus.PENDING);
@@ -391,7 +492,7 @@ public class ListingService {
                 return saved;
             });
             // Here the transaction is committed: only now is the listing deleted.
-        } catch (CannotDelete refused) {
+        } catch (NotAllowed refused) {
             throw refused.reason;
         } catch (DataAccessException | TransactionException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
@@ -404,6 +505,14 @@ public class ListingService {
                 && user.getId().equals(item.getOwner().getId());
     }
 
+    /**
+     * Carries a refusal out of the transaction.
+     *
+     * <p>The code inside {@code transaction.execute(...)} is a lambda that may
+     * not throw checked exceptions, so the checked
+     * {@link InvalidListingDataException} travels wrapped in this unchecked one.
+     * A RuntimeException also tells TransactionTemplate to roll back.
+     */
     private static final class Refused extends RuntimeException {
         private final InvalidListingDataException reason;
 
@@ -414,14 +523,14 @@ public class ListingService {
     }
 
     /**
-     * Carries a refused deletion out of the transaction, as {@link Refused}
-     * does for the publication: the lambda may not throw the checked
-     * {@link ListingException}, and a RuntimeException rolls back.
+     * Carries a refused deletion or edit out of the transaction, as
+     * {@link Refused} does for the publication: the lambda may not throw the
+     * checked {@link ListingException}, and a RuntimeException rolls back.
      */
-    private static final class CannotDelete extends RuntimeException {
+    private static final class NotAllowed extends RuntimeException {
         private final ListingException reason;
 
-        CannotDelete(String message) {
+        NotAllowed(String message) {
             super(message, null, false, false);
             this.reason = new ListingException(message);
         }

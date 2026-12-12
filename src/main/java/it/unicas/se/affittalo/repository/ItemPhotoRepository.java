@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -71,6 +72,24 @@ public interface ItemPhotoRepository extends JpaRepository<ItemPhoto, Long> {
               and p.position = it.unicas.se.affittalo.model.ItemPhoto.COVER_POSITION
             """)
     List<ItemThumbnail> findCoverThumbnailsByItemIds(@Param("itemIds") Collection<Long> itemIds);
+
+    /**
+     * Deletes all the photos of one item, with a single
+     * "delete from item_photos where item_id = ?" (task #177): the edit of a
+     * listing replaces the old photos with the new ones.
+     *
+     * <p>A {@code @Query} and not the derived {@code deleteByItemId}: Spring
+     * Data would first load every photo (originals of up to 5 MB included)
+     * only to remove them one by one. {@code flushAutomatically} sends any
+     * pending change of the item before the DELETE.
+     *
+     * <p>Must run inside a transaction (the listing service opens one).
+     *
+     * @return how many photos were deleted
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from ItemPhoto p where p.item.id = :itemId")
+    int deleteByItemId(@Param("itemId") Long itemId);
 
     /** How many photos an item has, without reading any image: "select count(*) ... where item_id = ?". */
     long countByItemId(Long itemId);

@@ -106,6 +106,51 @@ public class Item {
      */
     public Item(String title, String description, BigDecimal pricePerDay, BigDecimal deposit,
                 User owner, Category category, City city) {
+        if (owner == null) {
+            throw new IllegalArgumentException("owner, category and city must not be null");
+        }
+        setData(title, description, pricePerDay, deposit, category, city);
+        this.owner = owner;
+        this.status = ItemStatus.ACTIVE;
+        this.publishedAt = LocalDateTime.now();
+    }
+
+    /**
+     * The owner changes the data of the listing (task #177, user story #158).
+     *
+     * <p>The rules are exactly those of the constructor: the same method,
+     * {@link #setData}, checks and assigns the fields in both cases, so an
+     * edit can never leave an item that could not have been created.
+     *
+     * <p>All the checks come before the first assignment: if a value is
+     * wrong the exception leaves the item exactly as it was, with no field
+     * half changed.
+     *
+     * <p>Not changed here, on purpose:
+     * <ul>
+     *   <li>the owner: a listing never changes hands;</li>
+     *   <li>the status and the publication date: editing does not publish
+     *       again, and a suspended listing stays suspended;</li>
+     *   <li>the photos: they live in their own table ({@link ItemPhoto}) and
+     *       are replaced by the listing service, in the same transaction;</li>
+     *   <li>the bookings: each {@link Booking} has its own copy of price and
+     *       deposit, so the requests already made keep the old amounts.</li>
+     * </ul>
+     *
+     * @param description optional, may be null or blank
+     * @throws IllegalArgumentException if a rule is violated; the item is unchanged
+     */
+    public void update(String title, String description, BigDecimal pricePerDay, BigDecimal deposit,
+                       Category category, City city) {
+        setData(title, description, pricePerDay, deposit, category, city);
+    }
+
+    /**
+     * Checks and assigns the fields that the owner fills in, for the
+     * constructor and for {@link #update}: the rules are written once.
+     */
+    private void setData(String title, String description, BigDecimal pricePerDay, BigDecimal deposit,
+                         Category category, City city) {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("title must not be null or blank");
         }
@@ -115,18 +160,15 @@ public class Item {
         if (!isValidDeposit(deposit)) {
             throw new IllegalArgumentException("deposit must not be null or negative");
         }
-        if (owner == null || category == null || city == null) {
+        if (category == null || city == null) {
             throw new IllegalArgumentException("owner, category and city must not be null");
         }
         this.title = title.trim();
         this.description = description == null || description.isBlank() ? null : description.trim();
         this.pricePerDay = pricePerDay;
         this.deposit = deposit;
-        this.owner = owner;
         this.category = category;
         this.city = city;
-        this.status = ItemStatus.ACTIVE;
-        this.publishedAt = LocalDateTime.now();
     }
 
     /** Rule: the price per day exists and is greater than zero (user story #3, criterion 4). */
