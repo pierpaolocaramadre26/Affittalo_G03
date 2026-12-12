@@ -93,7 +93,7 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
             where i.status = it.unicas.se.affittalo.model.ItemStatus.ACTIVE
               and (:categoryId is null or i.category.id = :categoryId)
               and (:cityId is null or i.city.id = :cityId)
-            order by i.publishedAt desc
+            order by i.publishedAt desc, i.id desc
             """)
     List<Item> findActiveByCategoryAndCity(@Param("categoryId") Long categoryId,
                                            @Param("cityId") Long cityId);
@@ -165,7 +165,7 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
                                          and b.status in :blockingStatuses
                                          and b.startDate <= :endDate
                                          and b.endDate >= :startDate)))
-            order by i.publishedAt desc
+            order by i.publishedAt desc, i.id desc
             """)
     List<Item> searchActive(@Param("keyword") String keyword,
                             @Param("startDate") LocalDate startDate,

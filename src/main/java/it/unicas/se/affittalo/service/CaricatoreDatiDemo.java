@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -262,7 +263,11 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
      */
     private Map<String, Item> loadItems(Map<String, City> cityByKey, Map<String, Category> categoryByName,
                                         Map<String, String> photoOfCategory, Map<String, User> userByEmail) {
-        Map<String, Item> byTitle = new HashMap<>();
+        // LinkedHashMap, not HashMap: saveAll then saves the items in the order
+        // of the file, so the ids grow in that order too. Many demo items get
+        // the same publication date (they are created within the same instant,
+        // above all on Windows), and the list breaks those ties by id.
+        Map<String, Item> byTitle = new LinkedHashMap<>();
         // The photo names of each item, read from its line (task #140).
         Map<Item, String[]> photoNames = new HashMap<>();
         for (Row row : read("oggetti.csv", 9)) {
