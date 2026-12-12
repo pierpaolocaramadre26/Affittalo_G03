@@ -75,8 +75,14 @@ public class ListingService {
     public static final String NOT_YOUR_LISTING = "Puoi eliminare solo i tuoi annunci";
     public static final String CONFIRMED_RENTALS = "Non puoi eliminare un annuncio con noleggi confermati";
 
-    /** The edit of a listing (task #177, user story #158): the exact words of the task. */
+    /** The edit of a listing (task #177, user story #158): the exact words of criterion 8. */
     public static final String NOT_YOUR_LISTING_TO_EDIT = "Puoi modificare solo i tuoi annunci";
+
+    /**
+     * The confirmation the GUI shows after {@link #update} returns (user story
+     * #158, criterion 7): only then are the changes in the database.
+     */
+    public static final String CHANGES_SAVED = "Modifiche salvate";
 
     /**
      * The booking statuses that stop the deletion: a rental confirmed and not
@@ -208,7 +214,7 @@ public class ListingService {
      *
      * @param item    the listing to edit, as shown on the screen
      * @param request the new data of the form, photos included
-     * @return the item as saved, already committed
+     * @return the item as saved, already committed: the GUI can show {@link #CHANGES_SAVED}
      * @throws ListingException             with {@link #NOT_YOUR_LISTING_TO_EDIT} if the user is
      *                                      not the owner, or an {@link InvalidListingDataException}
      *                                      with the same message and field as {@link #publish}
