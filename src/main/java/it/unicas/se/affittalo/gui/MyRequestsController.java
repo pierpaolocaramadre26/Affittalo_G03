@@ -34,6 +34,11 @@ import javafx.scene.control.TableView;
  * a «Confermata» booking of the user, not paid yet (criterion 1). It opens a
  * summary with «Conferma pagamento» and «Annulla» (criterion 2); no card or
  * account data is asked, because the payment is simulated (criterion 3).
+ *
+ * <p>The amount is not handed to the owner at once: the platform holds it
+ * until the rental is concluded. The summary says so before the payment
+ * (criterion 2) and the column «Pagamento» says it after, with a different
+ * sentence for the renter (criterion 5) and for the owner (criterion 6).
  */
 public class MyRequestsController {
 
@@ -47,7 +52,12 @@ public class MyRequestsController {
     static final String PAY_BUTTON = "Paga";
     static final String PAID_ON = "Pagato il ";
     static final String PAYMENT_SAVED = "Pagamento registrato";
-    static final String SIMULATED = "Il pagamento è simulato: non servono dati di carta o di conto.";
+    static final String HELD = "L'importo resta trattenuto dalla piattaforma fino alla conclusione del noleggio";
+
+    // What follows «Pagato il gg/mm/aaaa» in the column «Pagamento»: the same
+    // fact, the money is held, told from the side of who reads the row.
+    static final String HELD_FOR_RENTER = " · trattenuto fino alla conclusione";
+    static final String HELD_FOR_OWNER = " · ti sarà versato alla conclusione del noleggio";
 
     // The two buttons of the summary window. ButtonData tells JavaFX which is
     // the "yes" and which the "no", so they are placed as the operating system
@@ -185,25 +195,44 @@ public class MyRequestsController {
     }
 
     /**
-     * The text of the column «Pagamento»: «Pagato il gg/mm/aaaa» once the
-     * booking is paid, empty before. It is static and package-private because
-     * the tab «Richieste ricevute» shows the same text to the owner
-     * (criterion 6): one method, so the two tabs cannot disagree.
+     * The text of the column «Pagamento» for the renter (criterion 5):
+     * «Pagato il gg/mm/aaaa · trattenuto fino alla conclusione» once the
+     * booking is paid, empty before.
      */
     static String describePayment(Booking request) {
-        return request.isPaid() ? PAID_ON + Forms.DATE_SHOWN.format(request.getPaidAt()) : "";
+        return describePayment(request, HELD_FOR_RENTER);
+    }
+
+    /**
+     * The same column in the tab «Richieste ricevute», for the owner
+     * (criterion 6): «Pagato il gg/mm/aaaa · ti sarà versato alla conclusione
+     * del noleggio». It is static and package-private so that the controller
+     * of that tab uses it instead of writing the sentence a second time.
+     */
+    static String describePaymentToOwner(Booking request) {
+        return describePayment(request, HELD_FOR_OWNER);
+    }
+
+    /**
+     * The part the two sentences share: the date of the payment, in the same
+     * gg/mm/aaaa format as every other date of the app, then the ending of
+     * the reader. Not paid yet: empty cell.
+     */
+    private static String describePayment(Booking request, String ending) {
+        return request.isPaid() ? PAID_ON + Forms.DATE_SHOWN.format(request.getPaidAt()) + ending : "";
     }
 
     /**
      * The summary of the payment (criterion 2): rental total, deposit and
      * total to pay, all read from the booking, i.e. the amounts saved when the
-     * request was sent, not the current price of the item.
+     * request was sent, not the current price of the item. Then the sentence
+     * that the amount stays with the platform until the rental is concluded.
      */
     static String paymentSummary(Booking request) {
         return "Totale noleggio: " + ItemCard.formatEuro(request.getTotal()) + "\n"
                 + "Cauzione: " + ItemCard.formatEuro(request.getDeposit()) + "\n"
                 + "Totale da pagare: " + ItemCard.formatEuro(totalToPay(request)) + "\n\n"
-                + SIMULATED;
+                + HELD;
     }
 
     /**
