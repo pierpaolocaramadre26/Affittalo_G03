@@ -41,7 +41,8 @@ import javafx.scene.control.TableView;
 
 /**
  * The button «Paga» and the column «Pagamento» of the sent requests
- * (task #195, user story #164, criteria 1, 2, 3, 5, 6).
+ * (task #195, user story #164, criteria 1, 2, 3, 5, 6), with the texts of
+ * the payment held by the platform until the rental is concluded.
  *
  * <p>The screen is loaded from richieste.fxml as the app does, with JavaFX
  * started by Monocle headless (no window, see CardListScreenTest).
@@ -90,7 +91,7 @@ class MyRequestsPaymentTest {
     }
 
     @Test
-    @DisplayName("criteria 2 and 3: summary with the amounts saved in the booking, two buttons, no card data")
+    @DisplayName("criteria 2 and 3: amounts saved in the booking, the amount held by the platform, two buttons")
     void summaryWindow() throws Exception {
         Alert dialog = onFx(() -> MyRequestsController.paymentDialog(confirmed()));
         String text = dialog.getContentText();
@@ -99,13 +100,14 @@ class MyRequestsPaymentTest {
         assertTrue(text.contains("Totale noleggio: " + ItemCard.formatEuro(new BigDecimal("60.00"))), text);
         assertTrue(text.contains("Cauzione: " + ItemCard.formatEuro(new BigDecimal("150.00"))), text);
         assertTrue(text.contains("Totale da pagare: " + ItemCard.formatEuro(new BigDecimal("210.00"))), text);
-        assertTrue(text.contains(MyRequestsController.SIMULATED), text);
+        assertTrue(text.contains("L'importo resta trattenuto dalla piattaforma fino alla conclusione del noleggio"),
+                text);
         assertEquals(List.of("Conferma pagamento", "Annulla"),
                 dialog.getButtonTypes().stream().map(ButtonType::getText).toList());
     }
 
     @Test
-    @DisplayName("criterion 5: after the payment the table is read again and shows «Pagato il gg/mm/aaaa»")
+    @DisplayName("criterion 5: after the payment the row shows «Pagato il gg/mm/aaaa · trattenuto fino alla conclusione»")
     void paidRowShowsTheDate() throws Exception {
         Booking row = confirmed();
         BookingService service = service(List.of(row));
@@ -120,19 +122,28 @@ class MyRequestsPaymentTest {
             return controller.pay(row);
         }));
 
-        assertEquals("Pagato il 11/12/2026", onFx(() -> paymentColumn(controller).getCellData(0)));
+        assertEquals("Pagato il 11/12/2026 · trattenuto fino alla conclusione", onFx(() -> paymentColumn(controller).getCellData(0)));
         assertTrue(button(controller).isDisable(), "the reload clears the selection");
     }
 
     @Test
-    @DisplayName("criterion 6: the column «Pagamento» and its text, the one «Richieste ricevute» reuses")
+    @DisplayName("criteria 5 and 6: the column «Pagamento», with one sentence for the renter and one for the owner")
     void paymentText() throws Exception {
         MyRequestsController controller = screen(service(List.of()));
+        Booking paid = paidOn(confirmed(), LocalDateTime.of(2027, 1, 5, 9, 0));
 
         assertEquals("Pagamento", paymentColumn(controller).getText());
+        assertEquals("Pagato il 05/01/2027 · trattenuto fino alla conclusione",
+                MyRequestsController.describePayment(paid));
+        assertEquals("Pagato il 05/01/2027 · ti sarà versato alla conclusione del noleggio",
+                MyRequestsController.describePaymentToOwner(paid));
+    }
+
+    @Test
+    @DisplayName("not paid yet: the cell is empty, for the renter and for the owner")
+    void notPaidYet() {
         assertEquals("", MyRequestsController.describePayment(confirmed()));
-        assertEquals("Pagato il 05/01/2027",
-                MyRequestsController.describePayment(paidOn(confirmed(), LocalDateTime.of(2027, 1, 5, 9, 0))));
+        assertEquals("", MyRequestsController.describePaymentToOwner(confirmed()));
     }
 
     @Test
