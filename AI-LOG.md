@@ -62,6 +62,17 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint 2 | 06/12/2026 | Tommaso Zerre | Claude | Storia #97 · Task #103 | Apertura della scheda con un clic su una scheda dell'elenco e ritorno con «Torna all'elenco» senza perdere categoria e città scelte (criteri 1, 5); nessuna classe di test, compito di un'altra task | `Navigator.openItemDetail(item, backToList)`; MainController collega `setOnItemSelected` dell'elenco e mostra la scheda al posto dell'elenco, poi rimette lo stesso nodo dell'elenco senza ricaricarlo (filtri e scorrimento restano); ItemDetailController con `setOnBack` e pulsante «Torna all'elenco»; scheda.fxml centrata in uno `ScrollPane`, perché non è più una finestra a parte | `./mvnw test` (381 test, nessuno tolto); percorso provato con un programma fuori dal progetto sulla finestra principale vera, senza utente collegato: scelti «Fai da te» e «Cassino (FR)», clic sulla prima scheda, «Torna all'elenco», filtri ancora selezionati (tre istantanee) |
 | Sprint 2 | 07/12/2026 | Tommaso Zerre | Claude | Storia #145 · Task #146 | Finestra modale riutilizzabile che invita ad accedere o a registrarsi (criteri 1, 2, 4–8) seguendo le indicazioni della task, con stile e struttura del codice esistente; dopo una prova a mano dell'app, chiesto di collegare anche «Richiedi» (criterio 3, inizialmente lasciato alla #14) | invito-accesso.fxml, LoginInviteController (riceve il messaggio, «Accedi» e «Registrati» chiudono la finestra e ricordano la scelta, la X non cambia nulla), costanti `PUBLISH_MESSAGE` e `REQUEST_MESSAGE`, `Navigator.openLoginInvite(String)`; «Pubblica annuncio» (MainController) e «Richiedi» (`Navigator.addDetailActions`) sempre attivi: senza accesso aprono l'invito, dopo l'accesso il modulo e la scelta delle date; tolti tooltip, suggerimento e `LOGIN_HINT`; commenti di AuthServiceTest e NotLoggedInException aggiornati; LoginInviteScreenTest (12 test nello stile di ItemListScreenTest) | `./mvnw test`, nessun test tolto; app provata a mano: trovato «Richiedi» ancora disattivato e fatto correggere prima del commit |
 | Sprint 2 | 08/12/2026 | Tommaso Zerre | Claude | Storia #14 · Task #125 | Sezione «Le mie richieste» (criterio 10) seguendo le indicazioni della task, con stile e struttura del codice esistente: pulsante nella barra di principale.fxml visibile solo con l'accesso (come «Esci»), tabella con oggetto, date del noleggio, totale da pagare e stato con l'etichetta italiana di `BookingStatus`, solo le richieste dell'utente collegato dalla più recente | richieste.fxml, MyRequestsController (righe da `BookingService.myBookings()` già esistente, colonne non ordinabili per tenere l'ordine del servizio, «Non hai ancora inviato richieste», riquadro rosso a database non raggiungibile; «Totale da pagare» = noleggio + cauzione come nel riepilogo della #124), `Navigator.openMyRequests`, pulsante `myRequestsButton` e `onMyRequests` in MainController (la sezione prende il posto dell'elenco come la scheda della #103, con «Torna all'elenco»); MyRequestsScreenTest (12 test nello stile di BookingRequestScreenTest) | `./mvnw test`, nessun test tolto; app provata a mano |
+| Sprint 2 | 02/12–03/12/2026 | Andrea Molle | Claude | Storia #128 · Task #135 | Entità JPA delle foto dell'annuncio con repository: da 1 a 5 foto, la prima è la copertina, solo JPG e PNG fino a 5 MB, miniatura già ridotta per l'elenco; senza modificare `Item` per non creare conflitti con le task dei compagni | ItemPhoto (tabella `item_photos`, `@ManyToOne` LAZY verso `Item` con `ON DELETE CASCADE`, CHECK sulla posizione 0–4 e sul tipo, UNIQUE (annuncio, posizione), `@Lob` con `Length.LONG32`), ItemPhotoRepository (foto in ordine di posizione, conteggio, copertine di più annunci con una sola query), record ItemThumbnail; ItemPhotoTest (23 test senza database), ItemPhotoRepositoryTest (10 test su H2) | `./mvnw test` eseguito in locale, verde (251 test su `main` aggiornato, ArchitectureTest compreso); funzionamento provato anche a mano nell'app; DDL generato con il dialetto MySQL per controllare che le foto diventino `longblob` e non `tinyblob` (con il solo `@Lob` una foto di 5 MB non entrava); sesta foto rifiutata dal database con un INSERT scritto a mano; PR #19 rivista e unita da Pier Paolo |
+| Sprint 2 | 03/12/2026 | Andrea Molle | Claude | Storia #96 · Task #101 | Periodi di disponibilità e prenotazioni confermate nei dati dimostrativi (criterio 8), con date relative a oggi così i dati non scadono, caricati dopo gli oggetti e controllati con le stesse regole che avrebbero avuto le storie #4 e #14 | disponibilita.csv (252 periodi su 151 oggetti, 50 oggetti lasciati apposta senza periodi), prenotazioni.csv (12 confermate), AvailabilityRepository, BookingRepository, `Booking.confirm()` (solo da «In attesa» a «Confermata»), `CaricatoreDatiDemo.load(LocalDate)`; 9 test nuovi in CaricatoreDatiDemoTest, 2 in BookingTest, README aggiornato | `./mvnw test` eseguito in locale, verde (262 test, 11 nuovi); funzionamento provato anche a mano nell'app; caricamento dei dati demo sotto il secondo; controllato che una riga sbagliata (periodi sovrapposti, prenotazione fuori dai periodi, proprietario che prenota il proprio oggetto) fermi il caricamento con file e numero di riga senza salvare nulla; PR #21 rivista e unita da Giulia |
+| Sprint 2 | 05/12/2026 | Andrea Molle | Claude | Storia #141 · Task #144 | Test dell'elenco a schede: segnaposto quando manca la copertina, testi della scheda, copertina non deformata, `elenco.fxml` caricato davvero; senza aprire finestre, così i test girano su qualsiasi computer | CardListScreenTest (8 test) con JavaFX avviato in modalità headless (Monocle, dipendenza di test `openjfx-monocle` nel pom.xml, rendering software); servizi finti con Mockito, nessun database | `./mvnw test` eseguito in locale, verde (373 test); funzionamento provato anche a mano nell'app; scelta di Monocle discussa prima di scrivere il codice (un avvio normale di JavaFX fallisce dove non c'è uno schermo); scoperto e segnalato che `Map.of().get(null)` lancia `NullPointerException`, problema poi evitato nella #142; PR #27 rivista e unita da Pier Paolo |
+| Sprint 2 | 05/12/2026 | Andrea Molle | Claude | Storia #4 · Task #106 (issue) | Controllo dei messaggi del servizio delle disponibilità rispetto ai criteri della storia #4; trovati quattro testi diversi, aperta la issue su Taiga e chiesta una correzione minima | Quattro costanti di AvailabilityService con il testo esatto dei criteri 3, 4, 5 e 7 («Periodo salvato», «Il periodo non può iniziare nel passato», ...); AvailabilityServiceTest aggiornato con il test `savedMessage`; branch nuovo da `main` invece di riaprire quello già unito | `./mvnw test` eseguito in locale, verde (366 test); funzionamento provato anche a mano nell'app; testi confrontati parola per parola con Taiga e scritti a mano nei test; controllato che la schermata della #108 mostrasse il nuovo messaggio senza toccarne il codice; PR #28 rivista e unita da Pier Paolo |
+| Sprint 2 | 05/12/2026 | Andrea Molle | Claude | Storia #4 · Task #107 | Test JUnit delle regole sui periodi su un database vero e non solo con i mock: periodo valido, fine prima dell'inizio, inizio nel passato, sovrapposizione parziale e contenuta, periodi adiacenti, solo il proprietario | AvailabilityRulesH2Test (8 test con `@DataJpaTest`, orologio fisso al 1° dicembre 2026, `AuthService` finto); aggiunto il caso «stesso ultimo giorno» per mostrare dove passa il confine della sovrapposizione | `./mvnw test` eseguito in locale, verde (382 test, 8 nuovi); funzionamento provato anche a mano nell'app; in ogni caso rifiutato controllato anche che nel database non sia stato salvato nulla; PR #29 rivista e unita da Pier Paolo |
+| Sprint 2 | 06/12/2026 | Andrea Molle | Claude | Storia #141 · Task #142 | Copertine vere nell'elenco a schede, lette con una sola query e solo le miniature (task ancora senza branch, presa in carico per non bloccare la storia) | `SearchService.coverThumbnails(List<Item>)` (una query per tutto l'elenco, mappa in sola lettura che regge `get(null)`, database spento tradotto in «Servizio non disponibile»), `ItemListController.covers()` di una riga; SearchServiceCoversH2Test, 3 test in SearchServiceTest, 1 in CardListScreenTest | `./mvnw test` eseguito in locale, verde (381 test, 7 nuovi); funzionamento provato anche a mano nell'app; contate le query con le statistiche di Hibernate (1 sola istruzione SQL, nessuna entità `ItemPhoto` caricata); ArchitectureTest verde (la GUI non tocca i repository); PR #31 rivista e unita da Pier Paolo |
+| Sprint 2 | 08/12–09/12/2026 | Andrea Molle | Claude | Storie #9 e #14 (correzioni dopo la prova a mano) | Dopo aver provato l'app sul Mac: filtro «Prezzo minimo» accanto al massimo, periodi di disponibilità leggibili nella finestra di richiesta, date scrivibili anche a tastiera, finestra che si allarga quando compare il riepilogo | SearchFilters (campo `minPrice` e costruttore a 6 parametri per non toccare i test esistenti), SearchService («Il prezzo minimo non può essere negativo», «... non può superare il prezzo massimo»), InvalidSearchException, `Forms.allowTypedDates` e `Forms.fitWindow`, tabella Dal/Al/Giorni in richiesta.fxml, BookingRequestController, elenco.fxml, disponibilita.fxml; 37 test nuovi (servizio e schermate headless) | `./mvnw test` eseguito in locale, verde (679 test); funzionamento provato anche a mano nell'app; branch controllato contro `main` aggiornato, unione senza conflitti; PR #48 rivista e unita da Tommaso |
+| Sprint 2 | 09/12/2026 | Andrea Molle | Claude | Storia #97 (bug su macOS) | Capire perché dopo aver pubblicato un annuncio con foto l'app sul Mac non apriva più la scheda («Could not load scheda.fxml») | Una riga in `Navigator.load`: `loader.setClassLoader(...)`; NavigatorClassLoaderTest che riproduce l'errore (context class loader nullo sul thread JavaFX) | `./mvnw test` eseguito in locale, verde (655 test); funzionamento provato anche a mano nell'app; test che fallisce senza la correzione con la stessa `NullPointerException` vista sul Mac e passa con la correzione; PR #49 rivista e unita da Tommaso |
+| Sprint 2 | 09/12/2026 | Andrea Molle | Claude | Storia #141 (copertine sfocate) | Copertine nitide nell'elenco sugli schermi Retina | Miniatura portata da 120 a 480 px (`ItemPhoto.THUMBNAIL_WIDTH`) e 3 test aggiornati; scartata la proposta più grande dell'AI (ricalcolo delle miniature già salvate) | `./mvnw test` eseguito in locale, verde; copertine controllate a mano nell'app sullo schermo Retina del Mac; PR #50 rivista e unita da Tommaso |
+| Sprint 2 | 11/12/2026 | Andrea Molle | Claude | Storia #128 · Task #140 | Foto nei dati dimostrativi: tutti i 201 annunci con almeno una foto, foto vere per gli annunci che si vedono per primi, licenze libere | 51 foto da Wikimedia Commons (pubblico dominio, CC0, CC BY, CC BY-SA) ridotte a 960 px e circa 100 KB, CREDITI.md con autore e licenza, colonna `foto` in oggetti.csv e categorie.csv, `PhotoFiles.check(byte[])` riusato dal caricatore, 219 foto in tutto (25 annunci con foto proprie, 16 con galleria, foto di categoria per gli altri) | `./mvnw test` eseguito in locale, verde (798 test); funzionamento provato anche a mano nell'app; verificato su H2 quali annunci compaiono per primi nell'elenco; foto guardate una per una in un'anteprima prima del commit; dopo il primo commit chieste foto proprie per tutti i 25 annunci di «Feste ed eventi»; PR #62 in revisione |
+| Sprint 2 | 02/12–09/12/2026 | Andrea Molle | Claude | Supporto e consultazione | Controllo dello stato di `main` e dei branch prima di ogni task, spiegazione del codice consegnato per l'orale, testi di commit e PR in inglese | Schede di ripasso (ItemPhoto, #142, #103) | Usato per saper spiegare il codice alla Review |
 
 ---
 
@@ -71,6 +82,10 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sprint 3 | 10/12/2026 | Valdis Seghesio | Claude | Storia #152 · Task #186 | MessageRepository e servizio dei messaggi con invio e lettura della chat seguendo la task (`send(User to, String text)`, `conversationWith(User other)`, messaggi più recenti di un istante per l'aggiornamento, `NotLoggedInException` senza accesso); prima controllato che su `main` e sui branch non ci fosse ancora niente dei messaggi; una sola chat per coppia di utenti (criterio 4), messaggi dal più vecchio al più recente (6), testi esatti dei criteri 3, 5, 7, 8 e 9 | Message (mittente, destinatario, testo VARCHAR(1000), data; CHECK `sender_id <> recipient_id`; regole nel costruttore come in Booking), MessageRepository (`findChat`: una query con le due direzioni, `order by sentAt, id`; `findChatAfter` per i messaggi dopo un istante), MessageService (`send`, `conversationWith` anche con l'istante, `firstTextFor`), MessageException; costruttore con testo in NotLoggedInException; MessageTest (6 test) | `./mvnw test` verde; tabella generata con `ddl-auto` e SQL letto nel log; i 1000 caratteri contati come li conta MySQL (un'emoji vale 1, `String.length()` la conterebbe 2); testo per il messaggio a sé stessi («Non puoi scrivere a te stesso») scelto da noi perché non è nei criteri |
 | Sprint 3 | 10/12/2026 | Valdis Seghesio | Claude | Storia #152 · Task #187 | Test JUnit delle regole dei messaggi, un gruppo per ogni caso della task: vuoto o di soli spazi, 1000 caratteri ammessi e 1001 rifiutati, messaggio a sé stessi, chat A-B e B-A uguali e in ordine di data, senza accesso errore | MessageServiceTest (28 test con mock in 7 gruppi `@Nested`, spazi provati con `@ValueSource`, salvataggio fallito → «Messaggio non inviato, riprova»); MessageRulesH2Test (12 test su H2 con commit reale: solo i messaggi dopo un istante per l'aggiornamento, messaggi salvati apposta in disordine per provare che l'ordine viene dalla data e non dall'id, chat vista da tutti e due gli utenti, terzo utente escluso, 1001 caratteri e messaggio a sé stessi rifiutati anche scrivendo in SQL nella tabella) | `./mvnw test` verde (751 test, 46 nuovi con la #186); controllato che i test servano rompendo per prova il codice: `>=` al posto di `>` sui 1000 caratteri (4 test rossi), query con una sola direzione (2), ordine per id invece che per data (1), `isEmpty` al posto di `isBlank` (6), lunghezza con `String.length()` (1), `>=` al posto di `>` sull'istante dell'aggiornamento (1); poi codice rimesso com'era |
+| Sprint 3 | 10/12/2026 | Andrea Molle | Claude | Storia #156 · Task #170 | Ricerca dei miei annunci per la scheda «I miei annunci» del profilo (criterio 4): solo quelli non eliminati, dal più recente | `ListingService.myListings()` senza parametri (il proprietario è sempre l'utente collegato), `ItemRepository.findByOwnerIdAndStatusNotOrderByPublishedAtDesc`, valore `ItemStatus.DELETED`; MyListingsH2Test (4 test su H2) | `./mvnw test` eseguito in locale, verde (709 test); funzionamento provato anche a mano nell'app; test su H2 e non con i mock, perché la query la scrive Spring Data dal nome del metodo; segnalato al team il possibile conflitto su `ItemStatus` con la task del modello dei dati; PR #55 rivista e unita da Valdis |
+| Sprint 3 | 10/12–11/12/2026 | Andrea Molle | Claude | Storia #164 · Task #193 | Pagamento simulato nel servizio delle prenotazioni: solo prenotazioni confermate e non ancora pagate, solo il noleggiatore, pagamento salvato solo se il salvataggio riesce | `Booking.paidAt`, `pay()` e `isPaid()` (nessun campo booleano in più), `BookingService.canPay()` e `pay()` con `TransactionTemplate` come `request()`, testo «Puoi pagare solo i tuoi noleggi» (criterio 7), colonna `pagata` in prenotazioni.csv (4 prenotazioni demo pagate) | `./mvnw test` eseguito in locale, verde (771 test); funzionamento provato anche a mano nell'app; controllate prima le dipendenze (`confirm()` già su `main`, nessun branch che toccasse `paidAt`); verificato che la colonna nuova non richieda `docker compose down -v`; PR #57 rivista e unita da Pier Paolo |
+| Sprint 3 | 11/12/2026 | Andrea Molle | Claude | Storia #164 · Task #194 | Test JUnit del pagamento: confermata pagata con la data, secondo pagamento rifiutato, stati non confermati, solo il noleggiatore, salvataggio fallito che lascia la prenotazione da pagare | BookingPaymentTest (7 test con Mockito; il repository finto restituisce una copia della prenotazione, come fa JPA, così il caso del salvataggio fallito dimostra davvero qualcosa) | `./mvnw test` eseguito in locale, verde (778 test); funzionamento provato anche a mano nell'app; PR aperta prima sul branch della #193 e poi pulita su `main`; PR #59 rivista e unita da Tommaso |
+| Sprint 3 | 11/12/2026 | Andrea Molle | Claude | Storia #164 · Task #195 | Pulsante «Paga» con riepilogo nella sezione delle richieste inviate (criteri 1, 2, 3, 5, 6) | Colonna «Pagamento» e pulsante «Paga» in richieste.fxml, MyRequestsController (pulsante attivo solo se `canPay`, finestra «Conferma pagamento» / «Annulla» con totale noleggio, cauzione e totale da pagare, «Pagamento registrato» solo dopo il salvataggio, riga «Pagato il gg/mm/aaaa»); MyRequestsPaymentTest (6 test headless) | `./mvnw test` eseguito in locale, verde (786 test); funzionamento provato anche a mano nell'app; provata prima l'unione con le PR dei compagni ancora aperte, senza conflitti; le regole restano nel servizio e la schermata non le ripete; PR #60 rivista e unita da Tommaso |
 
 ---
 
@@ -209,13 +224,13 @@ sviluppato le schermate: Navigator e MainController sono stati estesi nei task #
 
 ### Andrea Molle (Claude)
 
-**Cosa ho chiesto.** Prima di tutto un'analisi dello stato del progetto rispetto ai criteri
+**Sprint 1: cosa ho chiesto.** Prima di tutto un'analisi dello stato del progetto rispetto ai criteri
 dello Sprint 1; poi aiuto sui miei task: porta del database da `.env` (#86), dati demo
 (#91, #92), test dell'accesso (#78), verifica dei test di registrazione (#65), schermata
 «Servizio non disponibile» (#79), filtro (#72), schermata elenco (#71) e misura dei tempi
 (#74). Ho fatto anche domande di comprensione sull'architettura a strati.
 
-**Come ho verificato.**
+**Sprint 1: come ho verificato.**
 - `./mvnw test` eseguito a ogni task, con il numero di test verdi annotato (da 70 a 124).
 - Come riferimento ho usato i criteri di accettazione aggiornati su Taiga e non il PDF
   originale della guida, che in alcuni punti era superato (per esempio niente
@@ -226,7 +241,7 @@ dello Sprint 1; poi aiuto sui miei task: porta del database da `.env` (#86), dat
   annunci demo per il #71.
 - Ogni PR è stata rivista e unita da un compagno (Tommaso per il #86, Pier Paolo per le altre); la PR #13 del #71 è in revisione.
 
-**Cosa ho cambiato rispetto alla proposta dell'AI.**
+**Sprint 1: cosa ho cambiato rispetto alla proposta dell'AI.**
 - Non ho applicato le patch generate: ho voluto i singoli file, li ho letti, li ho
   sistemati dove serviva e li ho committati io.
 - Prima di partire ho valutato le dipendenze tra i task: la firma di
@@ -239,6 +254,99 @@ dello Sprint 1; poi aiuto sui miei task: porta del database da `.env` (#86), dat
   branch era nato prima dell'unione dei dati demo.
 - Per il #74 la misura (circa 13 ms con 201 annunci, contro il limite di 2 secondi) mostrava
   che gli indici del database (annotazione `@Index` sulle colonne di categoria e città della tabella degli annunci, che servirebbero a velocizzare la query di filtro) non servivano, quindi non li ho aggiunti.
+
+**Sprint 2: cosa ho chiesto.** Nello Sprint 2 ho usato Claude sulle mie task: l'entità delle foto (#135), i periodi e le prenotazioni
+nei dati demo (#101), i test dell'elenco a schede (#144), i test delle regole sui periodi (#107) e
+le copertine dell'elenco (#142), che risultava ancora senza branch e che ho preso per non bloccare
+la storia #141, e le foto nei dati demo (#140), prese da Wikimedia Commons con licenze libere.
+Poi per i controlli sul codice già unito: confrontando i messaggi della #106 con i
+criteri della storia #4 ho trovato quattro testi diversi, ho aperto la issue su Taiga e ho fatto una
+PR di sole quattro costanti. Infine per le correzioni nate provando l'app a fine sprint (PR #48, #49
+e #50).
+
+**Sprint 2: come ho verificato.**
+- Prima di ogni task ho controllato lo stato di `main` e delle PR dei compagni: la #101 l'ho
+  iniziata solo quando le entità della #99 di Valdis erano unite, la #107 dopo l'unione della
+  correzione dei messaggi, così i test usavano già i testi giusti.
+- A ogni consegna ho eseguito io `./mvnw test` in locale sul mio Mac prima del commit, con il
+  numero di test verdi annotato nella PR (da 251 con la #135 a 679 con le correzioni di fine
+  sprint e 798 con la #140), ArchitectureTest compreso. Il codice non l'ho mai consegnato solo perché i test erano
+  verdi: ogni funzionalità l'ho provata anche a mano nell'app avviata con il profilo h2.
+- Per la #135 ho chiesto di generare il DDL con il dialetto MySQL: con il solo `@Lob` Hibernate crea
+  un `tinyblob` da 255 byte, in cui una foto non entra. Con `Length.LONG32` diventa `longblob`. Senza
+  quel controllo il problema sarebbe uscito solo su MySQL, non nei test su H2.
+- Per la #107 ho voluto i test su H2 e non solo con i mock, perché la regola della sovrapposizione
+  sta nella query: con un mock la risposta la decide il test. Ho aggiunto un caso non previsto dalla
+  task (due periodi che hanno in comune solo l'ultimo giorno) che, insieme a quello dei periodi
+  adiacenti, mostra esattamente dove passa il confine.
+- Per la #142 ho fatto contare le query con le statistiche di Hibernate: una sola istruzione SQL per
+  tutto l'elenco e nessuna foto originale caricata, solo le miniature.
+- I messaggi d'errore li ho confrontati parola per parola con i criteri aggiornati su Taiga, e nei
+  test sono scritti a mano, così un testo cambiato per sbaglio fa fallire il test.
+- Le prove a mano dell'app sul Mac le ho fatte a ogni task e di nuovo a fine sprint: da lì sono nate le correzioni della PR #48 (prezzo
+  minimo, periodi nella richiesta, date scritte a tastiera), il bug della PR #49 e le copertine
+  sfocate della PR #50.
+- Per la #140 ho fatto verificare su H2 quali annunci compaiono per primi nell'elenco (le ultime
+  righe di `oggetti.csv`, perché l'elenco è dal più recente) e ho guardato le foto in un'anteprima
+  prima del commit. Ogni foto ha autore e licenza in `CREDITI.md`, come chiedono le licenze CC BY.
+- Ogni PR è stata rivista e unita da un compagno (Pier Paolo, Giulia o Tommaso); quella della #140
+  è in revisione.
+
+**Sprint 2: cosa ho cambiato rispetto alla proposta dell'AI.**
+- Come nello Sprint 1 non ho applicato patch: ho ricevuto i file completi, li ho letti, li ho
+  copiati io nel progetto e ho fatto io commit e push, un branch e una PR per task.
+- Nella #135 ho chiesto di non toccare `Item` (relazione solo da `ItemPhoto` verso `Item`), per non
+  entrare in conflitto con i compagni che lavoravano su quell'entità; il minimo di una foto l'ho
+  lasciato al servizio di pubblicazione di Tommaso, perché un CHECK del database guarda una riga
+  alla volta e non può accorgersi di un annuncio senza foto.
+- Nella #101 ho voluto le date relative a oggi («+3», «+10») invece di date fisse, così i dati demo
+  non scadono, e un metodo `confirm()` che permette solo il passaggio da «In attesa» a «Confermata»
+  invece di un setter libero dello stato.
+- Per la #144 ho scelto Monocle headless dopo aver capito perché `ItemListScreenTest` non poteva
+  creare una scheda («Toolkit not initialized»): un avvio normale di JavaFX non funziona dove non c'è
+  uno schermo. La stessa tecnica l'hanno poi usata altri test delle schermate.
+- Per le copertine sfocate l'AI proponeva anche una classe per ricalcolare le miniature già salvate:
+  l'ho scartata e ho tenuto solo la modifica della larghezza da 120 a 480 px, con tre test. Preferisco
+  correzioni piccole, che so spiegare riga per riga.
+- Per il bug su macOS («Could not load scheda.fxml» dopo una pubblicazione con foto) non mi bastava
+  la correzione: ho chiesto il perché (AWT, usato per le miniature, sposta JavaFX su un thread con il
+  class loader nullo) e un test che riproducesse l'errore, che senza la riga nuova fallisce.
+- Nel filtro del prezzo minimo ho tenuto anche il costruttore vecchio di `SearchFilters`, per non
+  modificare una ventina di test dei compagni che lo usavano.
+- Per la #140 la prima versione aveva foto vere per 20 annunci; dopo il primo commit ho chiesto foto
+  proprie per tutti i 25 annunci di «Feste ed eventi» e più foto per quelli in cima all'elenco. Ho
+  chiesto anche che le foto demo passino dagli stessi controlli della pubblicazione vera
+  (`PhotoFiles.check(byte[])`) invece di un percorso a parte.
+
+**Sprint 3: cosa ho chiesto.** Nello Sprint 3 ho usato Claude sulle mie task: la ricerca dei miei
+annunci per il profilo (#170), il pagamento simulato nel servizio (#193), i suoi test (#194) e il
+pulsante «Paga» (#195). Prima di ogni task ho chiesto di controllare che non dipendesse da codice
+dei compagni non ancora unito.
+
+**Sprint 3: come ho verificato.**
+- `./mvnw test` eseguito in locale a ogni task prima del commit: 709 test con la #170, 771 con la
+  #193, 778 con la #194, 786 con la #195.
+- Ogni task l'ho provata anche a mano nell'app: gli annunci nella scheda del profilo, il pulsante
+  «Paga» attivo solo sulle prenotazioni confermate e non pagate, la finestra di riepilogo e la riga
+  «Pagato il ...» dopo il pagamento.
+- Per la #170 test su H2, perché la query la scrive Spring Data dal nome del metodo e un mock non
+  proverebbe niente.
+- Per la #194 mi sono fatto spiegare un punto delicato: con JPA `findById` restituisce un oggetto
+  diverso da quello mostrato a schermo. Nel test il repository finto restituisce una copia, così il
+  caso del salvataggio fallito dimostra davvero che la riga a schermo resta «da pagare».
+- Prima della #195 ho fatto controllare che la mia PR si unisse senza conflitti con quelle dei
+  compagni ancora aperte.
+
+**Sprint 3: cosa ho cambiato rispetto alla proposta dell'AI.**
+- La #193 chiedeva `@Transactional`: ho tenuto il `TransactionTemplate` già usato in `request()`,
+  perché così anche un commit fallito diventa «Servizio non disponibile» invece di uscire dal metodo.
+  È la stessa transazione, scritta in forma programmatica.
+- In `Booking` nessun campo booleano «pagata»: basta la data del pagamento (`paidAt`), così i due
+  dati non possono mai essere in disaccordo.
+- La #194 l'ho aperta prima sul branch della #193, che non era ancora unita, e l'ho riportata su
+  `main` dopo l'unione, così la PR mostrava solo il file di test.
+- Nella #195 le regole («Paga» attivo solo per una prenotazione confermata, non pagata e mia)
+  restano nel servizio: la schermata chiede solo `canPay`.
 
 ### Valdis Seghesio (Claude)
 
