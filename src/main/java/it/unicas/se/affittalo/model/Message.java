@@ -27,14 +27,24 @@ import jakarta.persistence.Table;
  *
  * <h2>The rules, checked twice</h2>
  * <p>As in {@link Item} and {@link Booking}: the constructor refuses wrong
- * values, and the database refuses them again (VARCHAR(1000) for the length,
- * a CHECK for the message to oneself). The texts the user reads are in
+ * values, and the database refuses them again (task #166, user story #162,
+ * criteria 3 and 4): VARCHAR(1000) for the length, a CHECK for the blank text
+ * and a CHECK for the message to oneself. The texts the user reads are in
  * {@code MessageService}: here a wrong value is a programming error.
+ *
+ * <p>{@code char_length(trim(text))} works the same on H2 and on MySQL. SQL
+ * {@code trim} removes only spaces, so a text of tabs or new lines alone
+ * passes the database: the constructor, with {@link String#isBlank()}, is the
+ * stricter of the two checks.
+ *
+ * <p>The index {@code idx_messages_pair} follows the query of the chat: the
+ * messages of a pair of users, in order of sending.
  */
 @Entity
 @Table(name = "messages",
-        indexes = @Index(name = "idx_messages_users_date", columnList = "sender_id, recipient_id, sent_at"))
-@Check(name = "ck_messages_not_to_self", constraints = "sender_id <> recipient_id")
+        indexes = @Index(name = "idx_messages_pair", columnList = "sender_id, recipient_id, sent_at"))
+@Check(name = "ck_messages_text_not_blank", constraints = "char_length(trim(text)) > 0")
+@Check(name = "ck_messages_not_self", constraints = "sender_id <> recipient_id")
 public class Message {
 
     /** Criterion 8: up to 1000 characters, the 1001st is refused. */
@@ -53,11 +63,19 @@ public class Message {
     private User recipient;
 
     /** VARCHAR(1000): on MySQL with utf8mb4 the length counts characters, not bytes. */
-    @Column(name = "body", length = MAX_LENGTH, nullable = false)
-    private String body;
+    @Column(name = "text", length = MAX_LENGTH, nullable = false)
+    private String text;
 
     @Column(name = "sent_at", nullable = false)
     private LocalDateTime sentAt;
+
+    /**
+     * Whether the recipient has read the message (criterion 2 of #162). The
+     * column is {@code is_read} because {@code READ} is a reserved word in MySQL.
+     * A new message is unread.
+     */
+    @Column(name = "is_read", nullable = false)
+    private boolean read;
 
     /** Required by JPA. */
     protected Message() {
@@ -69,23 +87,29 @@ public class Message {
      * @throws IllegalArgumentException if a value is null, the text is blank or
      *         longer than {@link #MAX_LENGTH}, or sender and recipient are the same user
      */
-    public Message(User sender, User recipient, String body, LocalDateTime sentAt) {
+    public Message(User sender, User recipient, String text, LocalDateTime sentAt) {
         if (sender == null || recipient == null || sentAt == null) {
             throw new IllegalArgumentException("sender, recipient and sentAt must not be null");
         }
         if (isSameUser(sender, recipient)) {
             throw new IllegalArgumentException("a user cannot write to themselves");
         }
-        if (body == null || body.isBlank()) {
+        if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("the text must not be blank");
         }
-        if (length(body) > MAX_LENGTH) {
+        if (length(text) > MAX_LENGTH) {
             throw new IllegalArgumentException("the text must not exceed " + MAX_LENGTH + " characters");
         }
         this.sender = sender;
         this.recipient = recipient;
-        this.body = body;
+        this.text = text;
         this.sentAt = sentAt;
+        this.read = false;
+    }
+
+    /** The recipient has opened the chat: the message is read. Doing it twice changes nothing. */
+    public void markAsRead() {
+        read = true;
     }
 
     /**
@@ -113,12 +137,16 @@ public class Message {
         return recipient;
     }
 
-    public String getBody() {
-        return body;
+    public String getText() {
+        return text;
     }
 
     public LocalDateTime getSentAt() {
         return sentAt;
+    }
+
+    public boolean isRead() {
+        return read;
     }
 
     /** Same id, same row. See {@link City#equals(Object)}. */
@@ -138,6 +166,6 @@ public class Message {
 
     @Override
     public String toString() {
-        return "Message[" + id + ", " + sentAt + ", " + length(body) + " characters]";
+        return "Message[" + id + ", " + sentAt + ", " + length(text) + " characters" + (read ? ", read" : "") + "]";
     }
 }
