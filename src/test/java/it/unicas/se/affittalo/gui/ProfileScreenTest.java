@@ -65,6 +65,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 
 @DisplayName("«Il mio profilo» (tasks #169 and #172)")
@@ -236,7 +237,7 @@ class ProfileScreenTest {
     void fromTheNameToTheProfileAndBack() throws Exception {
         Navigator navigator = mock(Navigator.class);
         Label profile = new Label("profilo");
-        when(navigator.openProfile(any(), any())).thenReturn(profile);
+        when(navigator.openProfile(any(), any(), any())).thenReturn(profile);
         ItemListController itemList = itemList();
         MainController main = openMainWindow(navigator, itemList);
         Hyperlink name = (Hyperlink) ReflectionTestUtils.getField(main, "userName");
@@ -263,7 +264,7 @@ class ProfileScreenTest {
         // Criterion 9: «Torna all'elenco» runs the Runnable given to openProfile.
         // It must put back the very same list node, so the keyword is still there.
         ArgumentCaptor<Runnable> backToList = ArgumentCaptor.forClass(Runnable.class);
-        verify(navigator).openProfile(backToList.capture(), any());
+        verify(navigator).openProfile(backToList.capture(), any(), any());
         onFx(() -> {
             backToList.getValue().run();
             return null;
@@ -279,7 +280,7 @@ class ProfileScreenTest {
         Label profile = new Label("profilo");
         Label details = new Label("scheda");
         Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
-        when(navigator.openProfile(any(), any())).thenReturn(profile);
+        when(navigator.openProfile(any(), any(), any())).thenReturn(profile);
         when(navigator.openItemDetail(same(drill), any())).thenReturn(details);
         MainController main = openMainWindow(navigator, itemList());
         Hyperlink name = (Hyperlink) ReflectionTestUtils.getField(main, "userName");
@@ -292,7 +293,7 @@ class ProfileScreenTest {
         // (see doubleClickOpensTheListing): here it is called directly.
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Consumer<Item>> openItem = ArgumentCaptor.forClass(Consumer.class);
-        verify(navigator).openProfile(any(), openItem.capture());
+        verify(navigator).openProfile(any(), openItem.capture(), any());
         onFx(() -> {
             openItem.getValue().accept(drill);
             return null;
@@ -306,8 +307,42 @@ class ProfileScreenTest {
             back.getValue().run();
             return null;
         });
-        verify(navigator, times(2)).openProfile(any(), any());
+        verify(navigator, times(2)).openProfile(any(), any(), any());
         assertSame(profile, centre(main));
+    }
+
+    @Test
+    @DisplayName("task #182: a listing deleted in the profile leaves the main list at once, filters kept")
+    void deletedListingLeavesTheMainList() throws Exception {
+        Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
+        Item ladder = item(2L, "Scala", "5.00", LocalDateTime.of(2026, 12, 1, 10, 0));
+        SearchService search = mock(SearchService.class);
+        when(search.search(any())).thenReturn(List.of(ladder, drill));
+        Navigator navigator = mock(Navigator.class);
+        when(navigator.openProfile(any(), any(), any())).thenReturn(new Label("profilo"));
+        ItemListController itemList = itemList(search);
+        MainController main = openMainWindow(navigator, itemList);
+        TextField keyword = (TextField) ReflectionTestUtils.getField(itemList, "keywordField");
+        Pane cards = (Pane) ReflectionTestUtils.getField(itemList, "cardPane");
+        Hyperlink name = (Hyperlink) ReflectionTestUtils.getField(main, "userName");
+        onFx(() -> {
+            keyword.setText("a");
+            name.fire();
+            return null;
+        });
+        assertEquals(2, cards.getChildren().size());
+
+        // The profile runs the third argument of openProfile after the deletion.
+        ArgumentCaptor<Runnable> deleted = ArgumentCaptor.forClass(Runnable.class);
+        verify(navigator).openProfile(any(), any(), deleted.capture());
+        when(search.search(any())).thenReturn(List.of(ladder));
+        onFx(() -> {
+            deleted.getValue().run();
+            return null;
+        });
+
+        assertEquals(1, cards.getChildren().size());
+        assertEquals("a", keyword.getText());
     }
 
     // =================================================================== helpers
@@ -358,6 +393,10 @@ class ProfileScreenTest {
     private static ItemListController itemList() throws Exception {
         SearchService search = mock(SearchService.class);
         when(search.search(any())).thenReturn(List.of());
+        return itemList(search);
+    }
+
+    private static ItemListController itemList(SearchService search) throws Exception {
         when(search.coverThumbnails(any())).thenReturn(Map.of());
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of());

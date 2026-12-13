@@ -262,12 +262,27 @@ final class Forms {
         }
     }
 
+    /**
+     * Gives an {@link Alert} the look of the other windows of the app (task
+     * #182): no JavaFX icon, the confirming button green («primario») and the
+     * cancelling one white («secondario»), as in the FXML files. Colours and
+     * fonts are in stile.css, which the alert takes from its owner window.
+     */
+    static void applyStyle(Alert alert) {
+        alert.setGraphic(null);
+        for (ButtonType type : alert.getButtonTypes()) {
+            alert.getDialogPane().lookupButton(type).getStyleClass()
+                    .add(type.getButtonData().isCancelButton() ? "secondario" : "primario");
+        }
+    }
+
     static void inform(Window owner, String header, String text) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.initOwner(owner);
         alert.setTitle("Affittalo");
         alert.setHeaderText(header);
         alert.setContentText(text);
+        applyStyle(alert);
         alert.showAndWait();
     }
 
@@ -276,6 +291,7 @@ final class Forms {
         alert.initOwner(owner);
         alert.setTitle("Affittalo");
         alert.setHeaderText(header);
+        applyStyle(alert);
         return alert.showAndWait().filter(ButtonType.OK::equals).isPresent();
     }
 }

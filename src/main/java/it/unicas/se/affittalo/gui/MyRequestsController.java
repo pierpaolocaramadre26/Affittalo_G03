@@ -246,6 +246,7 @@ public class MyRequestsController {
                 CONFIRM_PAYMENT, CANCEL_PAYMENT);
         dialog.setTitle("Affittalo");
         dialog.setHeaderText("Paga il noleggio di «" + request.getItem().getTitle() + "»");
+        Forms.applyStyle(dialog);
         return dialog;
     }
 

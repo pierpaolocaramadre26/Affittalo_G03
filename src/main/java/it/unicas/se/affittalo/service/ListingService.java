@@ -75,6 +75,12 @@ public class ListingService {
     public static final String NOT_YOUR_LISTING = "Puoi eliminare solo i tuoi annunci";
     public static final String CONFIRMED_RENTALS = "Non puoi eliminare un annuncio con noleggi confermati";
 
+    /**
+     * The confirmation the GUI shows after {@link #delete} returns (task #182,
+     * user story #159): only then is the deletion in the database.
+     */
+    public static final String DELETED = "Annuncio eliminato";
+
     /** The edit of a listing (task #177, user story #158): the exact words of criterion 8. */
     public static final String NOT_YOUR_LISTING_TO_EDIT = "Puoi modificare solo i tuoi annunci";
 

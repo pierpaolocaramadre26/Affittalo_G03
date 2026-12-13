@@ -299,3 +299,28 @@
     -fx-font-size: 18px;
     -fx-pref-width: 44;
 }
+
+/* ---- Confirmation and information windows, see Forms.applyStyle (task #182) ---- */
+
+.dialog-pane {
+    -fx-background-color: white;
+}
+
+.dialog-pane:header .header-panel {
+    -fx-background-color: white;
+    -fx-padding: 24 24 0 24;
+}
+
+.dialog-pane:header .header-panel .label {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane > .content.label {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-padding: 12 24 8 24;
+}
+
+.dialog-pane > .button-bar > .container {
+    -fx-padding: 12 24 24 24;
+}

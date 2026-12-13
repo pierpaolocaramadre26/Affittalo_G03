@@ -106,7 +106,8 @@ public class MainController {
     }
 
     private void showProfile() {
-        listContainer.getChildren().setAll(navigator.openProfile(this::showList, this::showDetailsFromProfile));
+        listContainer.getChildren().setAll(navigator.openProfile(
+                this::showList, this::showDetailsFromProfile, this::showItems));
     }
 
     private void showDetailsFromProfile(Item item) {
@@ -129,7 +130,7 @@ public class MainController {
         navigator.showLogin();
     }
 
-    /** After a new listing is published: read the list again, keeping the filters chosen. */
+    /** After a listing is published or deleted (task #182): read the list again, keeping the filters chosen. */
     private void showItems() {
         itemList.refresh();
     }

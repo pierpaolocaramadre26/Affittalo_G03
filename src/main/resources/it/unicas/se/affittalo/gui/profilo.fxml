@@ -7,13 +7,15 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.ProfileController"
       styleClass="pagina-centrata" alignment="TOP_CENTER" spacing="12">
 
-    <HBox maxWidth="800">
+    <!-- minHeight -Infinity = never lower than the buttons, even in a small window. -->
+    <HBox maxWidth="800" minHeight="-Infinity">
         <Button text="Torna all'elenco" styleClass="secondario" onAction="#onBack"/>
     </HBox>
 
@@ -38,6 +40,11 @@
                             <TableColumn fx:id="publishedColumn" text="Data di pubblicazione" sortable="false"/>
                         </columns>
                     </TableView>
+                    <HBox minHeight="-Infinity">
+                        <Pane HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="deleteButton" text="Elimina" styleClass="secondario" onAction="#onDelete"/>
+                    </HBox>
+                    <Label fx:id="doneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>
                 </VBox>
             </Tab>
             <Tab fx:id="sentRequestsTab" text="Richieste inviate">
