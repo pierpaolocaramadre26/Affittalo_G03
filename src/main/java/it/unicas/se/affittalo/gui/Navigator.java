@@ -141,25 +141,20 @@ public class Navigator {
         return view;
     }
 
-    /**
-     * «Le mie richieste» (task #125). Like the details of a listing, shown by
-     * the main window in place of the list; «Torna all'elenco» runs
-     * {@code backToList}. The rows are read again at every opening, so a
-     * request just sent is already there.
-     */
-    public Parent openMyRequests(Runnable backToList) {
-        MyRequestsController controller = new MyRequestsController(bootstrap.service(BookingService.class));
-        controller.setOnBack(backToList);
-        return load(MyRequestsController.FXML_FILE, controller);
-    }
-
     public Parent openProfile(Runnable backToList, Consumer<Item> openItem, Runnable listingDeleted) {
         ProfileController controller = new ProfileController(
                 bootstrap.service(AuthService.class), bootstrap.service(ListingService.class));
         controller.setOnBack(backToList);
         controller.setOnItemSelected(openItem);
         controller.setOnListingDeleted(listingDeleted);
-        return load(ProfileController.FXML_FILE, controller);
+        Parent profile = load(ProfileController.FXML_FILE, controller);
+        // Task #171: richieste.fxml is reused as it is, with its own controller,
+        // so the column «Pagamento» and the button «Paga» of task #195 come into
+        // the tab «Richieste inviate» unchanged. It is loaded at every opening of
+        // the profile, so a request just sent is already there.
+        controller.showSentRequests(load(MyRequestsController.FXML_FILE,
+                new MyRequestsController(bootstrap.service(BookingService.class))));
+        return profile;
     }
 
     public Parent openPublicProfile(User owner, Runnable back, Consumer<Item> openItem) {

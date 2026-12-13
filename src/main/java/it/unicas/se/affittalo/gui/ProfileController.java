@@ -14,6 +14,7 @@ import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.ListingService;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
@@ -22,6 +23,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.input.MouseButton;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 public class ProfileController {
@@ -121,6 +123,15 @@ public class ProfileController {
         deleteButton.disableProperty().bind(listingTable.getSelectionModel().selectedItemProperty().isNull());
 
         reload();
+    }
+
+    /**
+     * Task #171: puts the table of the requests sent (richieste.fxml, loaded by
+     * Navigator) in the tab «Richieste inviate», taking all the height of the tab.
+     */
+    public void showSentRequests(Parent requests) {
+        VBox.setVgrow(requests, Priority.ALWAYS);
+        sentRequestsBox.getChildren().setAll(requests);
     }
 
     @FXML

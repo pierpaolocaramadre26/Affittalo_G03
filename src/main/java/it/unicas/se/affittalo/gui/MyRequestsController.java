@@ -18,11 +18,13 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
 /**
- * The section «Le mie richieste» (task #125, user story #14, criterion 10).
+ * The requests sent by the user (task #125, user story #14, criterion 10).
  *
- * <p>Like the details of a listing (task #103), it is not a window of its own:
- * MainController shows it in the centre of the main window instead of the
- * list, and «Torna all'elenco» runs the handler given with {@link #setOnBack}.
+ * <p>Since task #171 (user story #156, criteria 7 and 8) it is not a section of
+ * the main window any more but the content of the tab «Richieste inviate» of
+ * «Il mio profilo»: Navigator loads richieste.fxml with this controller and
+ * gives the view to ProfileController. The tab has no «Torna all'elenco» of
+ * its own, the one of the profile is enough.
  *
  * <p>The rows come from {@link BookingService#myBookings()}: only the requests
  * of the user logged in, the most recent first. The order is the one of the
@@ -44,7 +46,6 @@ public class MyRequestsController {
 
     static final String FXML_FILE = "richieste.fxml";
 
-    static final String MY_REQUESTS_BUTTON = "Le mie richieste";
     static final String NO_REQUESTS = "Non hai ancora inviato richieste";
 
     // Texts of the payment (task #195). They are constants so that the tests
@@ -91,8 +92,6 @@ public class MyRequestsController {
 
     private final BookingService booking;
 
-    private Runnable back = () -> { };
-
     public MyRequestsController(BookingService booking) {
         this.booking = booking;
     }
@@ -117,15 +116,6 @@ public class MyRequestsController {
                 (observable, before, selected) -> payButton.setDisable(!booking.canPay(selected)));
 
         reload();
-    }
-
-    public void setOnBack(Runnable handler) {
-        back = handler == null ? () -> { } : handler;
-    }
-
-    @FXML
-    private void onBack() {
-        back.run();
     }
 
     /**

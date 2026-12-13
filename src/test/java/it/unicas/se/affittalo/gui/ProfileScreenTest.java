@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -42,11 +43,13 @@ import org.w3c.dom.NodeList;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.error.NotLoggedInException;
+import it.unicas.se.affittalo.model.Booking;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
+import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.SearchService;
@@ -67,6 +70,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 @DisplayName("«Il mio profilo» (tasks #169 and #172)")
 class ProfileScreenTest {
@@ -343,6 +347,35 @@ class ProfileScreenTest {
 
         assertEquals(1, cards.getChildren().size());
         assertEquals("a", keyword.getText());
+    }
+
+    @Test
+    @DisplayName("task #171, criterion 7: the tab «Richieste inviate» holds richieste.fxml with its table and «Paga»")
+    void sentRequestsInTheTab() throws Exception {
+        AuthService auth = mock(AuthService.class);
+        when(auth.currentUser()).thenReturn(Optional.of(mario()));
+        ProfileController profileController = new ProfileController(auth, listingsReturning(List.of()));
+        Parent profile = onFx(() -> Navigator.load(ProfileController.FXML_FILE, profileController));
+
+        Item ladder = item(2L, "Scala", "5.00", LocalDateTime.of(2026, 12, 1, 10, 0));
+        Booking sent = new Booking(ladder, mario(), LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 21));
+        BookingService bookings = mock(BookingService.class);
+        when(bookings.myBookings()).thenReturn(List.of(sent));
+        Parent requests = onFx(() -> {
+            Parent view = Navigator.load(MyRequestsController.FXML_FILE, new MyRequestsController(bookings));
+            profileController.showSentRequests(view);
+            return view;
+        });
+
+        Tab tab = tabs(profile).getTabs().get(1);
+        assertEquals("Richieste inviate", tab.getText());
+        VBox box = (VBox) tab.getContent();
+        assertEquals(List.of(requests), box.getChildrenUnmodifiable());
+        @SuppressWarnings("unchecked")
+        TableView<Booking> table = (TableView<Booking>) requests.lookup("#requestTable");
+        assertEquals(List.of(sent), table.getItems());
+        assertEquals("Paga", ((Button) requests.lookup("#payButton")).getText());
+        assertNull(requests.lookup(".titolo-pagina"));
     }
 
     // =================================================================== helpers
