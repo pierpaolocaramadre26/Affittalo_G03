@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.error.NotLoggedInException;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
@@ -13,6 +14,7 @@ import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.ListingService;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -29,6 +31,7 @@ public class ProfileController {
     static final String MY_LISTINGS_TAB = "I miei annunci";
     static final String SENT_REQUESTS_TAB = "Richieste inviate";
     static final String NO_LISTINGS = "Non hai ancora pubblicato annunci";
+    static final String CANNOT_UNDO = "L'operazione non si può annullare.";
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -69,6 +72,12 @@ public class ProfileController {
     private TableColumn<Item, String> publishedColumn;
 
     @FXML
+    private Button deleteButton;
+
+    @FXML
+    private Label doneLabel;
+
+    @FXML
     private Label formError;
 
     private final AuthService auth;
@@ -76,6 +85,7 @@ public class ProfileController {
 
     private Runnable back = () -> { };
     private Consumer<Item> itemSelected = item -> { };
+    private Runnable listingDeleted = () -> { };
 
     public ProfileController(AuthService auth, ListingService listings) {
         this.auth = auth;
@@ -88,6 +98,11 @@ public class ProfileController {
 
     public void setOnItemSelected(Consumer<Item> handler) {
         itemSelected = handler == null ? item -> { } : handler;
+    }
+
+    /** Runs after a listing has been deleted: the main window reads its list again. */
+    public void setOnListingDeleted(Runnable handler) {
+        listingDeleted = handler == null ? () -> { } : handler;
     }
 
     @FXML
@@ -103,6 +118,7 @@ public class ProfileController {
         // Columns as wide as their text, horizontal scroll bar if they do not fit.
         Forms.fitColumnsToContent(listingTable);
         listingTable.setRowFactory(table -> doubleClickRow());
+        deleteButton.disableProperty().bind(listingTable.getSelectionModel().selectedItemProperty().isNull());
 
         reload();
     }
@@ -110,6 +126,39 @@ public class ProfileController {
     @FXML
     private void onBack() {
         back.run();
+    }
+
+    /**
+     * «Elimina» (task #182, user story #159): asks for a confirmation and, only
+     * if the user answers OK, asks the service to delete the selected listing.
+     * «Annuncio eliminato» appears after {@link ListingService#delete} returns,
+     * i.e. after the commit. If the service refuses or the database does not
+     * answer, the message of the exception is shown and the table is left as it
+     * was, because the listing has not changed.
+     */
+    @FXML
+    private void onDelete() {
+        Item selected = listingTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        Forms.hideError(formError);
+        Forms.hideError(doneLabel);
+        if (!Forms.confirm(listingTable.getScene().getWindow(), confirmDelete(selected), CANNOT_UNDO)) {
+            return;
+        }
+        try {
+            listings.delete(selected);
+        } catch (ListingException refused) {
+            Forms.showError(formError, refused.getMessage());
+            return;
+        } catch (DatabaseUnavailableException unreachable) {
+            Forms.showError(formError, unreachable.getMessage());
+            return;
+        }
+        reload();
+        Forms.showError(doneLabel, ListingService.DELETED);
+        listingDeleted.run();
     }
 
     private void showUser(Optional<User> user) {
@@ -141,6 +190,11 @@ public class ProfileController {
             listingTable.getItems().clear();
             Forms.showError(formError, unreachable.getMessage());
         }
+    }
+
+    /** The question of the confirmation window; {@link #CANNOT_UNDO} follows it. */
+    static String confirmDelete(Item item) {
+        return "Eliminare l'annuncio «" + item.getTitle() + "»?";
     }
 
     static String formatDate(LocalDateTime when) {
