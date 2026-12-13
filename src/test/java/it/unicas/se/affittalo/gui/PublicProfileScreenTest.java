@@ -41,6 +41,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -83,14 +84,18 @@ class PublicProfileScreenTest {
     }
 
     @Test
-    @DisplayName("criterion 3: the email is nowhere on the screen")
+    @DisplayName("criterion 3: neither the email nor the password is on the screen")
     void noEmail() throws Exception {
         User mario = owner();
         Parent view = open(mario, List.of(item(mario, 1L, "Trapano")));
 
+        // Every text of the screen is read, labels, buttons and links alike
+        // (task #185): a link with the owner's address would break the
+        // criterion just as a label would.
         for (String text : allTexts(view)) {
             assertFalse(text.contains(mario.getEmail()), "Email shown in «" + text + "»");
             assertFalse(text.contains("@"), "Something like an email shown in «" + text + "»");
+            assertFalse(text.contains(mario.getPasswordHash()), "Password shown in «" + text + "»");
         }
     }
 
@@ -246,8 +251,9 @@ class PublicProfileScreenTest {
     private static List<String> allTexts(Parent view) {
         List<String> texts = new ArrayList<>();
         for (Node node : nodes(content(view))) {
-            if (node instanceof Label label && label.getText() != null) {
-                texts.add(label.getText());
+            // Labeled is the parent of Label, Button and Hyperlink.
+            if (node instanceof Labeled labeled && labeled.getText() != null) {
+                texts.add(labeled.getText());
             }
         }
         return texts;

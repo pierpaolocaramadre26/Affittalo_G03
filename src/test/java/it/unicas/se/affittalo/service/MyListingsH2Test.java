@@ -131,6 +131,39 @@ class MyListingsH2Test {
     }
 
     /**
+     * The public profile of an owner (task #185, user story #157, criteria 4
+     * and 7). Same database and same data as «I miei annunci», but another
+     * query: {@code activeListingsOf} shows the listings of an owner to
+     * anybody, so it must leave out the suspended items too, not only the
+     * deleted ones, and it must work with nobody logged in.
+     */
+    @Test
+    @DisplayName("public profile (task #185): only the ACTIVE items of the owner, newest first, even with nobody logged in")
+    void publicProfileShowsOnlyActiveItems() {
+        // 1. Mario has four items: two active, one suspended, one deleted.
+        //    Luca's active item must not show up in Mario's profile: the
+        //    filter on the owner matters as much as the one on the status.
+        Item drill = save("Trapano", mario, 20);
+        Item tent = save("Tenda", mario, 10);
+        Item ladder = save("Scala", mario, 5);
+        Item bike = save("Bicicletta", mario, 1);
+        save("Bicicletta di Luca", luca, 3);
+        ladder.suspend();
+        bike.delete();
+        items.saveAndFlush(ladder);
+        items.saveAndFlush(bike);
+
+        // 2. Nobody logged in: the profile is public (criterion 7). Were the
+        //    method to ask AuthService for the user, it would fail here.
+        auth.logout();
+
+        // 3. Only Tenda (10 days ago) and Trapano (20) are left, newest first
+        //    (criterion 4). The suspended Scala and the deleted Bicicletta,
+        //    though more recent, are not there.
+        assertEquals(List.of(tent.getId(), drill.getId()), ids(listings.activeListingsOf(mario)));
+    }
+
+    /**
      * Saves an ACTIVE item of {@code owner} published {@code daysAgo} days ago.
      * The constructor always sets "now", so the date is moved back by hand.
      */
