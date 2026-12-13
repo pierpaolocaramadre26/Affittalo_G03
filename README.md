@@ -140,6 +140,8 @@ Periods and bookings use dates relative to the day of the load: `+0` is today, `
 
 > **Already have a MySQL database from an earlier version?** The loader only runs when the `users` table is empty, so a database filled before the periods and bookings were added will not get them, nor the photos. Empty it once with `docker compose down -v`, then `docker compose up -d` and launch the application again. With the H2 profile the database is new at every launch, so nothing needs to be done.
 
+> **Updating to the messages schema (task #166)?** With `ddl-auto=update` Hibernate adds new tables and columns but never changes a CHECK that already exists: the CHECK on `items.status` of an older database does not know `DELETED`, so deleting a listing would fail, and a `messages` table created before this version would keep the old columns. Run `docker compose down -v` once, then `docker compose up -d` and launch the application again: the schema is created from scratch, with the new CHECKs.
+
 Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`. The other accounts are listed in `utenti.csv`.
 
 ## Useful commands

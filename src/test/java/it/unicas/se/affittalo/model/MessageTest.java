@@ -1,7 +1,9 @@
 package it.unicas.se.affittalo.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -40,14 +42,31 @@ class MessageTest {
 
         assertEquals(laura, message.getSender());
         assertEquals(mario, message.getRecipient());
-        assertEquals("Ciao", message.getBody());
+        assertEquals("Ciao", message.getText());
         assertEquals(NOW, message.getSentAt());
+    }
+
+    @Test
+    @DisplayName("a new message is unread (task #166)")
+    void newMessageIsUnread() {
+        assertFalse(new Message(laura, mario, "Ciao", NOW).isRead());
+    }
+
+    @Test
+    @DisplayName("markAsRead makes it read, and twice changes nothing (task #166)")
+    void markAsRead() {
+        Message message = new Message(laura, mario, "Ciao", NOW);
+
+        message.markAsRead();
+        message.markAsRead();
+
+        assertTrue(message.isRead());
     }
 
     @Test
     @DisplayName("1000 characters are accepted, 1001 are refused")
     void lengthLimit() {
-        assertEquals(1000, Message.length(new Message(laura, mario, "a".repeat(1000), NOW).getBody()));
+        assertEquals(1000, Message.length(new Message(laura, mario, "a".repeat(1000), NOW).getText()));
         assertThrows(IllegalArgumentException.class, () -> new Message(laura, mario, "a".repeat(1001), NOW));
     }
 
@@ -57,7 +76,7 @@ class MessageTest {
         String text = "😀".repeat(1000);
 
         assertEquals(2000, text.length());
-        assertEquals(1000, Message.length(new Message(laura, mario, text, NOW).getBody()));
+        assertEquals(1000, Message.length(new Message(laura, mario, text, NOW).getText()));
     }
 
     @Test

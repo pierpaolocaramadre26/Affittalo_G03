@@ -86,7 +86,7 @@ class MessageServiceTest {
 
             assertSame(laura, message.getSender());
             assertSame(mario, message.getRecipient());
-            assertEquals("Il trapano è ancora libero sabato?", message.getBody());
+            assertEquals("Il trapano è ancora libero sabato?", message.getText());
             assertEquals(NOW, message.getSentAt());
             verify(messages).saveAndFlush(message);
         }
@@ -94,7 +94,7 @@ class MessageServiceTest {
         @Test
         @DisplayName("spaces at the start and at the end are removed")
         void stripped() throws Exception {
-            assertEquals("Ciao", service.send(mario, "  Ciao \n").getBody());
+            assertEquals("Ciao", service.send(mario, "  Ciao \n").getText());
         }
 
         @Test
@@ -140,7 +140,7 @@ class MessageServiceTest {
         void thousandAccepted() throws Exception {
             String text = "a".repeat(1000);
 
-            assertEquals(text, service.send(mario, text).getBody());
+            assertEquals(text, service.send(mario, text).getText());
         }
 
         @Test
@@ -156,13 +156,13 @@ class MessageServiceTest {
         @Test
         @DisplayName("1000 characters with spaces around are accepted: the spaces are not counted")
         void spacesAroundNotCounted() throws Exception {
-            assertEquals(1000, service.send(mario, "  " + "a".repeat(1000) + "  ").getBody().length());
+            assertEquals(1000, service.send(mario, "  " + "a".repeat(1000) + "  ").getText().length());
         }
 
         @Test
         @DisplayName("1000 emoji are accepted: each counts as one character")
         void emojiCountAsOne() throws Exception {
-            assertEquals(1000, Message.length(service.send(mario, "👍".repeat(1000)).getBody()));
+            assertEquals(1000, Message.length(service.send(mario, "👍".repeat(1000)).getText()));
         }
 
         @Test

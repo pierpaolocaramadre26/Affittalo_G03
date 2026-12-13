@@ -1,4 +1,4 @@
-SELECT '1) Tables (expected: availabilities, bookings, categories, cities, item_photos, items, users)' AS checking;
+SELECT '1) Tables (expected: availabilities, bookings, categories, cities, item_photos, items, messages, users)' AS checking;
 SHOW TABLES;
 
 SELECT '2) Columns, types, NOT NULL (compare with db/er-diagram.png)' AS checking;
@@ -13,7 +13,7 @@ FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = 'affittalo_g03' AND CONSTRAINT_NAME = 'PRIMARY'
 ORDER BY TABLE_NAME;
 
-SELECT '4) Foreign keys (expected 8: users.city_id, items.owner_id, items.category_id, items.city_id, item_photos.item_id, availabilities.item_id, bookings.item_id, bookings.renter_id)' AS checking;
+SELECT '4) Foreign keys (expected 10: users.city_id, items.owner_id, items.category_id, items.city_id, item_photos.item_id, availabilities.item_id, bookings.item_id, bookings.renter_id, messages.sender_id, messages.recipient_id)' AS checking;
 SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, CONSTRAINT_NAME
 FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = 'affittalo_g03' AND REFERENCED_TABLE_NAME IS NOT NULL
@@ -29,7 +29,7 @@ JOIN information_schema.KEY_COLUMN_USAGE k
 WHERE tc.TABLE_SCHEMA = 'affittalo_g03' AND tc.CONSTRAINT_TYPE = 'UNIQUE'
 GROUP BY tc.TABLE_NAME, tc.CONSTRAINT_NAME;
 
-SELECT '6) CHECK (expected: items and bookings price_per_day > 0, deposit >= 0, status; end_date >= start_date in availabilities and bookings; bookings.total > 0; item_photos)' AS checking;
+SELECT '6) CHECK (expected: items and bookings price_per_day > 0, deposit >= 0, status; end_date >= start_date in availabilities and bookings; bookings.total > 0; item_photos; items.status with ACTIVE, SUSPENDED and DELETED; messages: ck_messages_text_not_blank, ck_messages_not_self)' AS checking;
 SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME, cc.CHECK_CLAUSE
 FROM information_schema.CHECK_CONSTRAINTS cc
 JOIN information_schema.TABLE_CONSTRAINTS tc
@@ -81,9 +81,45 @@ SELECT '7h) booking of an item that does not exist -> EXPECTED ERROR 1452 (forei
 INSERT INTO bookings (item_id, renter_id, start_date, end_date, requested_at, status, price_per_day, deposit, total)
 VALUES (999999, @owner, '2027-05-05', '2027-05-07', NOW(), 'PENDING', 5.00, 0.00, 15.00);
 
+SELECT '7i) item with a status that is not ACTIVE, SUSPENDED or DELETED -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
+VALUES ('Check', 5.00, 10.00, 'UNKNOWN', NOW(), @owner, @category, @city);
+
+SELECT '7j) item with status DELETED -> MUST SUCCEED (fails with 3819 on a database created before #166: run docker compose down -v)' AS test;
+INSERT INTO items (title, price_per_day, deposit, status, published_at, owner_id, category_id, city_id)
+VALUES ('Deleted check', 5.00, 10.00, 'DELETED', NOW(), @owner, @category, @city);
+SELECT ROW_COUNT() AS rows_inserted_expected_1;
+
+INSERT INTO users (first_name, last_name, email, password_hash, city_id, registered_at)
+VALUES ('Check', 'Recipient', 'zz.recipient@example.com', '$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy', @city, NOW());
+SET @recipient = LAST_INSERT_ID();
+
+SELECT '7k) valid message -> MUST SUCCEED' AS test;
+INSERT INTO messages (sender_id, recipient_id, text, sent_at, is_read)
+VALUES (@owner, @recipient, 'Ciao, posso noleggiare il trapano?', NOW(), FALSE);
+SELECT ROW_COUNT() AS rows_inserted_expected_1;
+
+SELECT '7l) empty message -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO messages (sender_id, recipient_id, text, sent_at, is_read)
+VALUES (@owner, @recipient, '', NOW(), FALSE);
+
+SELECT '7m) message of only spaces -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO messages (sender_id, recipient_id, text, sent_at, is_read)
+VALUES (@owner, @recipient, '   ', NOW(), FALSE);
+
+SELECT '7n) message to oneself -> EXPECTED ERROR 3819 (check constraint)' AS test;
+INSERT INTO messages (sender_id, recipient_id, text, sent_at, is_read)
+VALUES (@owner, @owner, 'Ciao', NOW(), FALSE);
+
+SELECT '7o) message to a user who does not exist -> EXPECTED ERROR 1452 (foreign key)' AS test;
+INSERT INTO messages (sender_id, recipient_id, text, sent_at, is_read)
+VALUES (@owner, 999999, 'Ciao', NOW(), FALSE);
+
 ROLLBACK;
 SELECT 'Done: every test row undone by ROLLBACK' AS checking;
 
 SELECT '8) Indexes for the searches by period (expected: item_id, start_date, end_date in this order)' AS checking;
 SHOW INDEX FROM availabilities WHERE Key_name = 'idx_availabilities_item_dates';
 SHOW INDEX FROM bookings WHERE Key_name = 'idx_bookings_item_dates';
+SELECT '9) Index for the chat (expected: sender_id, recipient_id, sent_at in this order)' AS checking;
+SHOW INDEX FROM messages WHERE Key_name = 'idx_messages_pair';

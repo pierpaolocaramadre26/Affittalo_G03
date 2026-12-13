@@ -23,7 +23,7 @@ import jakarta.persistence.PersistenceException;
 /**
  * The constraints of the schema, checked on H2 with native SQL that bypasses
  * the Java code: if a wrong row is refused, it is the database that refuses it
- * (tasks #83 and #100). The same cases are run on MySQL in Docker by
+ * (tasks #83, #100 and #167). The same cases are run on MySQL in Docker by
  * {@code db/verify-schema-mysql.sql}.
  */
 @DataJpaTest
@@ -186,5 +186,87 @@ class SchemaConstraintsTest {
     @DisplayName("FOREIGN KEY: a booking of an item that does not exist is refused")
     void bookingOfUnknownItemIsRefused() {
         assertThrows(PersistenceException.class, () -> insertBooking(999_999L, "PENDING"));
+    }
+
+    // ----------------------------------------------------------------------
+    // Status of the items and messages (task #167, user story #162)
+    // ----------------------------------------------------------------------
+
+    private void insertItemWithStatus(String status) {
+        entityManager.getEntityManager()
+                .createNativeQuery("INSERT INTO items (title, price_per_day, deposit, status, published_at, "
+                        + "owner_id, category_id, city_id) VALUES ('Trapano', 8.50, 30.00, ?1, CURRENT_TIMESTAMP, "
+                        + "?2, ?3, ?4)")
+                .setParameter(1, status)
+                .setParameter(2, ownerId)
+                .setParameter(3, categoryId)
+                .setParameter(4, cityId)
+                .executeUpdate();
+    }
+
+    /** A second user, so that a message has someone to go to. */
+    private Long persistLaura() {
+        User laura = entityManager.persist(new User("Laura", "Bianchi", "laura@example.com",
+                "$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy",
+                entityManager.find(City.class, cityId)));
+        entityManager.flush();
+        return laura.getId();
+    }
+
+    private void insertMessage(Long sender, Long recipient, String text) {
+        entityManager.getEntityManager()
+                .createNativeQuery("INSERT INTO messages (sender_id, recipient_id, text, sent_at, is_read) "
+                        + "VALUES (?1, ?2, ?3, CURRENT_TIMESTAMP, FALSE)")
+                .setParameter(1, sender)
+                .setParameter(2, recipient)
+                .setParameter(3, text)
+                .executeUpdate();
+    }
+
+    @Test
+    @DisplayName("CHECK: an item with DELETED status is accepted (soft delete, user story #156)")
+    void deletedItemIsAccepted() {
+        insertItemWithStatus("DELETED");
+        assertEquals(1, countItems());
+    }
+
+    @Test
+    @DisplayName("CHECK: an item whose status is not ACTIVE, SUSPENDED or DELETED is refused by the database")
+    void itemWithUnknownStatusIsRefused() {
+        assertThrows(PersistenceException.class, () -> insertItemWithStatus("UNKNOWN"));
+    }
+
+    @Test
+    @DisplayName("a valid message is accepted: the insert itself is not broken")
+    void validMessageIsAccepted() {
+        Long laura = persistLaura();
+        insertMessage(ownerId, laura, "Ciao, il trapano è ancora disponibile?");
+        assertEquals(1, count("messages"));
+    }
+
+    @Test
+    @DisplayName("CHECK: an empty message is refused by the database")
+    void emptyMessageIsRefused() {
+        Long laura = persistLaura();
+        assertThrows(PersistenceException.class, () -> insertMessage(ownerId, laura, ""));
+    }
+
+    @Test
+    @DisplayName("CHECK: a message of only spaces is refused by the database")
+    void blankMessageIsRefused() {
+        Long laura = persistLaura();
+        assertThrows(PersistenceException.class, () -> insertMessage(ownerId, laura, "   "));
+    }
+
+    @Test
+    @DisplayName("CHECK: a message to oneself is refused by the database")
+    void messageToOneselfIsRefused() {
+        assertThrows(PersistenceException.class, () -> insertMessage(ownerId, ownerId, "Ciao"));
+    }
+
+    @Test
+    @DisplayName("FOREIGN KEY: a message to a user who does not exist is refused")
+    void messageToUnknownUserIsRefused() {
+        assertThrows(PersistenceException.class, () -> insertMessage(ownerId, 999_999L, "Ciao"));
     }
 }

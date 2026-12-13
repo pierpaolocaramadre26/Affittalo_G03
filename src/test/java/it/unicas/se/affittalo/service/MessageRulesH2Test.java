@@ -103,7 +103,7 @@ class MessageRulesH2Test {
         assertNotNull(sent.getId());
         List<Message> chat = messageService.conversationWith(mario);
         assertEquals(1, chat.size());
-        assertEquals(text, chat.get(0).getBody());
+        assertEquals(text, chat.get(0).getText());
     }
 
     @Test
@@ -120,8 +120,16 @@ class MessageRulesH2Test {
     @DisplayName("1001 characters written straight into the table: the column refuses them too")
     void columnRefusesThousandAndOne() {
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
-                "insert into messages (sender_id, recipient_id, body, sent_at) values (?, ?, ?, ?)",
+                "insert into messages (sender_id, recipient_id, text, sent_at, is_read) values (?, ?, ?, ?, false)",
                 laura.getId(), mario.getId(), "a".repeat(1001), LocalDateTime.now()));
+    }
+
+    @Test
+    @DisplayName("a text of only spaces written straight into the table: the CHECK refuses it (task #166)")
+    void checkRefusesBlankText() {
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "insert into messages (sender_id, recipient_id, text, sent_at, is_read) values (?, ?, ?, ?, false)",
+                laura.getId(), mario.getId(), "   ", LocalDateTime.now()));
     }
 
     @Test
@@ -137,7 +145,7 @@ class MessageRulesH2Test {
     @DisplayName("message to oneself written straight into the table: the CHECK refuses it")
     void checkRefusesOneself() {
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
-                "insert into messages (sender_id, recipient_id, body, sent_at) values (?, ?, ?, ?)",
+                "insert into messages (sender_id, recipient_id, text, sent_at, is_read) values (?, ?, ?, ?, false)",
                 laura.getId(), laura.getId(), "Ciao", LocalDateTime.now()));
     }
 
@@ -183,7 +191,7 @@ class MessageRulesH2Test {
         List<Message> chat = messageService.conversationWith(mario);
 
         assertEquals(1, chat.size());
-        assertEquals("Laura a Mario", chat.get(0).getBody());
+        assertEquals("Laura a Mario", chat.get(0).getText());
         assertEquals(laura.getId(), chat.get(0).getSender().getId());
         assertEquals(mario.getId(), chat.get(0).getRecipient().getId());
         assertNotNull(chat.get(0).getSentAt());
@@ -230,6 +238,6 @@ class MessageRulesH2Test {
     }
 
     private static List<String> bodies(List<Message> chat) {
-        return chat.stream().map(Message::getBody).toList();
+        return chat.stream().map(Message::getText).toList();
     }
 }
