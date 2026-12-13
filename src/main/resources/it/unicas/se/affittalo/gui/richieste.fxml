@@ -8,9 +8,10 @@
 <?import javafx.scene.layout.VBox?>
 
 <!--
-  «Le mie richieste» (task #125, user story #14, criterion 10). As for the
-  details of a listing (task #103), MainController shows it in the centre of
-  the main window instead of the list; «Torna all'elenco» puts the list back.
+  The requests sent (task #125, user story #14, criterion 10). Since task #171
+  this is the content of the tab «Richieste inviate» of «Il mio profilo»:
+  Navigator loads it and ProfileController puts it in the tab, so the page
+  parts (title, subtitle, «Torna all'elenco») are gone; the profile has them.
   The columns are not sortable: the order is the one of BookingService,
   the most recent request first.
   Task #195: the column «Pagamento» and, under the table, the button «Paga»
@@ -18,16 +19,9 @@
 -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.MyRequestsController"
-      styleClass="pagina-centrata" alignment="TOP_CENTER" spacing="12">
+      spacing="12">
 
-    <HBox maxWidth="800">
-        <Button text="Torna all'elenco" styleClass="secondario" onAction="#onBack"/>
-    </HBox>
-
-    <VBox styleClass="scheda" spacing="12" maxWidth="800" VBox.vgrow="ALWAYS">
-
-        <Label text="Le mie richieste" styleClass="titolo-pagina"/>
-        <Label text="Le richieste di noleggio che hai inviato, dalla più recente." styleClass="sottotitolo"/>
+    <VBox spacing="12" VBox.vgrow="ALWAYS">
 
         <TableView fx:id="requestTable" VBox.vgrow="ALWAYS">
             <columnResizePolicy>

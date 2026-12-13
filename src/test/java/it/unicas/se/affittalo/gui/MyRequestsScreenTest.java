@@ -10,6 +10,7 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,7 +33,7 @@ import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import javafx.fxml.FXML;
 
-@DisplayName("«Le mie richieste» (task #125)")
+@DisplayName("«Richieste inviate» (task #125, moved into the profile by task #171)")
 class MyRequestsScreenTest {
 
     private static final String FXML_FOLDER = "/it/unicas/se/affittalo/gui/";
@@ -73,26 +74,48 @@ class MyRequestsScreenTest {
         }
 
         @Test
-        @DisplayName("«Torna all'elenco» goes back to the list")
-        void backButton() {
-            assertEquals("#onBack", byText(requestsFxml, "Button", "Torna all'elenco").getAttribute("onAction"));
+        @DisplayName("inside the tab there is no «Torna all'elenco» and no page title: the profile has them")
+        void noPageParts() {
+            assertTrue(allElements(requestsFxml).stream().noneMatch(e -> e.hasAttribute("text")
+                    && List.of("Torna all'elenco", "Le mie richieste").contains(e.getAttribute("text"))));
+            assertTrue(allElements(requestsFxml).stream()
+                    .noneMatch(e -> "#onBack".equals(e.getAttribute("onAction"))));
+        }
+
+        @Test
+        @DisplayName("the table, the column «Pagamento» and «Paga» of task #195 are still there")
+        void paymentPartsKept() {
+            assertEquals("Pagamento", byId(requestsFxml, "paymentColumn").getAttribute("text"));
+            assertEquals("#onPay", byId(requestsFxml, "payButton").getAttribute("onAction"));
+            assertEquals("TableView", byId(requestsFxml, "requestTable").getTagName());
         }
     }
 
     @Nested
-    @DisplayName("the button in the top bar of principale.fxml")
+    @DisplayName("the top bar of principale.fxml (user story #156, criterion 8)")
     class TopBar {
 
         @Test
-        @DisplayName("«Le mie richieste» is in the top bar and opens the section")
-        void button() {
-            Element button = byId(mainFxml, "myRequestsButton");
-            assertEquals(MyRequestsController.MY_REQUESTS_BUTTON, button.getAttribute("text"));
-            assertEquals("#onMyRequests", button.getAttribute("onAction"));
+        @DisplayName("«Le mie richieste» is not in the top bar any more")
+        void noButton() {
+            assertTrue(allElements(mainFxml).stream().noneMatch(e -> "Le mie richieste".equals(e.getAttribute("text"))
+                    || "myRequestsButton".equals(e.getAttribute("fx:id"))
+                    || "#onMyRequests".equals(e.getAttribute("onAction"))));
         }
 
         @Test
-        @DisplayName("MainController has the field and the handler of the button")
+        @DisplayName("MainController and Navigator have no code left for the old button")
+        void noCodeLeft() {
+            assertTrue(Arrays.stream(MainController.class.getDeclaredMethods())
+                    .noneMatch(m -> m.getName().equals("onMyRequests")));
+            assertTrue(Arrays.stream(MainController.class.getDeclaredFields())
+                    .noneMatch(f -> f.getName().equals("myRequestsButton")));
+            assertTrue(Arrays.stream(Navigator.class.getDeclaredMethods())
+                    .noneMatch(m -> m.getName().equals("openMyRequests")));
+        }
+
+        @Test
+        @DisplayName("MainController has a field and a handler for every fx:id and onAction left")
         void wiredToMainController() {
             assertTrue(missingFields(MainController.class, mainFxml).isEmpty(),
                     "fx:id missing in principale.fxml: " + missingFields(MainController.class, mainFxml));
@@ -215,12 +238,5 @@ class MyRequestsScreenTest {
                 .filter(e -> fxId.equals(e.getAttribute("fx:id")))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No node with fx:id " + fxId));
-    }
-
-    private static Element byText(Document fxml, String tag, String text) {
-        return allElements(fxml).stream()
-                .filter(e -> e.getTagName().equals(tag) && text.equals(e.getAttribute("text")))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No " + tag + " with text «" + text + "»"));
     }
 }

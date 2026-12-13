@@ -19,8 +19,6 @@ public class MainController {
     @FXML
     private Button publishButton;
 
-    @FXML
-    private Button myRequestsButton;
 
     @FXML
     private Button logoutButton;
@@ -76,7 +74,6 @@ public class MainController {
 
         userName.setText(user.map(u -> u.getFirstName() + " " + u.getLastName()).orElse(""));
         Forms.setShown(userName, loggedIn);
-        Forms.setShown(myRequestsButton, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);
         // Task #146: «Pubblica annuncio» stays enabled for everyone (user story
@@ -97,8 +94,10 @@ public class MainController {
     }
 
     /**
-     * Task #125: «Le mie richieste» takes the place of the list, as the details
-     * of a listing do (task #103); «Torna all'elenco» puts the list back.
+     * Task #169: a click on the name opens «Il mio profilo» in place of the
+     * list. Since task #171 the requests sent are a tab of the profile, so the
+     * top bar has no «Le mie richieste» button any more (user story #156,
+     * criterion 8).
      */
     @FXML
     private void onProfile() {
@@ -112,11 +111,6 @@ public class MainController {
 
     private void showDetailsFromProfile(Item item) {
         listContainer.getChildren().setAll(navigator.openItemDetail(item, this::showProfile));
-    }
-
-    @FXML
-    private void onMyRequests() {
-        listContainer.getChildren().setAll(navigator.openMyRequests(this::showList));
     }
 
     @FXML
