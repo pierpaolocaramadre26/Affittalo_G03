@@ -174,6 +174,22 @@ public class BookingService {
     }
 
     /**
+     * True if the logged-in user can still accept or reject this request
+     * (task #176, user story #151, criterion 2): it is PENDING («In attesa»)
+     * and the logged-in user owns the item. «Accetta» and «Rifiuta» are
+     * enabled only when this returns true. Like {@link #canPay} it reads only
+     * the booking in memory: {@link #accept} and {@link #reject} check again
+     * against the database.
+     */
+    public boolean canAnswer(Booking booking) {
+        Optional<User> user = auth.currentUser();
+        return booking != null
+                && booking.getStatus() == BookingStatus.PENDING
+                && user.isPresent()
+                && isOwner(user.get(), booking.getItem());
+    }
+
+    /**
      * Simulated payment of a confirmed booking (task #193, user story #164).
      *
      * <p>The steps:

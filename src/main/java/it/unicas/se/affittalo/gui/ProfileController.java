@@ -62,6 +62,12 @@ public class ProfileController {
     private VBox sentRequestsBox;
 
     @FXML
+    private Tab receivedRequestsTab;
+
+    @FXML
+    private VBox receivedRequestsBox;
+
+    @FXML
     private TableView<Item> listingTable;
 
     @FXML
@@ -132,6 +138,15 @@ public class ProfileController {
     public void showSentRequests(Parent requests) {
         VBox.setVgrow(requests, Priority.ALWAYS);
         sentRequestsBox.getChildren().setAll(requests);
+    }
+
+    /**
+     * Task #176: puts the requests received (richieste-ricevute.fxml, loaded
+     * by Navigator) in the tab «Richieste ricevute», as for the requests sent.
+     */
+    public void showReceivedRequests(Parent requests) {
+        VBox.setVgrow(requests, Priority.ALWAYS);
+        receivedRequestsBox.getChildren().setAll(requests);
     }
 
     @FXML

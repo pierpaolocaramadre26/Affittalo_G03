@@ -154,6 +154,9 @@ public class Navigator {
         // the profile, so a request just sent is already there.
         controller.showSentRequests(load(MyRequestsController.FXML_FILE,
                 new MyRequestsController(bootstrap.service(BookingService.class))));
+        // Task #176: the requests received go in their own tab in the same way.
+        controller.showReceivedRequests(load(ReceivedRequestsController.FXML_FILE,
+                new ReceivedRequestsController(bootstrap.service(BookingService.class))));
         return profile;
     }
 
