@@ -15,7 +15,7 @@
       fx:controller="it.unicas.se.affittalo.gui.PublishController"
       styleClass="modulo" spacing="6" prefWidth="540">
 
-    <Label text="Pubblica un annuncio" styleClass="titolo-pagina"/>
+    <Label fx:id="pageTitle" text="Pubblica un annuncio" styleClass="titolo-pagina"/>
     <Label text="I campi con * sono obbligatori" styleClass="suggerimento"/>
 
     <Label text="Titolo *" styleClass="etichetta"/>
@@ -76,6 +76,6 @@
 
     <HBox spacing="10" alignment="CENTER_RIGHT">
         <Button text="Annulla" styleClass="secondario" cancelButton="true" onAction="#onCancel"/>
-        <Button text="Pubblica" styleClass="primario" defaultButton="true" onAction="#onPublish"/>
+        <Button fx:id="publishButton" text="Pubblica" styleClass="primario" defaultButton="true" onAction="#onPublish"/>
     </HBox>
 </VBox>
