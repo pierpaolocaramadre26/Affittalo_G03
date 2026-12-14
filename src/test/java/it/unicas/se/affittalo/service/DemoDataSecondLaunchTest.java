@@ -25,6 +25,7 @@ import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
+import it.unicas.se.affittalo.repository.MessageRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -85,6 +86,8 @@ class DemoDataSecondLaunchTest {
         assertTrue(first.bookings() >= 5, "bookings after the first launch: " + first.bookings());
         // Every item has at least one photo (task #140).
         assertTrue(first.photos() >= first.items(), "photos after the first launch: " + first.photos());
+        // The chats between demo users (task #168).
+        assertTrue(first.messages() > 0, "no messages after the first launch");
 
         app = PersistenceBootstrap.start(args);
         Counts second = Counts.of(app);
@@ -153,10 +156,11 @@ class DemoDataSecondLaunchTest {
 
     /**
      * The four counts the guide asks to compare, plus periods and bookings
-     * (task #101) and photos (task #140). A record gives equals and a readable toString.
+     * (task #101), photos (task #140) and messages (task #168). A record gives
+     * equals and a readable toString.
      */
     private record Counts(long cities, long categories, long users, long items,
-                          long availabilities, long bookings, long photos) {
+                          long availabilities, long bookings, long photos, long messages) {
 
         static Counts of(PersistenceBootstrap app) {
             return new Counts(
@@ -166,7 +170,8 @@ class DemoDataSecondLaunchTest {
                     app.service(ItemRepository.class).count(),
                     app.service(AvailabilityRepository.class).count(),
                     app.service(BookingRepository.class).count(),
-                    app.service(ItemPhotoRepository.class).count());
+                    app.service(ItemPhotoRepository.class).count(),
+                    app.service(MessageRepository.class).count());
         }
     }
 }

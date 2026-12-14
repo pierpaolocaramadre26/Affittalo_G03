@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -36,6 +37,7 @@ import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
+import it.unicas.se.affittalo.model.Message;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
@@ -43,6 +45,7 @@ import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
+import it.unicas.se.affittalo.repository.MessageRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -58,6 +61,11 @@ import it.unicas.se.affittalo.repository.UserRepository;
  * five items have a gallery, and the items shown first in the list have
  * photos of their own.
  *
+ * <p>The tests marked #168 (user story #162, criterion 7) check the requests
+ * in waiting, the rentals already started or concluded and the chats between
+ * demo users. They load with a fixed moment, {@link #NOW}, so the expected
+ * times of the messages do not depend on the clock either.
+ *
  * <p>Spring may already have run the loader at startup, so each test first
  * empties the tables: every test starts from a new, empty database. The test
  * transaction is rolled back at the end, as always with {@code @DataJpaTest}.
@@ -70,6 +78,12 @@ class CaricatoreDatiDemoTest {
     /** The day passed to {@code load(LocalDate)}: "+0" in the CSV files. */
     private static final LocalDate TODAY = LocalDate.of(2027, 3, 1);
 
+    /** The moment passed to {@code load(LocalDateTime)}: messages are sent «minuti fa» before it. */
+    private static final LocalDateTime NOW = TODAY.atTime(10, 30);
+
+    /** The demo user of the README, owner of many items. */
+    private static final String DEMO_USER = "mario.rossi@example.com";
+
     @Autowired private CaricatoreDatiDemo loader;
     @Autowired private CityRepository cities;
     @Autowired private CategoryRepository categories;
@@ -78,11 +92,14 @@ class CaricatoreDatiDemoTest {
     @Autowired private AvailabilityRepository availabilities;
     @Autowired private BookingRepository bookings;
     @Autowired private ItemPhotoRepository photos;
+    @Autowired private MessageRepository messages;
     @Autowired private PasswordEncoder encoder;
 
     @BeforeEach
     void emptyDatabase() {
-        // Bookings, periods and photos first: they point to the items (foreign keys).
+        // Messages first: they point to the users (task #168).
+        // Then bookings, periods and photos: they point to the items (foreign keys).
+        messages.deleteAllInBatch();
         bookings.deleteAllInBatch();
         photos.deleteAllInBatch();
         availabilities.deleteAllInBatch();
@@ -114,9 +131,11 @@ class CaricatoreDatiDemoTest {
         long periodCount = availabilities.count();
         long bookingCount = bookings.count();
         long photoCount = photos.count();
+        long messageCount = messages.count();
 
         assertFalse(loader.load());
 
+        assertEquals(messageCount, messages.count());
         assertEquals(photoCount, photos.count());
         assertEquals(itemCount, items.count());
         assertEquals(periodCount, availabilities.count());
@@ -153,21 +172,21 @@ class CaricatoreDatiDemoTest {
     // ---------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("#101: periods and at least 5 confirmed bookings are loaded")
+    @DisplayName("#101: periods and at least 5 confirmed bookings are loaded; only PENDING, CONFIRMED, COMPLETED (#168)")
     void loadsPeriodsAndConfirmedBookings() {
         assertTrue(loader.load(TODAY));
 
         assertTrue(availabilities.count() > 0, "no periods");
         assertTrue(bookings.countByStatus(BookingStatus.CONFIRMED) >= 5,
                 "confirmed bookings: " + bookings.countByStatus(BookingStatus.CONFIRMED));
+        Set<BookingStatus> allowed = Set.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.COMPLETED);
         for (Booking booking : bookings.findAll()) {
-            assertEquals(BookingStatus.CONFIRMED, booking.getStatus(), booking.toString());
-            assertEquals("Confermata", booking.getStatus().getLabel());
+            assertTrue(allowed.contains(booking.getStatus()), booking.toString());
         }
     }
 
     @Test
-    @DisplayName("#101: dates are counted from the day of the load (\"+0\" = today), never in the past")
+    @DisplayName("#101: dates are counted from the day of the load (\"+0\" = today); the past only for rentals (#168)")
     void datesAreRelativeToToday() {
         loader.load(TODAY);
 
@@ -176,12 +195,20 @@ class CaricatoreDatiDemoTest {
         assertEquals(TODAY, first.getStartDate());
         assertEquals(TODAY.plusDays(20), first.getEndDate());
 
-        // Rules of #4 and #14: no period and no booking starts before today.
-        for (Availability period : availabilities.findAll()) {
-            assertFalse(period.getStartDate().isBefore(TODAY), period.toString());
-        }
+        // Task #168: a period starts in the past only to hold a rental that
+        // already started or is concluded, booked when the period was open.
+        Set<Long> itemsWithPastRental = new HashSet<>();
         for (Booking booking : bookings.findAll()) {
-            assertFalse(booking.getStartDate().isBefore(TODAY), booking.toString());
+            if (booking.getStartDate().isBefore(TODAY)) {
+                assertTrue(booking.getStatus() == BookingStatus.CONFIRMED
+                        || booking.getStatus() == BookingStatus.COMPLETED, booking.toString());
+                itemsWithPastRental.add(booking.getItem().getId());
+            }
+        }
+        for (Availability period : availabilities.findAll()) {
+            if (period.getStartDate().isBefore(TODAY)) {
+                assertTrue(itemsWithPastRental.contains(period.getItem().getId()), period.toString());
+            }
         }
     }
 
@@ -243,12 +270,16 @@ class CaricatoreDatiDemoTest {
     }
 
     @Test
-    @DisplayName("#101: two confirmed bookings of the same item never share a day (#14, criterion 5)")
+    @DisplayName("#101: two confirmed or concluded bookings of the same item never share a day (#14, criterion 5)")
     void confirmedBookingsDoNotOverlap() {
         loader.load(TODAY);
 
         Map<Long, List<Booking>> byItem = new HashMap<>();
         for (Booking booking : bookings.findAll()) {
+            // Requests in waiting may share days with each other, as in the app (#168).
+            if (booking.getStatus() == BookingStatus.PENDING) {
+                continue;
+            }
             byItem.computeIfAbsent(booking.getItem().getId(), id -> new ArrayList<>()).add(booking);
         }
         // At least one item has two bookings, otherwise this test would prove nothing.
@@ -292,6 +323,140 @@ class CaricatoreDatiDemoTest {
         assertTrue(CaricatoreDatiDemo.overlap(d1, d9, d5, d6));
         assertFalse(CaricatoreDatiDemo.overlap(d1, d5, d6, d9));
         assertFalse(CaricatoreDatiDemo.overlap(d6, d9, d1, d5));
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Task #168: requests in waiting, rentals started or concluded, messages (user story #162, criterion 7)
+    // ---------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("#168: some requests «In attesa», some confirmed rentals already started, some «Concluse»")
+    void loadsRequestsStartedAndConcludedRentals() {
+        loader.load(NOW);
+
+        List<Booking> all = bookings.findAll();
+        long pending = all.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
+        long started = all.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED
+                && b.getStartDate().isBefore(TODAY)).count();
+        long concluded = all.stream().filter(b -> b.getStatus() == BookingStatus.COMPLETED).count();
+
+        assertTrue(pending >= 3, "requests in waiting: " + pending);
+        assertTrue(started >= 2, "confirmed rentals already started: " + started);
+        assertTrue(concluded >= 2, "concluded rentals: " + concluded);
+        assertEquals("In attesa", BookingStatus.PENDING.getLabel());
+        assertEquals("Conclusa", BookingStatus.COMPLETED.getLabel());
+    }
+
+    @Test
+    @DisplayName("#168: a request in waiting starts today or later, is not paid and is not on confirmed days")
+    void requestsInWaitingFollowTheRulesOfTheRequest() {
+        loader.load(NOW);
+
+        List<Booking> all = bookings.findAll();
+        for (Booking request : all) {
+            if (request.getStatus() != BookingStatus.PENDING) {
+                continue;
+            }
+            assertFalse(request.getStartDate().isBefore(TODAY), "starts in the past: " + request);
+            assertFalse(request.isPaid(), "paid: " + request);
+            for (Booking other : all) {
+                if (other.getStatus() == BookingStatus.CONFIRMED
+                        && other.getItem().getId().equals(request.getItem().getId())) {
+                    assertFalse(CaricatoreDatiDemo.overlap(request.getStartDate(), request.getEndDate(),
+                            other.getStartDate(), other.getEndDate()), request + " and " + other);
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("#168: a concluded rental ended before today and was paid")
+    void concludedRentalsAreOverAndPaid() {
+        loader.load(NOW);
+
+        for (Booking booking : bookings.findAll()) {
+            if (booking.getStatus() == BookingStatus.COMPLETED) {
+                assertTrue(booking.getEndDate().isBefore(TODAY), booking.toString());
+                assertTrue(booking.isPaid(), booking.toString());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("#168: the demo user sees requests received «In attesa» and chats with other users")
+    void demoUserSeesReceivedRequestsAndChats() {
+        loader.load(NOW);
+        User demo = users.findByEmail(DEMO_USER).orElseThrow();
+
+        // The tab «Richieste ricevute» (task #176) reads this query.
+        List<Booking> received = bookings.findByItemOwnerIdOrderByRequestedAtDesc(demo.getId());
+        assertTrue(received.stream().anyMatch(b -> b.getStatus() == BookingStatus.PENDING),
+                "no request in waiting for " + DEMO_USER);
+
+        // The other users the demo user has a chat with.
+        Set<Long> partners = new HashSet<>();
+        for (Message message : messages.findAll()) {
+            if (message.getSender().getId().equals(demo.getId())) {
+                partners.add(message.getRecipient().getId());
+            } else if (message.getRecipient().getId().equals(demo.getId())) {
+                partners.add(message.getSender().getId());
+            }
+        }
+        assertTrue(partners.size() >= 2, "chats of " + DEMO_USER + ": " + partners.size());
+        for (Long partner : partners) {
+            assertFalse(messages.findChat(demo.getId(), partner).isEmpty());
+        }
+    }
+
+    @Test
+    @DisplayName("#168: 2 or 3 chats between demo users, every message sent before the load")
+    void twoOrThreeChats() {
+        loader.load(NOW);
+
+        Set<String> pairs = new HashSet<>();
+        for (Message message : messages.findAll()) {
+            long a = Math.min(message.getSender().getId(), message.getRecipient().getId());
+            long b = Math.max(message.getSender().getId(), message.getRecipient().getId());
+            assertNotEquals(a, b, message.toString());
+            pairs.add(a + "-" + b);
+            assertFalse(message.getSentAt().isAfter(NOW), message.toString());
+        }
+        assertTrue(pairs.size() >= 2 && pairs.size() <= 3, "chats: " + pairs.size());
+    }
+
+    @Test
+    @DisplayName("#168: a message is sent «minuti fa» minutes before the load; a chat opens with the text of #152")
+    void sendingTimeIsCountedBackFromTheLoad() {
+        loader.load(NOW);
+        User sara = users.findByEmail("sara.ricci@example.com").orElseThrow();
+        User mario = users.findByEmail(DEMO_USER).orElseThrow();
+
+        // First line of messaggi.csv: Sara writes to Mario 1500 minutes before the load.
+        List<Message> chat = messages.findChat(sara.getId(), mario.getId());
+        Message first = chat.get(0);
+        assertEquals(NOW.minusMinutes(1500), first.getSentAt());
+        assertEquals(sara.getId(), first.getSender().getId());
+        Item drill = items.findAll().stream()
+                .filter(item -> item.getTitle().equals("Trapano a percussione Bosch")).findFirst().orElseThrow();
+        // Criterion 5 of #152: the text already in the field when the chat is opened from a listing.
+        assertEquals(MessageService.firstTextFor(drill), first.getText());
+    }
+
+    @Test
+    @DisplayName("#168: a message is read once its recipient wrote after it; the last ones are still unread")
+    void readWhenAnswered() {
+        loader.load(NOW);
+        List<Message> all = messages.findAll();
+
+        for (Message message : all) {
+            boolean answered = all.stream().anyMatch(other ->
+                    other.getSender().getId().equals(message.getRecipient().getId())
+                            && other.getRecipient().getId().equals(message.getSender().getId())
+                            && other.getSentAt().isAfter(message.getSentAt()));
+            assertEquals(answered, message.isRead(), message.toString());
+        }
+        // The demo user has something new to read.
+        assertTrue(all.stream().anyMatch(m -> !m.isRead() && m.getRecipient().getEmail().equals(DEMO_USER)));
     }
 
     // ---------------------------------------------------------------------------------

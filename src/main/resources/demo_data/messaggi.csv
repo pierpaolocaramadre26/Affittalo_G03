@@ -1,0 +1,15 @@
+email_mittente;email_destinatario;testo;minuti_fa
+sara.ricci@example.com;mario.rossi@example.com;Ciao, ti scrivo per il tuo annuncio «Trapano a percussione Bosch».;1500
+sara.ricci@example.com;mario.rossi@example.com;Mi servirebbe per tre giorni per montare dei pensili in cucina. Le punte per il cemento sono comprese?;1498
+mario.rossi@example.com;sara.ricci@example.com;Ciao Sara! Sì, nella valigetta ci sono punte da 6, 8 e 10 mm per muro e cemento.;1320
+sara.ricci@example.com;mario.rossi@example.com;Perfetto, ho appena inviato la richiesta. Posso passare a ritirarlo la mattina del primo giorno?;45
+mario.rossi@example.com;laura.bianchi@example.com;Ciao, ti scrivo per il tuo annuncio «Drone DJI Mini 3».;20160
+mario.rossi@example.com;laura.bianchi@example.com;È la prima volta che uso un drone: le batterie sono già cariche alla consegna?;20155
+laura.bianchi@example.com;mario.rossi@example.com;Ciao Mario! Sì, te le do cariche, sono tre. Ti lascio anche una scheda di memoria.;19800
+mario.rossi@example.com;laura.bianchi@example.com;Riconsegnato tutto, grazie mille! Le riprese del lago sono venute benissimo.;14300
+laura.bianchi@example.com;mario.rossi@example.com;Mi fa piacere! Ho visto anche la nuova richiesta per l'avvitatore, ti rispondo stasera.;120
+luca.colombo@example.com;mario.rossi@example.com;Ciao, ti scrivo per il tuo annuncio «Xbox Series X».;5000
+luca.colombo@example.com;mario.rossi@example.com;Nel noleggio ci sono anche due controller?;4990
+mario.rossi@example.com;luca.colombo@example.com;Ciao Luca, sì: due controller con le batterie ricaricabili e il cavo HDMI.;4700
+luca.colombo@example.com;mario.rossi@example.com;Tutto funziona alla grande. Te la riporto l'ultimo giorno del noleggio in serata, va bene?;300
+mario.rossi@example.com;luca.colombo@example.com;Va benissimo, a presto!;280

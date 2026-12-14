@@ -8,6 +8,8 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -31,6 +33,7 @@ import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
+import it.unicas.se.affittalo.model.Message;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
@@ -38,13 +41,15 @@ import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
+import it.unicas.se.affittalo.repository.MessageRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
 
 /**
  * Loads the demo data on the first launch, when the database is empty
  * (user story #90, task #92; periods and bookings added by task #101 of user
- * story #96).
+ * story #96; requests in waiting, rentals started or concluded and messages
+ * added by task #168 of user story #162).
  *
  * <p>Spring calls {@link #run} once, right after the context has started:
  * that is what {@link ApplicationRunner} means. The data comes from the CSV
@@ -55,7 +60,9 @@ import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
  *       {@code oggetti.csv} (task #91);</li>
  *   <li>{@code disponibilita.csv}: the periods in which an item can be
  *       rented (task #101);</li>
- *   <li>{@code prenotazioni.csv}: bookings already confirmed (task #101).</li>
+ *   <li>{@code prenotazioni.csv}: requests in waiting, confirmed bookings
+ *       (some already started) and concluded rentals (tasks #101, #168);</li>
+ *   <li>{@code messaggi.csv}: a few chats between demo users (task #168).</li>
  * </ol>
  *
  * <h2>Photos (task #140)</h2>
@@ -81,11 +88,14 @@ import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
  *
  * <h2>Dates relative to today</h2>
  * <p>Periods and bookings do not contain real dates but a number of days from
- * the day of the load: {@code +3} means "today + 3 days". This way the demo
- * data never expires: whenever the database is created, the periods start
- * today or later and the bookings are in the future, as the rules of user
- * stories #4 and #14 require («Il periodo non può iniziare nel passato», «Il
- * noleggio non può iniziare nel passato»).
+ * the day of the load: {@code +3} means "today + 3 days", {@code -3} "three
+ * days ago". This way the demo data never expires: whenever the database is
+ * created, the requests in waiting are in the future, as the rules of user
+ * stories #4 and #14 require («Il noleggio non può iniziare nel passato»),
+ * and the rentals already started or concluded (task #168, criterion 7 of
+ * #162) are in the past. A period that starts in the past is the period in
+ * which such a rental was booked. Messages, in the same way, are sent a
+ * number of minutes before the load.
  *
  * <h2>The demo data follows the same rules as real data</h2>
  * <p>Periods and bookings are used to try user story #9 (criteria 2 and 3:
@@ -96,9 +106,15 @@ import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
  * <ul>
  *   <li>two periods of the same item overlap;</li>
  *   <li>a booking falls, even partly, outside every period of its item;</li>
- *   <li>two confirmed bookings of the same item overlap, even by one day;</li>
+ *   <li>two confirmed or concluded bookings of the same item overlap, even by
+ *       one day;</li>
+ *   <li>a request in waiting starts in the past, or falls on days of a
+ *       confirmed booking of the same item (the app would refuse it with
+ *       «Date già prenotate»);</li>
+ *   <li>a concluded rental has not ended before today, or is not paid;</li>
  *   <li>the renter is the owner of the item;</li>
- *   <li>a date is not in the form {@code +N}.</li>
+ *   <li>a message is written to oneself, or by or to an unknown user;</li>
+ *   <li>a date is not in the form {@code +N} or {@code -N}.</li>
  * </ul>
  * The date order (end not before start) is checked by the constructors of
  * {@link Availability} and {@link Booking}, as for the items.
@@ -128,12 +144,13 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     private final AvailabilityRepository availabilities;
     private final BookingRepository bookings;
     private final ItemPhotoRepository photos;
+    private final MessageRepository messages;
     private final PasswordEncoder passwordEncoder;
 
     public CaricatoreDatiDemo(CityRepository cities, CategoryRepository categories, UserRepository users,
                               ItemRepository items, AvailabilityRepository availabilities,
                               BookingRepository bookings, ItemPhotoRepository photos,
-                              PasswordEncoder passwordEncoder) {
+                              MessageRepository messages, PasswordEncoder passwordEncoder) {
         this.cities = cities;
         this.categories = categories;
         this.users = users;
@@ -141,6 +158,7 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         this.availabilities = availabilities;
         this.bookings = bookings;
         this.photos = photos;
+        this.messages = messages;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -153,7 +171,7 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
 
     /**
      * Loads the demo data if the {@code users} table is empty, with the dates
-     * of periods and bookings counted from today.
+     * of periods and bookings counted from today and the messages from now.
      *
      * @return {@code true} if the data was loaded, {@code false} if the
      *         database already had users and nothing was done
@@ -161,18 +179,32 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
      */
     @Transactional
     public boolean load() {
-        return load(LocalDate.now());
+        return load(LocalDateTime.now());
     }
 
     /**
      * Same as {@link #load()}, with the day the relative dates start from.
      * The tests pass a fixed day, so they do not depend on the clock (a test
      * that runs across midnight would otherwise see two different "today").
+     * The messages are counted back from noon of that day.
      *
      * @param today the day that {@code +0} stands for
      */
     @Transactional
     public boolean load(LocalDate today) {
+        return load(today.atTime(LocalTime.NOON));
+    }
+
+    /**
+     * Same as {@link #load()}, with the moment the relative dates and times
+     * start from (task #168): its day is {@code +0} for periods and bookings,
+     * and a message sent "30 minutes ago" gets {@code now} minus 30 minutes.
+     *
+     * @param now the moment of the load
+     */
+    @Transactional
+    public boolean load(LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
         if (users.count() > 0) {
             LOG.info("Dati dimostrativi non caricati: il database contiene già degli utenti");
             return false;
@@ -186,13 +218,17 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         Map<String, Item> itemByTitle = loadItems(cityByKey, categoryByName, photoOfCategory, userByEmail);
         Map<Item, List<Availability>> periodsByItem = loadAvailabilities(itemByTitle, today);
         int bookingCount = loadBookings(itemByTitle, userByEmail, periodsByItem, today);
+        int messageCount = loadMessages(userByEmail, now);
 
         long millis = (System.nanoTime() - start) / 1_000_000;
         int periodCount = periodsByItem.values().stream().mapToInt(List::size).sum();
         LOG.info("Dati dimostrativi caricati in {} ms: {} comuni, {} categorie, {} utenti, {} oggetti, "
-                        + "{} foto, {} periodi di disponibilità, {} prenotazioni ({} confermate)",
+                        + "{} foto, {} periodi di disponibilità, {} prenotazioni ({} in attesa, {} confermate, "
+                        + "{} concluse), {} messaggi",
                 millis, cityByKey.size(), categoryByName.size(), userByEmail.size(), itemByTitle.size(),
-                photos.count(), periodCount, bookingCount, bookings.countByStatus(BookingStatus.CONFIRMED));
+                photos.count(), periodCount, bookingCount, bookings.countByStatus(BookingStatus.PENDING),
+                bookings.countByStatus(BookingStatus.CONFIRMED), bookings.countByStatus(BookingStatus.COMPLETED),
+                messageCount);
         return true;
     }
 
@@ -340,6 +376,9 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
      *
      * <p>Each line is one period of an item; an item can have more lines, or
      * none (it then never appears in a search with dates, user story #9).
+     * A period can start in the past ({@code -N}, task #168) when it holds a
+     * rental already started or concluded: it is the period in which that
+     * rental was booked. For the searches only the days from today count.
      *
      * @return the saved periods grouped by item, used by
      *         {@link #loadBookings} to check that every booking falls inside one
@@ -370,25 +409,42 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     }
 
     /**
-     * prenotazioni.csv: titolo_oggetto;email_noleggiatore;inizio;fine;stato;pagata (task #101, #193).
+     * prenotazioni.csv: titolo_oggetto;email_noleggiatore;inizio;fine;stato;pagata (tasks #101, #193, #168).
      *
      * <p>Each booking is created as a real one would be: {@link Booking}
      * copies price and deposit from the item and computes the total, and the
-     * status starts as PENDING. For the lines with status CONFIRMED the loader
-     * then calls {@link Booking#confirm()}. Only PENDING and CONFIRMED are
-     * accepted: the other statuses (rejected, in progress, completed,
-     * cancelled) need dates in the past or a story still to come (#15).
+     * status starts as PENDING. Then the loader takes it, line by line, along
+     * the same path as the app:
+     * <ul>
+     *   <li>PENDING («In attesa», task #168): nothing more. The request starts
+     *       today or later, and its days are free of confirmed bookings,
+     *       otherwise the app would refuse it («Il noleggio non può iniziare
+     *       nel passato», «Date già prenotate»). Two requests in waiting can
+     *       share days, as in the app: accepting one rejects the other (#176);</li>
+     *   <li>CONFIRMED: {@link Booking#confirm()}. The dates can be in the past
+     *       (task #168): a rental already started, still to be concluded with
+     *       the two confirmations of the return (a later story);</li>
+     *   <li>COMPLETED («Conclusa», task #168): confirm(), pay(), then
+     *       {@link Booking#complete()}. The rental ended before today and was
+     *       paid, so these bookings can be used for the reviews.</li>
+     * </ul>
+     * The other statuses (rejected, in progress, cancelled) are not accepted.
      *
      * <p>The column «pagata» ("si" or "no", task #193) marks the confirmed
      * bookings already paid: the loader calls {@link Booking#pay()} after
      * confirm(), the same path as a real payment. A PENDING booking cannot
-     * be paid, so "si" on a PENDING line is an error in the file.
+     * be paid, so "si" on a PENDING line is an error in the file, and "no" on
+     * a COMPLETED line too.
      *
      * @return the number of bookings saved
      */
     private int loadBookings(Map<String, Item> itemByTitle, Map<String, User> userByEmail,
                              Map<Item, List<Availability>> periodsByItem, LocalDate today) {
-        Map<Item, List<Booking>> confirmedByItem = new HashMap<>();
+        // The bookings that occupy the item: confirmed (also started) and concluded.
+        Map<Item, List<Booking>> occupiedByItem = new HashMap<>();
+        // The requests in waiting, checked at the end against the confirmed
+        // bookings, which may come later in the file.
+        List<Map.Entry<Booking, Row>> pending = new ArrayList<>();
         List<Booking> toSave = new ArrayList<>();
         for (Row row : read("prenotazioni.csv", 6)) {
             Item item = row.lookup(itemByTitle, itemKey(row.get(0)), "oggetto");
@@ -417,29 +473,105 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                 throw row.error("date fuori dai periodi di disponibilità dell'oggetto");
             }
 
-            if (status == BookingStatus.CONFIRMED) {
-                // No two confirmed bookings of an item on the same day (criterion 5 of #14).
-                List<Booking> confirmed = confirmedByItem.computeIfAbsent(item, key -> new ArrayList<>());
-                for (Booking other : confirmed) {
-                    if (overlap(booking.getStartDate(), booking.getEndDate(),
-                            other.getStartDate(), other.getEndDate())) {
-                        throw row.error("date sovrapposte a un'altra prenotazione confermata dello stesso oggetto");
-                    }
-                }
-                booking.confirm();
-                confirmed.add(booking);
+            // A PENDING booking cannot be paid, a concluded one must be (task #168).
+            if (paid && status == BookingStatus.PENDING) {
+                throw row.error("solo una prenotazione confermata può essere già pagata");
+            }
+            if (!paid && status == BookingStatus.COMPLETED) {
+                throw row.error("una prenotazione conclusa deve essere pagata");
             }
 
-            // Already paid (task #193): only a confirmed booking can be paid.
-            if (paid) {
-                if (status != BookingStatus.CONFIRMED) {
-                    throw row.error("solo una prenotazione confermata può essere già pagata");
+            if (status == BookingStatus.PENDING) {
+                // The rule of the request (#14): it cannot start in the past.
+                if (booking.getStartDate().isBefore(today)) {
+                    throw row.error("una richiesta in attesa non può iniziare nel passato");
                 }
-                booking.pay();
+                pending.add(Map.entry(booking, row));
+            } else {
+                // No two rentals of an item on the same day (criterion 5 of #14).
+                List<Booking> occupied = occupiedByItem.computeIfAbsent(item, key -> new ArrayList<>());
+                for (Booking other : occupied) {
+                    if (overlap(booking.getStartDate(), booking.getEndDate(),
+                            other.getStartDate(), other.getEndDate())) {
+                        throw row.error("date sovrapposte a un'altra prenotazione confermata o conclusa "
+                                + "dello stesso oggetto");
+                    }
+                }
+                occupied.add(booking);
+                booking.confirm();
+                if (paid) {
+                    booking.pay();
+                }
+                if (status == BookingStatus.COMPLETED) {
+                    // Concluded: the rental is over (task #168).
+                    if (!booking.getEndDate().isBefore(today)) {
+                        throw row.error("una prenotazione conclusa deve finire prima di oggi");
+                    }
+                    booking.complete();
+                }
             }
             toSave.add(booking);
         }
+
+        // A request in waiting on days already confirmed would be refused by
+        // the app («Date già prenotate»), so it cannot be in the demo data.
+        for (Map.Entry<Booking, Row> entry : pending) {
+            Booking request = entry.getKey();
+            for (Booking other : occupiedByItem.getOrDefault(request.getItem(), List.of())) {
+                if (overlap(request.getStartDate(), request.getEndDate(), other.getStartDate(), other.getEndDate())) {
+                    throw entry.getValue().error("richiesta in attesa su date già prenotate dello stesso oggetto");
+                }
+            }
+        }
         bookings.saveAll(toSave);
+        return toSave.size();
+    }
+
+    /**
+     * messaggi.csv: email_mittente;email_destinatario;testo;minuti_fa (task #168).
+     *
+     * <p>Each line is one message, sent {@code minuti_fa} minutes before
+     * {@code now}. The messages between the same two users, in either
+     * direction, are one chat (user story #152), so the file holds a few
+     * chats; the order of the lines does not matter, the chat is sorted by
+     * the time of sending. The text cannot contain ';', the separator.
+     *
+     * <p>Each message goes through the constructor of {@link Message}, so a
+     * blank text, a text of more than 1000 characters or a message to
+     * oneself stops the load with the line.
+     *
+     * <p>Read or not (criterion 2 of #162): a message is read when its
+     * recipient wrote again in the same chat after it, because they must
+     * have opened the chat to answer. So the last messages of a chat, those
+     * still without an answer, are unread, as in a real chat.
+     *
+     * @return the number of messages saved
+     */
+    private int loadMessages(Map<String, User> userByEmail, LocalDateTime now) {
+        List<Message> toSave = new ArrayList<>();
+        for (Row row : read("messaggi.csv", 4)) {
+            User sender = row.lookup(userByEmail, row.get(0).toLowerCase(Locale.ROOT), "mittente");
+            User recipient = row.lookup(userByEmail, row.get(1).toLowerCase(Locale.ROOT), "destinatario");
+            // A chat is between two users (criterion 4 of #162). Emails are unique.
+            if (sender.getEmail().equals(recipient.getEmail())) {
+                throw row.error("mittente e destinatario sono lo stesso utente");
+            }
+            try {
+                toSave.add(new Message(sender, recipient, row.get(2), now.minusMinutes(row.minutes(3))));
+            } catch (IllegalArgumentException wrong) {
+                throw row.error(wrong.getMessage());
+            }
+        }
+        for (Message message : toSave) {
+            boolean answered = toSave.stream().anyMatch(other ->
+                    other.getSender() == message.getRecipient()
+                            && other.getRecipient() == message.getSender()
+                            && other.getSentAt().isAfter(message.getSentAt()));
+            if (answered) {
+                message.markAsRead();
+            }
+        }
+        messages.saveAll(toSave);
         return toSave.size();
     }
 
@@ -507,14 +639,26 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
 
         /**
          * A date written as days from today: "+0" is today, "+3" is three days
-         * later. Negative numbers are refused, so no demo date is in the past.
+         * later, "-3" three days ago (task #168: rentals already started or
+         * concluded). Whether a date may be in the past is checked by the
+         * caller, which knows the status of the booking.
          */
         LocalDate relativeDate(int column, LocalDate today) {
             String text = get(column);
-            if (!text.matches("\\+\\d{1,4}")) {
-                throw error("data non valida: \"" + text + "\" (attesa nella forma +N, giorni da oggi)");
+            if (!text.matches("[+-]\\d{1,4}")) {
+                throw error("data non valida: \"" + text + "\" (attesa nella forma +N o -N, giorni da oggi)");
             }
-            return today.plusDays(Long.parseLong(text.substring(1)));
+            long days = Long.parseLong(text.substring(1));
+            return text.startsWith("-") ? today.minusDays(days) : today.plusDays(days);
+        }
+
+        /** «minuti_fa» of messaggi.csv (task #168): a whole number of minutes, 0 or more. */
+        long minutes(int column) {
+            String text = get(column);
+            if (!text.matches("\\d{1,6}")) {
+                throw error("minuti non validi: \"" + text + "\" (atteso un numero intero, 0 o più)");
+            }
+            return Long.parseLong(text);
         }
 
         /**
@@ -538,12 +682,16 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
             return names;
         }
 
-        /** "CONFIRMED" or "PENDING", the names of {@link BookingStatus} as in the database. */
+        /**
+         * "PENDING", "CONFIRMED" or "COMPLETED" (the last added by task #168),
+         * the names of {@link BookingStatus} as in the database.
+         */
         BookingStatus status(int column) {
             String text = get(column).toUpperCase(Locale.ROOT);
-            if (!text.equals(BookingStatus.CONFIRMED.name()) && !text.equals(BookingStatus.PENDING.name())) {
+            if (!text.equals(BookingStatus.PENDING.name()) && !text.equals(BookingStatus.CONFIRMED.name())
+                    && !text.equals(BookingStatus.COMPLETED.name())) {
                 throw error("stato non ammesso nei dati dimostrativi: \"" + get(column)
-                        + "\" (ammessi CONFIRMED e PENDING)");
+                        + "\" (ammessi PENDING, CONFIRMED e COMPLETED)");
             }
             return BookingStatus.valueOf(text);
         }
