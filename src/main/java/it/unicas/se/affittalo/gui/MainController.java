@@ -72,7 +72,12 @@ public class MainController {
         Optional<User> user = auth.currentUser();
         boolean loggedIn = user.isPresent();
 
-        userName.setText(user.map(u -> u.getFirstName() + " " + u.getLastName()).orElse(""));
+        // First and last name of the logged-in user; empty if nobody is logged in.
+        String name = "";
+        if (user.isPresent()) {
+            name = user.get().getFirstName() + " " + user.get().getLastName();
+        }
+        userName.setText(name);
         Forms.setShown(userName, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);

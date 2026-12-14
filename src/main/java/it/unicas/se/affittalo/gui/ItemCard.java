@@ -93,7 +93,11 @@ public class ItemCard extends VBox {
             return placeholder;
         }
         Image image = new Image(new ByteArrayInputStream(bytes));
-        return image.isError() || image.getWidth() <= 0 ? placeholder : image;
+        // Bytes that are not a readable image: the placeholder is shown instead.
+        if (image.isError() || image.getWidth() <= 0) {
+            return placeholder;
+        }
+        return image;
     }
 
     static Rectangle2D topViewport(double imageWidth, double imageHeight, double boxWidth, double boxHeight) {

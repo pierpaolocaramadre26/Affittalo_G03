@@ -235,7 +235,12 @@ class BookingServiceTest {
     @CsvSource({ "1, 1, 1", "1, 3, 3", "1, 7, 7", "28, 3, 6" })
     @DisplayName("days are counted with ChronoUnit.DAYS.between(start, end) + 1")
     void days(int startDay, int endDay, long expected) {
-        LocalDate start = LocalDate.of(2026, startDay > endDay ? 11 : 12, startDay);
+        // A start day after the end day means the rental starts in November.
+        int startMonth = 12;
+        if (startDay > endDay) {
+            startMonth = 11;
+        }
+        LocalDate start = LocalDate.of(2026, startMonth, startDay);
         LocalDate end = LocalDate.of(2026, 12, endDay);
 
         assertEquals(expected, BookingService.days(start, end));

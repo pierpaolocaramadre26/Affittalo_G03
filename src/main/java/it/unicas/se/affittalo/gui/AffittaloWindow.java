@@ -75,7 +75,12 @@ public class AffittaloWindow extends Application {
 
     private String[] rawArguments() {
         Parameters parameters = getParameters();
-        List<String> raw = parameters == null ? List.of() : parameters.getRaw();
+        List<String> raw;
+        if (parameters == null) {
+            raw = List.of();
+        } else {
+            raw = parameters.getRaw();
+        }
         return raw.toArray(String[]::new);
     }
 

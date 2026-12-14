@@ -2,9 +2,10 @@ package it.unicas.se.affittalo.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -168,11 +169,18 @@ public class MessageService {
     public List<ChatSummary> myChats() throws NotLoggedInException {
         User user = currentUser();
         try {
-            Map<Long, Long> unreadBySender = messages.countUnreadBySender(user.getId()).stream()
-                    .collect(Collectors.toMap(UnreadCount::senderId, UnreadCount::unread));
-            return messages.findLastOfEachChat(user.getId()).stream()
-                    .map(last -> chatSummaryOf(user, last, unreadBySender))
-                    .toList();
+            // How many unread messages each user has sent: sender id -> count.
+            Map<Long, Long> unreadBySender = new HashMap<>();
+            for (UnreadCount count : messages.countUnreadBySender(user.getId())) {
+                unreadBySender.put(count.senderId(), count.unread());
+            }
+
+            // One row per chat, built from the last message of that chat.
+            List<ChatSummary> chats = new ArrayList<>();
+            for (Message last : messages.findLastOfEachChat(user.getId())) {
+                chats.add(chatSummaryOf(user, last, unreadBySender));
+            }
+            return chats;
         } catch (DataAccessException | TransactionException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
@@ -197,7 +205,14 @@ public class MessageService {
     }
 
     private static ChatSummary chatSummaryOf(User user, Message last, Map<Long, Long> unreadBySender) {
-        User other = Message.isSameUser(user, last.getSender()) ? last.getRecipient() : last.getSender();
+        // The other user of the chat: if I sent the last message it is the
+        // recipient, otherwise it is the sender.
+        User other;
+        if (Message.isSameUser(user, last.getSender())) {
+            other = last.getRecipient();
+        } else {
+            other = last.getSender();
+        }
         return new ChatSummary(other, preview(last.getText()), last.getSentAt(),
                 unreadBySender.getOrDefault(other.getId(), 0L));
     }

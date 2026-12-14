@@ -2,15 +2,14 @@ package it.unicas.se.affittalo.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
@@ -103,8 +102,14 @@ public class SearchService {
      */
     public List<Item> filter(Category category, City city) {
         // The repository works with ids; null stays null and means "no filter".
-        Long categoryId = category == null ? null : category.getId();
-        Long cityId = city == null ? null : city.getId();
+        Long categoryId = null;
+        if (category != null) {
+            categoryId = category.getId();
+        }
+        Long cityId = null;
+        if (city != null) {
+            cityId = city.getId();
+        }
         try {
             return items.findActiveByCategoryAndCity(categoryId, cityId);
         } catch (DataAccessException | TransactionException unreachable) {
@@ -148,11 +153,16 @@ public class SearchService {
 
         // The ids of the listings, once each. A listing not yet saved has no id
         // and therefore no photo in the database: it is simply left out.
-        List<Long> ids = shown == null ? List.of() : shown.stream()
-                .map(Item::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
+        List<Long> ids = new ArrayList<>();
+        if (shown != null) {
+            for (Item item : shown) {
+                Long id = item.getId();
+                // Skipped: no id (not saved yet) or already in the list.
+                if (id != null && !ids.contains(id)) {
+                    ids.add(id);
+                }
+            }
+        }
 
         // No listing, no question to the database ("Nessun annuncio trovato").
         if (ids.isEmpty()) {
@@ -173,16 +183,35 @@ public class SearchService {
     }
 
     public List<Item> search(SearchFilters filters) throws InvalidSearchException {
-        SearchFilters chosen = filters == null ? SearchFilters.none() : filters;
+        // No filters given: the same as an empty search form.
+        SearchFilters chosen;
+        if (filters == null) {
+            chosen = SearchFilters.none();
+        } else {
+            chosen = filters;
+        }
         check(chosen);
         String keyword = normalize(chosen.keyword());
 
-        List<Item> found = filter(chosen.category(), chosen.city()).stream()
-                .filter(item -> keyword.isEmpty() || contains(item, keyword))
-                // «Prezzo minimo»: the bound is included, a listing at exactly the minimum is kept.
-                .filter(item -> chosen.minPrice() == null || item.getPricePerDay().compareTo(chosen.minPrice()) >= 0)
-                .filter(item -> chosen.maxPrice() == null || item.getPricePerDay().compareTo(chosen.maxPrice()) <= 0)
-                .toList();
+        // The listings of the chosen category and city, then only those that
+        // also match the keyword and the prices.
+        List<Item> found = new ArrayList<>();
+        for (Item item : filter(chosen.category(), chosen.city())) {
+            // No keyword: every listing matches.
+            boolean keywordOk = keyword.isEmpty() || contains(item, keyword);
+
+            // «Prezzo minimo»: the bound is included, a listing at exactly the minimum is kept.
+            boolean minPriceOk = chosen.minPrice() == null
+                    || item.getPricePerDay().compareTo(chosen.minPrice()) >= 0;
+
+            // «Prezzo massimo»: the bound is included as well.
+            boolean maxPriceOk = chosen.maxPrice() == null
+                    || item.getPricePerDay().compareTo(chosen.maxPrice()) <= 0;
+
+            if (keywordOk && minPriceOk && maxPriceOk) {
+                found.add(item);
+            }
+        }
         if (!chosen.hasDates() || found.isEmpty()) {
             return found;
         }
@@ -220,7 +249,10 @@ public class SearchService {
     }
 
     static String normalize(String keyword) {
-        return keyword == null ? "" : keyword.trim().toLowerCase(Locale.ITALIAN);
+        if (keyword == null) {
+            return "";
+        }
+        return keyword.trim().toLowerCase(Locale.ITALIAN);
     }
 
     static boolean contains(Item item, String keyword) {
@@ -229,14 +261,37 @@ public class SearchService {
     }
 
     private List<Item> freeBetween(List<Item> found, LocalDate from, LocalDate to) {
-        List<Long> ids = found.stream().map(Item::getId).toList();
-        Map<Long, List<Availability>> periods = availabilities.findByItemIdInOrderByStartDateAsc(ids).stream()
-                .collect(Collectors.groupingBy(period -> period.getItem().getId()));
+        // 1. The ids of the listings found.
+        List<Long> ids = new ArrayList<>();
+        for (Item item : found) {
+            ids.add(item.getId());
+        }
+
+        // 2. Their availability periods, grouped by listing:
+        //    listing id -> its periods (already in date order).
+        Map<Long, List<Availability>> periods = new HashMap<>();
+        for (Availability period : availabilities.findByItemIdInOrderByStartDateAsc(ids)) {
+            Long itemId = period.getItem().getId();
+            if (!periods.containsKey(itemId)) {
+                periods.put(itemId, new ArrayList<>());
+            }
+            periods.get(itemId).add(period);
+        }
+
+        // 3. The listings with a booking that overlaps the chosen dates.
         Set<Long> booked = new HashSet<>(
                 bookings.findItemIdsBookedBetween(ids, from, to, BookingService.BLOCKING_STATUSES));
-        return found.stream()
-                .filter(item -> !booked.contains(item.getId()))
-                .filter(item -> AvailabilityService.covers(periods.getOrDefault(item.getId(), List.of()), from, to))
-                .toList();
+
+        // 4. Kept: not booked, and available for the whole period.
+        List<Item> free = new ArrayList<>();
+        for (Item item : found) {
+            boolean alreadyBooked = booked.contains(item.getId());
+            List<Availability> itemPeriods = periods.getOrDefault(item.getId(), List.of());
+            boolean available = AvailabilityService.covers(itemPeriods, from, to);
+            if (!alreadyBooked && available) {
+                free.add(item);
+            }
+        }
+        return free;
     }
 }

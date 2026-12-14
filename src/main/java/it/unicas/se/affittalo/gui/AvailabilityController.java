@@ -190,7 +190,10 @@ public class AvailabilityController {
     }
 
     static String formatDate(LocalDate date) {
-        return date == null ? "" : DATE.format(date);
+        if (date == null) {
+            return "";
+        }
+        return DATE.format(date);
     }
 
     static String describePeriod(LocalDate start, LocalDate end) {
@@ -199,7 +202,10 @@ public class AvailabilityController {
 
     static String describeDays(LocalDate start, LocalDate end) {
         long days = ChronoUnit.DAYS.between(start, end) + 1;
-        return days == 1 ? "1 giorno" : days + " giorni";
+        if (days == 1) {
+            return "1 giorno";
+        }
+        return days + " giorni";
     }
 
     private final class AvailableDayCell extends DateCell {

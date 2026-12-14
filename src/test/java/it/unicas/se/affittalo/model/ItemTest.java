@@ -46,7 +46,7 @@ class ItemTest {
     @NullSource
     @ValueSource(strings = { "0", "0.00", "-0.01", "-5" })
     void refusesAPriceThatIsNotPositive(String price) {
-        BigDecimal value = price == null ? null : new BigDecimal(price);
+        BigDecimal value = amount(price);
 
         assertFalse(Item.isValidPricePerDay(value));
         assertThrows(IllegalArgumentException.class, () -> drill(value, BigDecimal.ZERO));
@@ -56,7 +56,7 @@ class ItemTest {
     @NullSource
     @ValueSource(strings = { "-0.01", "-1" })
     void refusesANegativeDeposit(String deposit) {
-        BigDecimal value = deposit == null ? null : new BigDecimal(deposit);
+        BigDecimal value = amount(deposit);
 
         assertFalse(Item.isValidDeposit(value));
         assertThrows(IllegalArgumentException.class, () -> drill(BigDecimal.TEN, value));
@@ -98,5 +98,13 @@ class ItemTest {
         assertFalse(item.isActive());
         item.reactivate();
         assertTrue(item.isActive());
+    }
+
+    /** The amount written as text, or null if there is no text (the "empty field" case). */
+    private static BigDecimal amount(String text) {
+        if (text == null) {
+            return null;
+        }
+        return new BigDecimal(text);
     }
 }

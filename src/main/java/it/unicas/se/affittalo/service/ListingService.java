@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -239,9 +238,11 @@ public class ListingService {
         // 3. Read again, change and save, in one transaction.
         try {
             return transaction.execute(status -> {
-                Item current = items.findById(item.getId())
-                        .filter(found -> !found.isDeleted())
-                        .orElseThrow(() -> new NotAllowed(NOT_YOUR_LISTING_TO_EDIT));
+                // The listing as it is now in the database: gone or deleted means refused.
+                Item current = items.findById(item.getId()).orElse(null);
+                if (current == null || current.isDeleted()) {
+                    throw new NotAllowed(NOT_YOUR_LISTING_TO_EDIT);
+                }
                 if (!isOwner(owner, current)) {
                     throw new NotAllowed(NOT_YOUR_LISTING_TO_EDIT);
                 }
@@ -335,10 +336,16 @@ public class ListingService {
      * @return the checked photos, in the same order (index = position)
      */
     private static List<CheckedPhoto> checkPhotos(List<Path> files) throws InvalidListingDataException {
-        int count = files == null ? 0 : files.size();
-        if (!ItemPhoto.isValidNumberOfPhotos(count)) {
-            throw new InvalidListingDataException(Field.PHOTOS,
-                    count < ItemPhoto.MIN_PHOTOS_PER_ITEM ? PHOTO_REQUIRED : TOO_MANY_PHOTOS);
+        // No list at all counts as zero photos.
+        int count = 0;
+        if (files != null) {
+            count = files.size();
+        }
+        if (count < ItemPhoto.MIN_PHOTOS_PER_ITEM) {
+            throw new InvalidListingDataException(Field.PHOTOS, PHOTO_REQUIRED);
+        }
+        if (count > ItemPhoto.MAX_PHOTOS_PER_ITEM) {
+            throw new InvalidListingDataException(Field.PHOTOS, TOO_MANY_PHOTOS);
         }
         List<CheckedPhoto> checked = new ArrayList<>(count);
         for (Path file : files) {
@@ -365,14 +372,28 @@ public class ListingService {
 
     /** The category as stored in the database, or a refusal if it does not exist (any more). */
     private Category findCategory(Category picked) {
-        Optional<Category> found = picked.getId() == null ? Optional.empty() : categories.findById(picked.getId());
-        return found.orElseThrow(() -> new Refused(Field.CATEGORY, CATEGORY_NOT_FOUND));
+        // A category without an id cannot be in the database.
+        Category found = null;
+        if (picked.getId() != null) {
+            found = categories.findById(picked.getId()).orElse(null);
+        }
+        if (found == null) {
+            throw new Refused(Field.CATEGORY, CATEGORY_NOT_FOUND);
+        }
+        return found;
     }
 
     /** The city as stored in the database, or a refusal if it does not exist. */
     private City findCity(City picked) {
-        Optional<City> found = picked.getId() == null ? Optional.empty() : cities.findById(picked.getId());
-        return found.orElseThrow(() -> new Refused(Field.CITY, CITY_NOT_FOUND));
+        // A city without an id cannot be in the database.
+        City found = null;
+        if (picked.getId() != null) {
+            found = cities.findById(picked.getId()).orElse(null);
+        }
+        if (found == null) {
+            throw new Refused(Field.CITY, CITY_NOT_FOUND);
+        }
+        return found;
     }
 
     /**
@@ -401,9 +422,14 @@ public class ListingService {
             return List.of();
         }
         try {
-            return transaction.execute(status -> photos.findByItemIdOrderByPositionAsc(item.getId()).stream()
-                    .map(ItemPhoto::getData)
-                    .toList());
+            return transaction.execute(status -> {
+                // Only the bytes of each photo, in the order of their position.
+                List<byte[]> originals = new ArrayList<>();
+                for (ItemPhoto photo : photos.findByItemIdOrderByPositionAsc(item.getId())) {
+                    originals.add(photo.getData());
+                }
+                return originals;
+            });
         } catch (DataAccessException | TransactionException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
@@ -484,9 +510,11 @@ public class ListingService {
         }
         try {
             return transaction.execute(status -> {
-                Item current = items.findById(item.getId())
-                        .filter(found -> !found.isDeleted())
-                        .orElseThrow(() -> new NotAllowed(NOT_YOUR_LISTING));
+                // The listing as it is now in the database: gone or deleted means refused.
+                Item current = items.findById(item.getId()).orElse(null);
+                if (current == null || current.isDeleted()) {
+                    throw new NotAllowed(NOT_YOUR_LISTING);
+                }
                 if (!isOwner(owner, current)) {
                     throw new NotAllowed(NOT_YOUR_LISTING);
                 }

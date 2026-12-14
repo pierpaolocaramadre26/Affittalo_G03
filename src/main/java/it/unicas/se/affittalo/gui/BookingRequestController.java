@@ -2,6 +2,7 @@ package it.unicas.se.affittalo.gui;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -259,12 +260,20 @@ public class BookingRequestController {
      * progress is kept. An empty list makes the table show {@link #NO_PERIODS}.
      */
     static List<Availability> bookablePeriods(List<Availability> periods, LocalDate today) {
-        return periods.stream()
-                .filter(period -> !period.getEndDate().isBefore(today))
-                .toList();
+        List<Availability> bookable = new ArrayList<>();
+        for (Availability period : periods) {
+            // A period already over cannot be booked; one in progress can.
+            if (!period.getEndDate().isBefore(today)) {
+                bookable.add(period);
+            }
+        }
+        return bookable;
     }
 
     static String describeDays(long days) {
-        return days == 1 ? "1 giorno" : days + " giorni";
+        if (days == 1) {
+            return "1 giorno";
+        }
+        return days + " giorni";
     }
 }

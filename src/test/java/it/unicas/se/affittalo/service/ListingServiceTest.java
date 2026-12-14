@@ -141,8 +141,7 @@ class ListingServiceTest {
 
     /** A form with the given price and deposit; the rest is valid. */
     private PublishRequest withAmounts(String price, String deposit) {
-        return request("Trapano Bosch", price == null ? null : new BigDecimal(price),
-                deposit == null ? null : new BigDecimal(deposit));
+        return request("Trapano Bosch", amount(price), amount(deposit));
     }
 
     /** A complete and valid form; each test changes only the field it is about. */
@@ -759,5 +758,13 @@ class ListingServiceTest {
                     () -> service.publish(valid()));
             assertEquals("Servizio non disponibile, riprova più tardi", failure.getMessage());
         }
+    }
+
+    /** The amount written as text, or null if there is no text (the "empty field" case). */
+    private static BigDecimal amount(String text) {
+        if (text == null) {
+            return null;
+        }
+        return new BigDecimal(text);
     }
 }

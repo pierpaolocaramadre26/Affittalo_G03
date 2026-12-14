@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Collection;
+import java.util.Optional;
 
 import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
@@ -84,14 +85,20 @@ final class Forms {
             picker.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(LocalDate date) {
-                    return date == null ? "" : DATE_SHOWN.format(date);
+                    if (date == null) {
+                        return "";
+                    }
+                    return DATE_SHOWN.format(date);
                 }
 
                 @Override
                 public LocalDate fromString(String text) {
                     // Blank text = no date. A wrong text throws DateTimeParseException:
                     // JavaFX catches it and puts back the previous value.
-                    return text == null || text.isBlank() ? null : LocalDate.parse(text.trim(), DATE_TYPED);
+                    if (text == null || text.isBlank()) {
+                        return null;
+                    }
+                    return LocalDate.parse(text.trim(), DATE_TYPED);
                 }
             });
             picker.getEditor().textProperty().addListener((property, before, now) -> {
@@ -211,7 +218,10 @@ final class Forms {
 
     /** Width in pixels of the text written with that font, without drawing it. */
     static double textWidth(String text, Font font) {
-        Text measure = new Text(text == null ? "" : text);
+        Text measure = new Text();
+        if (text != null) {
+            measure.setText(text);
+        }
         measure.setFont(font);
         return measure.getLayoutBounds().getWidth();
     }
@@ -271,8 +281,13 @@ final class Forms {
     static void applyStyle(Alert alert) {
         alert.setGraphic(null);
         for (ButtonType type : alert.getButtonTypes()) {
-            alert.getDialogPane().lookupButton(type).getStyleClass()
-                    .add(type.getButtonData().isCancelButton() ? "secondario" : "primario");
+            Node button = alert.getDialogPane().lookupButton(type);
+            // «Annulla» gets the secondary style, every other button the primary one.
+            if (type.getButtonData().isCancelButton()) {
+                button.getStyleClass().add("secondario");
+            } else {
+                button.getStyleClass().add("primario");
+            }
         }
     }
 
@@ -292,6 +307,13 @@ final class Forms {
         alert.setTitle("Affittalo");
         alert.setHeaderText(header);
         applyStyle(alert);
-        return alert.showAndWait().filter(ButtonType.OK::equals).isPresent();
+        // showAndWait returns the button pressed, or nothing if the window is
+        // closed with the X: only «OK» counts as a confirmation.
+        Optional<ButtonType> pressed = alert.showAndWait();
+        if (pressed.isPresent() && pressed.get() == ButtonType.OK) {
+            return true;
+        } else {
+            return false;
+        }
     }
 }

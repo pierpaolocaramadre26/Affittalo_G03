@@ -56,7 +56,13 @@ public final class AffittaloGuiApp {
 
     /** Explains on the console why the database is not reachable and what to do. */
     private static void explain(DatabaseUnavailableException unreachable) {
-        Throwable cause = unreachable.getCause() != null ? unreachable.getCause() : unreachable;
+        // The original error of the driver, if there is one; otherwise the exception itself.
+        Throwable cause;
+        if (unreachable.getCause() != null) {
+            cause = unreachable.getCause();
+        } else {
+            cause = unreachable;
+        }
         System.err.println();
         System.err.println("Affittalo cannot reach the database.");
         System.err.println("Technical detail: " + cause.getMessage());

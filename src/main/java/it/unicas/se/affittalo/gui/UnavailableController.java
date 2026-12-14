@@ -88,7 +88,11 @@ public class UnavailableController {
     /** While connecting: spinner on, button off (no double clicks), message hidden. */
     private void setConnecting(boolean connecting) {
         retryButton.setDisable(connecting);
-        retryButton.setText(connecting ? "Connessione in corso…" : "Riprova");
+        if (connecting) {
+            retryButton.setText("Connessione in corso…");
+        } else {
+            retryButton.setText("Riprova");
+        }
         Forms.setShown(progress, connecting);
         Forms.setShown(messageLabel, !connecting);
     }
