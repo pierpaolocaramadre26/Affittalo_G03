@@ -121,7 +121,7 @@ $env:SPRING_PROFILES_ACTIVE="h2"; .\mvnw.cmd javafx:run
 
 ## Demo data
 
-On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users, 201 items, 252 availability periods (151 items have at least one, the other 50 have none), 12 confirmed bookings and the photos of the items. Later launches find the users already there and load nothing.
+On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users, 201 items, 252 availability periods (151 items have at least one, the other 50 have none), 23 bookings (5 requests waiting for an answer, 15 confirmed of which 3 already started, 3 concluded), 14 messages in 3 chats and the photos of the items. Later launches find the users already there and load nothing.
 
 | File | Content |
 |:--|:--|
@@ -130,19 +130,20 @@ On the first launch with an empty database, the application loads demo data from
 | `utenti.csv` | first name, last name, email, municipality, province |
 | `oggetti.csv` | title, description, price per day, deposit, category, owner email, municipality, province, photos (optional) |
 | `disponibilita.csv` | item title, start, end of an availability period |
-| `prenotazioni.csv` | item title, renter email, start, end, status (`CONFIRMED`), paid (`si`/`no`) |
+| `prenotazioni.csv` | item title, renter email, start, end, status (`PENDING`, `CONFIRMED` or `COMPLETED`), paid (`si`/`no`) |
+| `messaggi.csv` | sender email, recipient email, text, minutes ago |
 
 The files are UTF-8, separated by `;`, with a header line.
 
 Every item has at least one photo, because the photo is required when publishing. The 25 items shown first in the list (the newest, all of the category «Feste ed eventi») have photos of their own in `foto/annunci/`, listed in the column `foto` of `oggetti.csv` and separated by `|` (the first is the cover); 16 of them have a gallery of 2 or 3 photos. The column is empty for the other items, which get the photo of their category from `foto/categorie/`. All the photos come from Wikimedia Commons under free licenses; authors and licenses are in `foto/CREDITI.md`.
 
-Periods and bookings use dates relative to the day of the load: `+0` is today, `+3` is three days later. The demo data never expires: whenever the database is created, periods start today or later and bookings are in the future. The loader also checks that the periods of an item do not overlap, that every booking falls inside a period of its item, that two confirmed bookings of the same item never share a day and that nobody rents their own item; a wrong line stops the load with the file name and the line number.
+Periods and bookings use dates relative to the day of the load: `+0` is today, `+3` is three days later, `-3` three days ago. The demo data never expires: whenever the database is created, the requests waiting for an answer are in the future, while the rentals already started (still to be concluded) and the concluded ones (paid, usable for the reviews) are in the past; a period starts in the past only when it holds one of those rentals. Messages are sent the given number of minutes before the load; a message is read when its recipient answered after it, so the last messages of a chat are unread. The loader also checks that the periods of an item do not overlap, that every booking falls inside a period of its item, that two confirmed or concluded bookings of the same item never share a day, that a request waiting for an answer starts today or later and is not on confirmed days, that a concluded rental ended before today and is paid, that nobody rents their own item and that nobody writes to themselves; a wrong line stops the load with the file name and the line number.
 
 > **Already have a MySQL database from an earlier version?** The loader only runs when the `users` table is empty, so a database filled before the periods and bookings were added will not get them, nor the photos. Empty it once with `docker compose down -v`, then `docker compose up -d` and launch the application again. With the H2 profile the database is new at every launch, so nothing needs to be done.
 
 > **Updating to the messages schema (task #166)?** With `ddl-auto=update` Hibernate adds new tables and columns but never changes a CHECK that already exists: the CHECK on `items.status` of an older database does not know `DELETED`, so deleting a listing would fail, and a `messages` table created before this version would keep the old columns. Run `docker compose down -v` once, then `docker compose up -d` and launch the application again: the schema is created from scratch, with the new CHECKs.
 
-Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`. The other accounts are listed in `utenti.csv`.
+Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`: he has requests waiting for an answer in «Richieste ricevute», a rental of his already started and one concluded, and chats with Sara Ricci, Laura Bianchi and Luca Colombo. The other accounts are listed in `utenti.csv`.
 
 ## Useful commands
 

@@ -167,6 +167,31 @@ public class Booking {
     }
 
     /**
+     * The rental is concluded: the booking goes to COMPLETED («Conclusa»).
+     *
+     * <p>Only a rental that was confirmed (CONFIRMED, or IN_PROGRESS when a
+     * later story uses it) can be concluded: a request still waiting, rejected
+     * or cancelled never became a rental. In the app the conclusion will come
+     * from the two confirmations of the return, owner and renter (a later
+     * story); for now only the demo data (task #168) calls this method, so
+     * its concluded bookings follow the same path as a real one: created
+     * PENDING, confirmed, paid, then concluded.
+     *
+     * <p>Like {@link #confirm()} it checks only the status: whether the
+     * dates are over and the booking is paid is up to the caller, because
+     * the entity does not read the clock.
+     *
+     * @throws IllegalStateException if the booking is not CONFIRMED or IN_PROGRESS
+     */
+    public void complete() {
+        if (status != BookingStatus.CONFIRMED && status != BookingStatus.IN_PROGRESS) {
+            throw new IllegalStateException("only a CONFIRMED or IN_PROGRESS booking can be completed, this one is "
+                    + status);
+        }
+        this.status = BookingStatus.COMPLETED;
+    }
+
+    /**
      * The renter pays the booking (simulated payment, task #193): the
      * payment date and time is saved in {@code paidAt}.
      *

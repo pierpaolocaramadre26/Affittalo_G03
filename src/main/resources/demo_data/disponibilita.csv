@@ -1,7 +1,7 @@
 titolo_oggetto;inizio;fine
 Trapano a percussione Bosch;+0;+20
 Trapano a percussione Bosch;+30;+44
-Avvitatore a batteria Makita 18V;+1;+26
+Avvitatore a batteria Makita 18V;-10;+26
 Smerigliatrice angolare 125 mm;+2;+32
 Smerigliatrice angolare 125 mm;+44;+58
 Seghetto alternativo;+4;+29
@@ -76,7 +76,7 @@ Flash Godox V860 III;+3;+28
 Flash Godox V860 III;+40;+54
 Fondale fotografico con supporto;+0;+20
 Fondale fotografico con supporto;+34;+48
-Drone DJI Mini 3;+1;+26
+Drone DJI Mini 3;-15;+26
 Drone DJI Air 2S;+2;+32
 Drone DJI Air 2S;+48;+62
 Gimbal per smartphone DJI Osmo;+4;+29
@@ -99,7 +99,7 @@ Proiettore Full HD Epson;+42;+56
 Telo per proiettore 100 pollici;+2;+32
 PlayStation 5 con due controller;+3;+23
 PlayStation 5 con due controller;+34;+48
-Xbox Series X;+0;+30
+Xbox Series X;-3;+30
 Xbox Series X;+43;+57
 Visore VR Meta Quest 3;+1;+21
 Cassa Bluetooth JBL PartyBox;+2;+27
@@ -112,7 +112,7 @@ Tablet iPad 10 generazione;+43;+57
 Monitor 27 pollici 4K;+3;+28
 Monitor 27 pollici 4K;+42;+56
 Stampante 3D Creality Ender 3;+4;+34
-E-reader Kindle Paperwhite;+0;+20
+E-reader Kindle Paperwhite;-25;+20
 E-reader Kindle Paperwhite;+36;+50
 Walkie talkie coppia;+2;+32
 Walkie talkie coppia;+43;+57
@@ -127,7 +127,7 @@ Lettore Blu-ray;+43;+57
 Climatizzatore portatile;+0;+25
 Climatizzatore portatile;+37;+51
 Mountain bike 29 pollici;+1;+31
-Bicicletta da corsa in carbonio;+2;+22
+Bicicletta da corsa in carbonio;-2;+22
 Bicicletta da corsa in carbonio;+36;+50
 Tavola SUP gonfiabile;+4;+34
 Tavola SUP gonfiabile;+50;+64
@@ -162,7 +162,7 @@ Monopattino elettrico Xiaomi;+31;+45
 Cargo bike elettrica;+3;+33
 Cargo bike elettrica;+45;+59
 Carrello appendice per auto;+4;+24
-Box da tetto 420 litri;+0;+25
+Box da tetto 420 litri;-8;+25
 Box da tetto 420 litri;+39;+53
 Catene da neve;+2;+22
 Catene da neve;+38;+52

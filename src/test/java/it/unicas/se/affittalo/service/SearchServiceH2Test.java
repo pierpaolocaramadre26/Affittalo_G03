@@ -31,6 +31,7 @@ import it.unicas.se.affittalo.repository.BookingRepository;
 import it.unicas.se.affittalo.repository.CategoryRepository;
 import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
+import it.unicas.se.affittalo.repository.MessageRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -64,6 +65,7 @@ class SearchServiceH2Test {
 
     @Autowired private SearchService service;
     @Autowired private TestEntityManager entityManager;
+    @Autowired private MessageRepository messages;
     @Autowired private BookingRepository bookings;
     @Autowired private AvailabilityRepository availabilities;
     @Autowired private ItemRepository items;
@@ -103,7 +105,9 @@ class SearchServiceH2Test {
     }
 
     private void emptyDatabase() {
-        // Bookings and periods first: they point to the items (foreign keys, task #101).
+        // Messages first: they point to the users (task #168, the demo data has some).
+        // Then bookings and periods: they point to the items (foreign keys, task #101).
+        messages.deleteAllInBatch();
         bookings.deleteAllInBatch();
         availabilities.deleteAllInBatch();
         items.deleteAllInBatch();
