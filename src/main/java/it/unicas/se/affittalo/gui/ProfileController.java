@@ -80,6 +80,9 @@ public class ProfileController {
     private TableColumn<Item, String> publishedColumn;
 
     @FXML
+    private Button editButton;
+
+    @FXML
     private Button deleteButton;
 
     @FXML
@@ -94,6 +97,7 @@ public class ProfileController {
     private Runnable back = () -> { };
     private Consumer<Item> itemSelected = item -> { };
     private Runnable listingDeleted = () -> { };
+    private Consumer<Item> editListing = item -> { };
 
     public ProfileController(AuthService auth, ListingService listings) {
         this.auth = auth;
@@ -108,9 +112,14 @@ public class ProfileController {
         itemSelected = handler == null ? item -> { } : handler;
     }
 
-    /** Runs after a listing has been deleted: the main window reads its list again. */
+    /** Runs after a listing has been deleted or changed: the main window reads its list again. */
     public void setOnListingDeleted(Runnable handler) {
         listingDeleted = handler == null ? () -> { } : handler;
+    }
+
+    /** Task #179: what «Modifica» does with the selected listing (Navigator opens the form). */
+    public void setOnEditListing(Consumer<Item> handler) {
+        editListing = handler == null ? item -> { } : handler;
     }
 
     @FXML
@@ -127,6 +136,7 @@ public class ProfileController {
         Forms.fitColumnsToContent(listingTable);
         listingTable.setRowFactory(table -> doubleClickRow());
         deleteButton.disableProperty().bind(listingTable.getSelectionModel().selectedItemProperty().isNull());
+        editButton.disableProperty().bind(listingTable.getSelectionModel().selectedItemProperty().isNull());
 
         reload();
     }
@@ -184,6 +194,33 @@ public class ProfileController {
         }
         reload();
         Forms.showError(doneLabel, ListingService.DELETED);
+        listingDeleted.run();
+    }
+
+    /**
+     * «Modifica» (task #179, user story #158, criterion 1): opens the publish
+     * form with the data of the selected listing. If the user saves,
+     * {@link #listingSaved()} runs; with «Annulla» nothing changes (criterion 5).
+     */
+    @FXML
+    private void onEdit() {
+        Item selected = listingTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        Forms.hideError(formError);
+        Forms.hideError(doneLabel);
+        editListing.accept(selected);
+    }
+
+    /**
+     * Task #179, criterion 7: called by the form only after the changes are
+     * saved in the database. The table is read again, so it shows the new
+     * data, then «Modifiche salvate» appears and the main list is read again.
+     */
+    public void listingSaved() {
+        reload();
+        Forms.showError(doneLabel, ListingService.CHANGES_SAVED);
         listingDeleted.run();
     }
 

@@ -1,7 +1,9 @@
 package it.unicas.se.affittalo.gui;
 
 import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -11,9 +13,11 @@ import java.util.Map;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.error.InvalidListingDataException;
 import it.unicas.se.affittalo.error.InvalidListingDataException.Field;
+import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.error.NotLoggedInException;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
+import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
@@ -46,6 +50,11 @@ public class PublishController {
     static final double PREVIEW_WIDTH = 90;
     static final double PREVIEW_HEIGHT = 70;
 
+    // Task #179: the texts of the form when it edits a listing instead of publishing one.
+    static final String EDIT_TITLE = "Modifica annuncio";
+    static final String SAVE_CHANGES = "Salva modifiche";
+    static final String PHOTO_NOT_COPIED = "Impossibile leggere la foto";
+
     @FXML private TextField titleField;
     @FXML private TextArea descriptionArea;
     @FXML private ComboBox<Category> categoryBox;
@@ -65,19 +74,40 @@ public class PublishController {
     @FXML private HBox photoBox;
     @FXML private Label photoError;
 
+    @FXML private Label pageTitle;
+    @FXML private Button publishButton;
+
     private final ListingService listings;
     private final CatalogService catalog;
     private final Runnable afterPublish;
+
+    /** Task #179: the listing to edit, or null when the form publishes a new one. */
+    private final Item editedItem;
 
     private final Map<Field, Control> fields = new EnumMap<>(Field.class);
     private final Map<Field, Label> fieldErrors = new EnumMap<>(Field.class);
 
     private final List<Path> photos = new ArrayList<>();
 
+    /** The form for a new listing («Pubblica»), as before task #179. */
     public PublishController(ListingService listings, CatalogService catalog, Runnable afterPublish) {
+        this(listings, catalog, null, afterPublish);
+    }
+
+    /**
+     * Task #179 (user story #158): the same form for an existing listing. With
+     * an item the fields and the photos start from its data and the button is
+     * «Salva modifiche» (criteria 1 and 4); with null it is the usual
+     * publish form.
+     *
+     * @param item       the listing to edit, or null for a new one
+     * @param afterSave  runs only after the data are saved in the database
+     */
+    public PublishController(ListingService listings, CatalogService catalog, Item item, Runnable afterSave) {
         this.listings = listings;
         this.catalog = catalog;
-        this.afterPublish = afterPublish;
+        this.editedItem = item;
+        this.afterPublish = afterSave;
     }
 
     @FXML
@@ -105,6 +135,59 @@ public class PublishController {
         } catch (DatabaseUnavailableException unreachable) {
             Forms.showError(formError, unreachable.getMessage());
         }
+
+        if (editedItem != null) {
+            fillFrom(editedItem);
+        }
+    }
+
+    /**
+     * Task #179, criterion 1: the form shows the current data of the listing.
+     * The ComboBoxes find the right row because Category and City are equal
+     * when their id is equal.
+     */
+    private void fillFrom(Item item) {
+        pageTitle.setText(EDIT_TITLE);
+        publishButton.setText(SAVE_CHANGES);
+        titleField.setText(item.getTitle());
+        descriptionArea.setText(item.getDescription());
+        categoryBox.setValue(item.getCategory());
+        cityBox.setValue(item.getCity());
+        priceField.setText(asText(item.getPricePerDay()));
+        depositField.setText(asText(item.getDeposit()));
+        try {
+            photos.addAll(savedPhotosAsFiles(item));
+        } catch (IOException notCopied) {
+            Forms.showError(photoError, PHOTO_NOT_COPIED);
+        } catch (DatabaseUnavailableException unreachable) {
+            Forms.showError(formError, unreachable.getMessage());
+        }
+        showPreviews();
+    }
+
+    /**
+     * The photos of the listing are in the database as bytes, but the form and
+     * PublishRequest work with files (those chosen with «Aggiungi foto»). So
+     * each saved photo is copied into a temporary file, in its order: the
+     * user can remove it or keep it, and on «Salva modifiche» the service
+     * reads it again like a new photo. The files are deleted when the app closes.
+     */
+    private List<Path> savedPhotosAsFiles(Item item) throws IOException {
+        List<Path> files = new ArrayList<>();
+        for (byte[] data : listings.photosOf(item)) {
+            // The service checks the extension: a PNG starts with the byte 0x89, a JPEG does not.
+            String extension = data.length > 0 && data[0] == (byte) 0x89 ? ".png" : ".jpg";
+            Path file = Files.createTempFile("affittalo-foto-", extension);
+            file.toFile().deleteOnExit();
+            Files.write(file, data);
+            files.add(file);
+        }
+        return files;
+    }
+
+    /** 12.50 → "12,50", as the user types it in the field. */
+    static String asText(BigDecimal amount) {
+        return amount == null ? "" : amount.toPlainString().replace('.', ',');
     }
 
     @FXML
@@ -120,27 +203,42 @@ public class PublishController {
             return;
         }
 
+        PublishRequest request = new PublishRequest(
+                titleField.getText(),
+                descriptionArea.getText(),
+                categoryBox.getValue(),
+                cityBox.getValue(),
+                price,
+                deposit,
+                List.copyOf(photos));
+
         try {
-            listings.publish(new PublishRequest(
-                    titleField.getText(),
-                    descriptionArea.getText(),
-                    categoryBox.getValue(),
-                    cityBox.getValue(),
-                    price,
-                    deposit,
-                    List.copyOf(photos)));
+            if (editedItem == null) {
+                listings.publish(request);
+            } else {
+                // Task #179: same checks and messages as publish (criterion 3).
+                listings.update(editedItem, request);
+            }
         } catch (InvalidListingDataException invalid) {
             showFieldError(invalid.getField(), invalid.getMessage());
             return;
         } catch (NotLoggedInException notLoggedIn) {
             Forms.showError(formError, notLoggedIn.getMessage());
             return;
+        } catch (ListingException notTheOwner) {
+            // Task #179, criterion 8: «Puoi modificare solo i tuoi annunci».
+            Forms.showError(formError, notTheOwner.getMessage());
+            return;
         } catch (DatabaseUnavailableException unreachable) {
             Forms.showError(formError, unreachable.getMessage());
             return;
         }
 
-        Forms.inform(stage(), ListingService.PUBLISHED, "Il tuo annuncio è ora visibile nell'elenco.");
+        // Task #179: after an edit no window; «Modifiche salvate» is shown by
+        // the profile, which runs afterSave (criterion 7).
+        if (editedItem == null) {
+            Forms.inform(stage(), ListingService.PUBLISHED, "Il tuo annuncio è ora visibile nell'elenco.");
+        }
         afterPublish.run();
         stage().close();
     }
