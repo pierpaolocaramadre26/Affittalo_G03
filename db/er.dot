@@ -1,6 +1,6 @@
 digraph ER {
   graph [rankdir=LR, fontname="Helvetica", nodesep=0.8, ranksep=1.2, bgcolor="white",
-         label="Affittalo – Data model (Sprint II)", labelloc=t, fontsize=18];
+         label="Affittalo – Data model (Sprint III)", labelloc=t, fontsize=18];
   node  [shape=plain, fontname="Helvetica", fontsize=11];
   edge  [fontname="Helvetica", fontsize=10, color="#444444"];
 
@@ -24,7 +24,7 @@ digraph ER {
    <tr><td align="left">description</td><td align="left">VARCHAR(1000)</td></tr>
    <tr><td align="left">price_per_day</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
    <tr><td align="left">deposit</td><td align="left">DECIMAL(8,2) CHECK &gt;= 0</td></tr>
-   <tr><td align="left">status</td><td align="left">VARCHAR(10) ACTIVE | SUSPENDED</td></tr>
+   <tr><td align="left">status</td><td align="left">VARCHAR(10) ACTIVE | SUSPENDED<br align="left"/>| DELETED</td></tr>
    <tr><td align="left">published_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
    <tr><td align="left" port="owner_id"><i>owner_id</i></td><td align="left">BIGINT FK → users</td></tr>
    <tr><td align="left" port="category_id"><i>category_id</i></td><td align="left">BIGINT FK → categories</td></tr>
@@ -85,8 +85,23 @@ digraph ER {
    <tr><td align="left">price_per_day</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
    <tr><td align="left">deposit</td><td align="left">DECIMAL(8,2) CHECK &gt;= 0</td></tr>
    <tr><td align="left">total</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
+   <tr><td align="left">paid_at</td><td align="left">TIMESTAMP (null = not paid)</td></tr>
    <tr><td align="left" colspan="2"><i>CHECK end_date &gt;= start_date</i></td></tr>
    <tr><td align="left" colspan="2"><i>INDEX (item_id, start_date, end_date)</i></td></tr>
+  </table>>];
+
+  messages [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#b5652f" colspan="2"><font color="white"><b>messages</b> (Message)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left" port="sender_id"><i>sender_id</i></td><td align="left">BIGINT FK → users</td></tr>
+   <tr><td align="left" port="recipient_id"><i>recipient_id</i></td><td align="left">BIGINT FK → users</td></tr>
+   <tr><td align="left">text</td><td align="left">VARCHAR(1000) NOT NULL</td></tr>
+   <tr><td align="left">sent_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
+   <tr><td align="left">is_read</td><td align="left">BOOLEAN NOT NULL</td></tr>
+   <tr><td align="left" colspan="2"><i>CHECK char_length(trim(text)) &gt; 0</i></td></tr>
+   <tr><td align="left" colspan="2"><i>CHECK sender_id &lt;&gt; recipient_id</i></td></tr>
+   <tr><td align="left" colspan="2"><i>INDEX (sender_id, recipient_id, sent_at)</i></td></tr>
   </table>>];
 
   users:pk:e      -> items:owner_id:w [label="owns\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
@@ -97,4 +112,6 @@ digraph ER {
   items:pk:e      -> availabilities:item_id:w [label="is available in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   items:pk:e      -> bookings:item_id:w [label="is booked in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   users:pk:e      -> bookings:renter_id:w [label="rents\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  users:pk:e      -> messages:sender_id:w [label="sends\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  users:pk:e      -> messages:recipient_id:w [label="receives\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
 }
