@@ -3,6 +3,8 @@ package it.unicas.se.affittalo.service;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -16,6 +18,7 @@ import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.Message;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.MessageRepository;
+import it.unicas.se.affittalo.repository.UnreadCount;
 
 /**
  * Sends messages and reads the chat between the logged-in user and another
@@ -25,8 +28,11 @@ import it.unicas.se.affittalo.repository.MessageRepository;
  * again every 5 seconds (criterion 10), and {@link #send} when the user
  * presses «Invia».
  *
+ * <p>The list of chats (task #190, user story #153) comes from {@link #myChats};
+ * {@link #markAsRead} is for when one of them is opened.
+ *
  * <h2>Why there is no {@code @Transactional}</h2>
- * <p>Each method does one write or one read, and the repository opens its own
+ * <p>Each method does one write or only reads, and the repository opens its own
  * transaction. As in {@link AuthService}: with {@code @Transactional} here, a
  * database that is down would fail inside Spring's proxy, before the
  * {@code catch} that turns it into the text of the criteria.
@@ -47,6 +53,12 @@ public class MessageService {
      * listings, this is the same rule checked again in the service.
      */
     public static final String TO_YOURSELF = "Non puoi scrivere a te stesso";
+
+    /**
+     * The list of chats shows only the first 50 characters of the last message
+     * (user story #153), followed by «…» if the message is longer.
+     */
+    public static final int PREVIEW_LENGTH = 50;
 
     private final MessageRepository messages;
     private final AuthService auth;
@@ -143,6 +155,59 @@ public class MessageService {
         } catch (DataAccessException | TransactionException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
+    }
+
+    /**
+     * The chats of the logged-in user, one row for every other user they have
+     * messages with, from the one with the most recent message (task #190,
+     * user story #153). Empty if they have no messages.
+     *
+     * @throws NotLoggedInException if nobody is logged in
+     * @throws DatabaseUnavailableException if the database does not answer
+     */
+    public List<ChatSummary> myChats() throws NotLoggedInException {
+        User user = currentUser();
+        try {
+            Map<Long, Long> unreadBySender = messages.countUnreadBySender(user.getId()).stream()
+                    .collect(Collectors.toMap(UnreadCount::senderId, UnreadCount::unread));
+            return messages.findLastOfEachChat(user.getId()).stream()
+                    .map(last -> chatSummaryOf(user, last, unreadBySender))
+                    .toList();
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
+     * Marks as read all the messages the logged-in user has received from
+     * {@code other} (task #190, user story #153). The messages sent to
+     * {@code other} do not change. Doing it twice changes nothing.
+     *
+     * @throws NotLoggedInException if nobody is logged in
+     * @throws DatabaseUnavailableException if the database does not answer
+     */
+    public void markAsRead(User other) throws NotLoggedInException {
+        User user = currentUser();
+        checkOther(other);
+        try {
+            messages.markAsRead(other.getId(), user.getId());
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    private static ChatSummary chatSummaryOf(User user, Message last, Map<Long, Long> unreadBySender) {
+        User other = Message.isSameUser(user, last.getSender()) ? last.getRecipient() : last.getSender();
+        return new ChatSummary(other, preview(last.getText()), last.getSentAt(),
+                unreadBySender.getOrDefault(other.getId(), 0L));
+    }
+
+    /** Counts the characters as {@link Message#length}, so an emoji is never cut in half. */
+    private static String preview(String text) {
+        if (Message.length(text) <= PREVIEW_LENGTH) {
+            return text;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, PREVIEW_LENGTH)) + "…";
     }
 
     private static void checkOther(User other) {
