@@ -54,6 +54,12 @@ public class MessageService {
      */
     public static final String TO_YOURSELF = "Non puoi scrivere a te stesso";
 
+    /**
+     * The list of chats shows only the first 50 characters of the last message
+     * (user story #153), followed by «…» if the message is longer.
+     */
+    public static final int PREVIEW_LENGTH = 50;
+
     private final MessageRepository messages;
     private final AuthService auth;
     private final Clock clock;
@@ -192,8 +198,16 @@ public class MessageService {
 
     private static ChatSummary chatSummaryOf(User user, Message last, Map<Long, Long> unreadBySender) {
         User other = Message.isSameUser(user, last.getSender()) ? last.getRecipient() : last.getSender();
-        return new ChatSummary(other, last.getText(), last.getSentAt(),
+        return new ChatSummary(other, preview(last.getText()), last.getSentAt(),
                 unreadBySender.getOrDefault(other.getId(), 0L));
+    }
+
+    /** Counts the characters as {@link Message#length}, so an emoji is never cut in half. */
+    private static String preview(String text) {
+        if (Message.length(text) <= PREVIEW_LENGTH) {
+            return text;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, PREVIEW_LENGTH)) + "…";
     }
 
     private static void checkOther(User other) {
