@@ -2,7 +2,9 @@ package it.unicas.se.affittalo.gui;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -15,6 +17,7 @@ import it.unicas.se.affittalo.service.AvailabilityService;
 import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.MessageService;
 import it.unicas.se.affittalo.service.SearchService;
 import it.unicas.se.affittalo.service.UserRegistrationService;
 import javafx.fxml.FXMLLoader;
@@ -33,6 +36,11 @@ public class Navigator {
     private final Stage stage;
     private final Scene scene;
     private final PersistenceBootstrap bootstrap;
+
+    // Task #188, criterion 4: one chat per user. The open chat windows, by the
+    // id of the other user, so contacting them again brings the same window to
+    // the front instead of opening a second one.
+    private final Map<Long, Stage> openChats = new HashMap<>();
 
     public Navigator(Stage stage, PersistenceBootstrap bootstrap) {
         this.stage = stage;
@@ -174,6 +182,49 @@ public class Navigator {
         } catch (DatabaseUnavailableException unreachable) {
             return List.of();
         }
+    }
+
+    /**
+     * The chat with {@code other} (task #188, user story #152), in a window of
+     * its own that does not block the main window. {@code fromItem} is the
+     * listing it is opened from («Contatta», task #189), or null.
+     */
+    public void openChat(User other, Item fromItem) {
+        openChat(other, fromItem, () -> { });
+    }
+
+    /**
+     * As {@link #openChat(User, Item)}; {@code onClose} runs when the window is
+     * closed, so the list of chats of task #192 can read the unread counts again.
+     */
+    public void openChat(User other, Item fromItem, Runnable onClose) {
+        if (!bootstrap.service(AuthService.class).isLoggedIn()) {
+            openLoginInvite(MessageService.NOT_LOGGED_IN);
+            return;
+        }
+        Stage already = openChats.get(other.getId());
+        if (already != null) {
+            already.toFront();
+            already.requestFocus();
+            return;
+        }
+        ChatController controller = new ChatController(bootstrap.service(MessageService.class), other, fromItem);
+        Stage chat = new Stage();
+        chat.initOwner(stage);
+        chat.setTitle(ChatController.windowTitle(other));
+        Scene chatScene = new Scene(load(ChatController.FXML_FILE, controller));
+        chatScene.getStylesheets().add(styleSheet());
+        chat.setScene(chatScene);
+        chat.setOnHidden(event -> {
+            controller.stopRefreshing();
+            openChats.remove(other.getId());
+            if (onClose != null) {
+                onClose.run();
+            }
+        });
+        openChats.put(other.getId(), chat);
+        chat.show();
+        controller.startRefreshing();
     }
 
     public void openBookingRequest(Item item) {
