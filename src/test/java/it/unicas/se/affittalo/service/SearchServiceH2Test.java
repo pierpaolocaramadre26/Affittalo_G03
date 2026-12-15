@@ -137,11 +137,17 @@ class SearchServiceH2Test {
 
     /** "Fai da te" → the category, empty → null (no filter), as a ComboBox with nothing selected. */
     private Category category(String name) {
-        return name == null ? null : Map.of("Fai da te", diy, "Campeggio", camping).get(name);
+        if (name == null) {
+            return null;
+        }
+        return Map.of("Fai da te", diy, "Campeggio", camping).get(name);
     }
 
     private City city(String name) {
-        return name == null ? null : Map.of("Cassino", cassino, "Frosinone", frosinone, "Sora", sora).get(name);
+        if (name == null) {
+            return null;
+        }
+        return Map.of("Cassino", cassino, "Frosinone", frosinone, "Sora", sora).get(name);
     }
 
     @Nested

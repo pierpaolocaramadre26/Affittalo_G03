@@ -144,9 +144,11 @@ public class BookingService {
     }
 
     private Item checkBookable(Item item, LocalDate startDate, LocalDate endDate) {
-        Item current = items.findById(item.getId())
-                .filter(Item::isActive)
-                .orElseThrow(() -> new Refused(null, ITEM_NOT_ACTIVE));
+        // The listing as it is now in the database: gone or not active means refused.
+        Item current = items.findById(item.getId()).orElse(null);
+        if (current == null || !current.isActive()) {
+            throw new Refused(null, ITEM_NOT_ACTIVE);
+        }
         List<Availability> periods = availabilities.findByItemIdOrderByStartDateAsc(current.getId());
         if (!AvailabilityService.covers(periods, startDate, endDate)) {
             throw new Refused(null, NOT_AVAILABLE);
@@ -335,8 +337,17 @@ public class BookingService {
 
     /** True if the logged-in user (if any) is the renter of the booking. Compared by id, as in isOwner. */
     private static boolean isRenter(Optional<User> user, Booking booking) {
-        return user.isPresent() && user.get().getId() != null && booking.getRenter() != null
-                && user.get().getId().equals(booking.getRenter().getId());
+        // Nobody logged in: cannot be the renter.
+        if (user.isEmpty()) {
+            return false;
+        }
+        User logged = user.get();
+        // A user or a renter without an id cannot be compared.
+        if (logged.getId() == null || booking.getRenter() == null) {
+            return false;
+        }
+        // Compared by id, not by object.
+        return logged.getId().equals(booking.getRenter().getId());
     }
 
     private static boolean isOwner(User user, Item item) {

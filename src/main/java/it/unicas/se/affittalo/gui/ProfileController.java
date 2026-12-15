@@ -105,16 +105,34 @@ public class ProfileController {
     }
 
     public void setOnBack(Runnable handler) {
-        back = handler == null ? () -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            back = () -> { };
+        } else {
+            back = handler;
+        }
     }
 
     public void setOnItemSelected(Consumer<Item> handler) {
-        itemSelected = handler == null ? item -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            itemSelected = item -> { };
+        } else {
+            itemSelected = handler;
+        }
     }
 
     /** Runs after a listing has been deleted or changed: the main window reads its list again. */
     public void setOnListingDeleted(Runnable handler) {
-        listingDeleted = handler == null ? () -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            listingDeleted = () -> { };
+        } else {
+            listingDeleted = handler;
+        }
     }
 
     /** Task #179: what «Modifica» does with the selected listing (Navigator opens the form). */
@@ -225,10 +243,27 @@ public class ProfileController {
     }
 
     private void showUser(Optional<User> user) {
-        nameLabel.setText(user.map(PublicProfileController::fullName).orElse(""));
-        emailLabel.setText(user.map(User::getEmail).orElse(""));
-        cityLabel.setText(user.map(User::getCity).map(Object::toString).orElse(""));
-        LocalDateTime registeredAt = user.map(User::getRegisteredAt).orElse(null);
+        // Starting values: nobody logged in, the labels stay empty.
+        String name = "";
+        String email = "";
+        String city = "";
+        LocalDateTime registeredAt = null;
+
+        if (user.isPresent()) {
+            User logged = user.get();
+            name = PublicProfileController.fullName(logged);
+            if (logged.getEmail() != null) {
+                email = logged.getEmail();
+            }
+            if (logged.getCity() != null) {
+                city = logged.getCity().toString();
+            }
+            registeredAt = logged.getRegisteredAt();
+        }
+
+        nameLabel.setText(name);
+        emailLabel.setText(email);
+        cityLabel.setText(city);
         memberSinceLabel.setText(PublicProfileController.memberSince(registeredAt));
         Forms.setShown(memberSinceLabel, registeredAt != null);
     }
@@ -261,6 +296,9 @@ public class ProfileController {
     }
 
     static String formatDate(LocalDateTime when) {
-        return when == null ? "" : DATE.format(when);
+        if (when == null) {
+            return "";
+        }
+        return DATE.format(when);
     }
 }

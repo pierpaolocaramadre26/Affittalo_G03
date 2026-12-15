@@ -106,8 +106,8 @@ class AvailabilityServiceTest {
             """)
     @DisplayName("wrong dates are refused on the right field")
     void wrongDates(String name, Integer startOffset, Integer endOffset, Field field, String message) {
-        LocalDate start = startOffset == null ? null : TODAY.plusDays(startOffset);
-        LocalDate end = endOffset == null ? null : TODAY.plusDays(endOffset);
+        LocalDate start = dayFromToday(startOffset);
+        LocalDate end = dayFromToday(endOffset);
 
         AvailabilityException error = assertThrows(AvailabilityException.class, () -> service.add(drill, start, end));
 
@@ -207,5 +207,13 @@ class AvailabilityServiceTest {
         when(availabilities.findByItemIdOrderByStartDateAsc(10L)).thenReturn(List.of());
 
         assertFalse(service.isAvailable(drill, TODAY, TODAY));
+    }
+
+    /** The day that many days after TODAY, or null if there is no offset (the "empty field" case). */
+    private static LocalDate dayFromToday(Integer offset) {
+        if (offset == null) {
+            return null;
+        }
+        return TODAY.plusDays(offset);
     }
 }

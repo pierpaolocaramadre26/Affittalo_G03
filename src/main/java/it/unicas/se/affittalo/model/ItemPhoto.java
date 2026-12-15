@@ -289,6 +289,10 @@ public class ItemPhoto {
     /** No bytes in the text: printing 5 MB in a log would be useless. */
     @Override
     public String toString() {
-        return "ItemPhoto[" + id + ", #" + position + ", " + contentType + ", " + (data == null ? 0 : data.length) + " bytes]";
+        int size = 0;
+        if (data != null) {
+            size = data.length;
+        }
+        return "ItemPhoto[" + id + ", #" + position + ", " + contentType + ", " + size + " bytes]";
     }
 }

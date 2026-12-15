@@ -87,8 +87,16 @@ public final class PersistenceBootstrap {
         if (url.startsWith("jdbc:mysql://")) {
             String rest = url.substring("jdbc:mysql://".length());
             int parameters = rest.indexOf('?');
-            return "MySQL on " + (parameters >= 0 ? rest.substring(0, parameters) : rest);
+            // The part after '?' (the connection parameters) is left out, if there is one.
+            String hostAndDatabase = rest;
+            if (parameters >= 0) {
+                hostAndDatabase = rest.substring(0, parameters);
+            }
+            return "MySQL on " + hostAndDatabase;
         }
-        return url.isBlank() ? "no database configured" : url;
+        if (url.isBlank()) {
+            return "no database configured";
+        }
+        return url;
     }
 }

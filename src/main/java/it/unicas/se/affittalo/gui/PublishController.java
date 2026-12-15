@@ -252,7 +252,12 @@ public class PublishController {
         if (chosen == null || chosen.isEmpty()) {
             return;
         }
-        addChosen(chosen.stream().map(File::toPath).toList());
+        // The FileChooser gives File objects, the service works with Path objects.
+        List<Path> paths = new ArrayList<>();
+        for (File file : chosen) {
+            paths.add(file.toPath());
+        }
+        addChosen(paths);
     }
 
     void addChosen(List<Path> chosen) {
@@ -289,7 +294,11 @@ public class PublishController {
         image.setFitHeight(PREVIEW_HEIGHT);
         image.setPreserveRatio(true);
 
-        Label caption = new Label(index == 0 ? COVER : "");
+        // Only the first photo is the cover and gets the caption.
+        Label caption = new Label();
+        if (index == 0) {
+            caption.setText(COVER);
+        }
         caption.getStyleClass().add("etichetta-copertina");
 
         Button remove = new Button(REMOVE_PHOTO);
@@ -308,7 +317,10 @@ public class PublishController {
     }
 
     private BigDecimal amount(TextField field, Field which) {
-        String text = field.getText() == null ? "" : field.getText().trim();
+        String text = "";
+        if (field.getText() != null) {
+            text = field.getText().trim();
+        }
         if (text.isEmpty()) {
             return null;
         }

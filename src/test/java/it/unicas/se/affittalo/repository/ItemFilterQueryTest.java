@@ -202,13 +202,24 @@ class ItemFilterQueryTest {
         /** Runs the search in both ways and returns the titles, sorted. */
         private List<String> search(String keyword, LocalDate from, LocalDate to, String maxPrice,
                                     Category category, City city) throws InvalidSearchException {
-            BigDecimal max = maxPrice == null ? null : new BigDecimal(maxPrice);
+            BigDecimal max = amount(maxPrice);
             List<String> byService = titles(service.search(new SearchFilters(keyword, from, to, max, category, city)));
 
             // The query wants the keyword already trimmed and in lower case, null if blank.
-            String lower = keyword == null || keyword.isBlank() ? null : keyword.trim().toLowerCase(Locale.ITALIAN);
-            List<String> byQuery = titles(items.searchActive(lower, from, to, max,
-                    category == null ? null : category.getId(), city == null ? null : city.getId(),
+            String lower = null;
+            if (keyword != null && !keyword.isBlank()) {
+                lower = keyword.trim().toLowerCase(Locale.ITALIAN);
+            }
+            // The query works with ids; null means "no filter".
+            Long categoryId = null;
+            if (category != null) {
+                categoryId = category.getId();
+            }
+            Long cityId = null;
+            if (city != null) {
+                cityId = city.getId();
+            }
+            List<String> byQuery = titles(items.searchActive(lower, from, to, max, categoryId, cityId,
                     BookingService.BLOCKING_STATUSES));
             assertEquals(byService, byQuery, "SearchService.search and ItemRepository.searchActive disagree");
 
@@ -336,5 +347,13 @@ class ItemFilterQueryTest {
             // The 15th is the last day of Tenda.
             assertEquals(List.of("Sacco a pelo", "Scala", "Tenda", "Trapano"), between(15, 15));
         }
+    }
+
+    /** The amount written as text, or null if there is no text (the "empty field" case). */
+    private static BigDecimal amount(String text) {
+        if (text == null) {
+            return null;
+        }
+        return new BigDecimal(text);
     }
 }

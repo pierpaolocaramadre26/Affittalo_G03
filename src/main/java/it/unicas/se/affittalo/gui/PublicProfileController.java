@@ -3,6 +3,7 @@ package it.unicas.se.affittalo.gui;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -60,17 +61,33 @@ public class PublicProfileController {
     }
 
     public void setOnBack(Runnable handler) {
-        back = handler == null ? () -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            back = () -> { };
+        } else {
+            back = handler;
+        }
     }
 
     public void setOnItemSelected(Consumer<Item> handler) {
-        itemSelected = handler == null ? item -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            itemSelected = item -> { };
+        } else {
+            itemSelected = handler;
+        }
     }
 
     @FXML
     private void initialize() {
         nameLabel.setText(fullName(owner));
-        cityLabel.setText(owner.getCity() == null ? "" : owner.getCity().toString());
+        if (owner.getCity() == null) {
+            cityLabel.setText("");
+        } else {
+            cityLabel.setText(owner.getCity().toString());
+        }
         memberSinceLabel.setText(memberSince(owner.getRegisteredAt()));
         Forms.setShown(memberSinceLabel, owner.getRegisteredAt() != null);
         placeholder = loadPlaceholder();
@@ -87,9 +104,12 @@ public class PublicProfileController {
         try {
             List<Item> active = listings.activeListingsOf(owner);
             Map<Long, byte[]> covers = search.coverThumbnails(active);
-            cardPane.getChildren().setAll(active.stream()
-                    .map(item -> card(item, covers.get(item.getId())))
-                    .toList());
+            // One card for every active listing of the owner.
+            List<ItemCard> cards = new ArrayList<>();
+            for (Item item : active) {
+                cards.add(card(item, covers.get(item.getId())));
+            }
+            cardPane.getChildren().setAll(cards);
             Forms.setShown(emptyLabel, active.isEmpty());
         } catch (DatabaseUnavailableException unreachable) {
             cardPane.getChildren().clear();
@@ -110,7 +130,10 @@ public class PublicProfileController {
 
     private static Image loadPlaceholder() {
         URL url = PublicProfileController.class.getResource(ItemListController.PLACEHOLDER_IMAGE);
-        return url == null ? null : new Image(url.toExternalForm());
+        if (url == null) {
+            return null;
+        }
+        return new Image(url.toExternalForm());
     }
 
     static String fullName(User user) {
@@ -118,6 +141,9 @@ public class PublicProfileController {
     }
 
     static String memberSince(LocalDateTime registeredAt) {
-        return registeredAt == null ? "" : MEMBER_SINCE + DATE.format(registeredAt);
+        if (registeredAt == null) {
+            return "";
+        }
+        return MEMBER_SINCE + DATE.format(registeredAt);
     }
 }

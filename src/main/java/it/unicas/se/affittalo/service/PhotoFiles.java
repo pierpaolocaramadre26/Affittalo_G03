@@ -124,7 +124,13 @@ final class PhotoFiles {
         BufferedImage image = decode(data);
         if (contentType == null) {
             // Not a JPG or PNG: another kind of image, or no image at all.
-            throw refused(image != null ? ListingService.PHOTO_FORMAT_NOT_SUPPORTED : ListingService.PHOTO_UNREADABLE);
+            if (image != null) {
+                // An image, but neither JPG nor PNG.
+                throw refused(ListingService.PHOTO_FORMAT_NOT_SUPPORTED);
+            } else {
+                // Not an image at all.
+                throw refused(ListingService.PHOTO_UNREADABLE);
+            }
         }
 
         // 4. The image.
@@ -186,19 +192,28 @@ final class PhotoFiles {
         int width = ItemPhoto.THUMBNAIL_WIDTH;
         int height = (int) Math.max(1, Math.round((double) image.getHeight() * width / image.getWidth()));
 
-        BufferedImage small = new BufferedImage(width, height,
-                jpeg ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
+        // JPG: RGB without transparency, drawn on white. PNG: ARGB, transparency kept.
+        int imageType = BufferedImage.TYPE_INT_ARGB;
+        Color background = null;
+        String format = "png";
+        if (jpeg) {
+            imageType = BufferedImage.TYPE_INT_RGB;
+            background = Color.WHITE;
+            format = "jpg";
+        }
+
+        BufferedImage small = new BufferedImage(width, height, imageType);
         Graphics2D graphics = small.createGraphics();
         try {
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            graphics.drawImage(image, 0, 0, width, height, jpeg ? Color.WHITE : null, null);
+            graphics.drawImage(image, 0, 0, width, height, background, null);
         } finally {
             graphics.dispose();
         }
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        if (!ImageIO.write(small, jpeg ? "jpg" : "png", out)) {
+        if (!ImageIO.write(small, format, out)) {
             throw new IOException("no ImageIO writer for " + contentType);
         }
         return out.toByteArray();

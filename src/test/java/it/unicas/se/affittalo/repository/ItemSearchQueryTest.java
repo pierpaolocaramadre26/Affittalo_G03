@@ -331,14 +331,31 @@ class ItemSearchQueryTest {
             expected.retainAll(List.of(DRILL, BIKE));
         }
 
-        List<Item> found = items.searchActive(
-                keywordOn ? "trapano" : null,
-                datesOn ? dec(5) : null,
-                datesOn ? dec(6) : null,
-                priceOn ? new BigDecimal("15.00") : null,
-                categoryOn ? diy.getId() : null,
-                cityOn ? cassino.getId() : null,
-                BLOCKING);
+        // A filter that is off is passed as null.
+        String keyword = null;
+        if (keywordOn) {
+            keyword = "trapano";
+        }
+        LocalDate from = null;
+        LocalDate to = null;
+        if (datesOn) {
+            from = dec(5);
+            to = dec(6);
+        }
+        BigDecimal maxPrice = null;
+        if (priceOn) {
+            maxPrice = new BigDecimal("15.00");
+        }
+        Long categoryId = null;
+        if (categoryOn) {
+            categoryId = diy.getId();
+        }
+        Long cityId = null;
+        if (cityOn) {
+            cityId = cassino.getId();
+        }
+
+        List<Item> found = items.searchActive(keyword, from, to, maxPrice, categoryId, cityId, BLOCKING);
 
         assertEquals(expected, titles(found),
                 "keyword=" + keywordOn + " dates=" + datesOn + " price=" + priceOn

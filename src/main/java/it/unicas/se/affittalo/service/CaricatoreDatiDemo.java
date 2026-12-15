@@ -221,7 +221,11 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         int messageCount = loadMessages(userByEmail, now);
 
         long millis = (System.nanoTime() - start) / 1_000_000;
-        int periodCount = periodsByItem.values().stream().mapToInt(List::size).sum();
+        // The periods of all the items together.
+        int periodCount = 0;
+        for (List<Availability> periodsOfItem : periodsByItem.values()) {
+            periodCount += periodsOfItem.size();
+        }
         LOG.info("Dati dimostrativi caricati in {} ms: {} comuni, {} categorie, {} utenti, {} oggetti, "
                         + "{} foto, {} periodi di disponibilità, {} prenotazioni ({} in attesa, {} confermate, "
                         + "{} concluse), {} messaggi",
@@ -466,9 +470,14 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
 
             // The whole booking inside one period of the item (criterion 4 of #14).
             List<Availability> periods = periodsByItem.getOrDefault(item, List.of());
-            boolean inside = periods.stream().anyMatch(period ->
-                    !booking.getStartDate().isBefore(period.getStartDate())
-                            && !booking.getEndDate().isAfter(period.getEndDate()));
+            boolean inside = false;
+            for (Availability period : periods) {
+                boolean startsInside = !booking.getStartDate().isBefore(period.getStartDate());
+                boolean endsInside = !booking.getEndDate().isAfter(period.getEndDate());
+                if (startsInside && endsInside) {
+                    inside = true;
+                }
+            }
             if (!inside) {
                 throw row.error("date fuori dai periodi di disponibilità dell'oggetto");
             }
@@ -563,10 +572,16 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
             }
         }
         for (Message message : toSave) {
-            boolean answered = toSave.stream().anyMatch(other ->
-                    other.getSender() == message.getRecipient()
-                            && other.getRecipient() == message.getSender()
-                            && other.getSentAt().isAfter(message.getSentAt()));
+            // A message is "read" if its recipient answered later.
+            boolean answered = false;
+            for (Message other : toSave) {
+                boolean isReply = other.getSender() == message.getRecipient()
+                        && other.getRecipient() == message.getSender();
+                boolean later = other.getSentAt().isAfter(message.getSentAt());
+                if (isReply && later) {
+                    answered = true;
+                }
+            }
             if (answered) {
                 message.markAsRead();
             }
@@ -649,7 +664,11 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                 throw error("data non valida: \"" + text + "\" (attesa nella forma +N o -N, giorni da oggi)");
             }
             long days = Long.parseLong(text.substring(1));
-            return text.startsWith("-") ? today.minusDays(days) : today.plusDays(days);
+            // "-N" is N days ago, "+N" is N days from today.
+            if (text.startsWith("-")) {
+                return today.minusDays(days);
+            }
+            return today.plusDays(days);
         }
 
         /** «minuti_fa» of messaggi.csv (task #168): a whole number of minutes, 0 or more. */

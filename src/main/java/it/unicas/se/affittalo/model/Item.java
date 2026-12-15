@@ -164,7 +164,12 @@ public class Item {
             throw new IllegalArgumentException("owner, category and city must not be null");
         }
         this.title = title.trim();
-        this.description = description == null || description.isBlank() ? null : description.trim();
+        // An empty description is saved as "no description" (null).
+        if (description == null || description.isBlank()) {
+            this.description = null;
+        } else {
+            this.description = description.trim();
+        }
         this.pricePerDay = pricePerDay;
         this.deposit = deposit;
         this.category = category;

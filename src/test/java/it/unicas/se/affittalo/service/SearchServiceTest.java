@@ -228,7 +228,7 @@ class SearchServiceTest {
 
         private List<String> search(String keyword, LocalDate from, LocalDate to, String maxPrice)
                 throws InvalidSearchException {
-            BigDecimal max = maxPrice == null ? null : new BigDecimal(maxPrice);
+            BigDecimal max = amount(maxPrice);
             return titles(service.search(new SearchFilters(keyword, from, to, max, null, null)));
         }
 
@@ -385,5 +385,13 @@ class SearchServiceTest {
         City city = new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000"));
         ReflectionTestUtils.setField(city, "id", id);
         return city;
+    }
+
+    /** The amount written as text, or null if there is no text (the "empty field" case). */
+    private static BigDecimal amount(String text) {
+        if (text == null) {
+            return null;
+        }
+        return new BigDecimal(text);
     }
 }

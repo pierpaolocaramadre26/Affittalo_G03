@@ -109,13 +109,20 @@ class SearchServiceMinPriceTest {
     }
 
     private static SearchFilters prices(String min, String max) {
-        return new SearchFilters(null, null, null, min == null ? null : new BigDecimal(min),
-                max == null ? null : new BigDecimal(max), null, null);
+        return new SearchFilters(null, null, null, amount(min), amount(max), null, null);
     }
 
     private static Item item(Long id, String title, String price, User owner, Category category, City city) {
         Item item = new Item(title, null, new BigDecimal(price), BigDecimal.ZERO, owner, category, city);
         ReflectionTestUtils.setField(item, "id", id);
         return item;
+    }
+
+    /** The amount written as text, or null if there is no text (the "empty field" case). */
+    private static BigDecimal amount(String text) {
+        if (text == null) {
+            return null;
+        }
+        return new BigDecimal(text);
     }
 }

@@ -166,6 +166,10 @@ public class Message {
 
     @Override
     public String toString() {
-        return "Message[" + id + ", " + sentAt + ", " + length(text) + " characters" + (read ? ", read" : "") + "]";
+        String readMark = "";
+        if (read) {
+            readMark = ", read";
+        }
+        return "Message[" + id + ", " + sentAt + ", " + length(text) + " characters" + readMark + "]";
     }
 }

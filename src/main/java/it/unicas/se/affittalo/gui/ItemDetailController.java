@@ -96,11 +96,22 @@ public class ItemDetailController {
 
     public ItemDetailController(Item item, List<byte[]> photos) {
         this.item = item;
-        this.photos = photos == null ? List.of() : List.copyOf(photos);
+        // A read-only copy: the screen never changes the photos it was given.
+        if (photos == null) {
+            this.photos = List.of();
+        } else {
+            this.photos = List.copyOf(photos);
+        }
     }
 
     public void setOnBack(Runnable handler) {
-        back = handler == null ? () -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            back = () -> { };
+        } else {
+            back = handler;
+        }
     }
 
     public void addAction(Node action) {
@@ -166,7 +177,10 @@ public class ItemDetailController {
 
     private static Image loadPlaceholder() {
         URL url = ItemDetailController.class.getResource(ItemListController.PLACEHOLDER_IMAGE);
-        return url == null ? null : new Image(url.toExternalForm());
+        if (url == null) {
+            return null;
+        }
+        return new Image(url.toExternalForm());
     }
 
     static String describePosition(int index, int total) {
@@ -174,7 +188,10 @@ public class ItemDetailController {
     }
 
     static String describe(String description) {
-        return description == null || description.isBlank() ? NO_DESCRIPTION : description;
+        if (description == null || description.isBlank()) {
+            return NO_DESCRIPTION;
+        }
+        return description;
     }
 
     /** Same format as the amounts of the list: «12,50 €». */
@@ -191,6 +208,9 @@ public class ItemDetailController {
     }
 
     static String formatDate(LocalDateTime when) {
-        return when == null ? "" : DATE.format(when);
+        if (when == null) {
+            return "";
+        }
+        return DATE.format(when);
     }
 }

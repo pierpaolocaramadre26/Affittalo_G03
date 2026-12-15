@@ -2,6 +2,7 @@ package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
@@ -114,7 +115,13 @@ public class ItemListController {
     }
 
     public void setOnItemSelected(Consumer<Item> handler) {
-        itemSelected = handler == null ? item -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            itemSelected = item -> { };
+        } else {
+            itemSelected = handler;
+        }
     }
 
     @FXML
@@ -170,9 +177,12 @@ public class ItemListController {
             return;
         }
         Optional<User> user = auth.currentUser();
-        cardPane.getChildren().setAll(items.stream()
-                .map(item -> card(item, covers.get(item.getId()), isOwner(user, item)))
-                .toList());
+        // One card for every listing found.
+        List<ItemCard> cards = new ArrayList<>();
+        for (Item item : items) {
+            cards.add(card(item, covers.get(item.getId()), isOwner(user, item)));
+        }
+        cardPane.getChildren().setAll(cards);
 
         boolean empty = items.isEmpty();
         Forms.setShown(cardScroll, !empty);
@@ -239,7 +249,10 @@ public class ItemListController {
 
     private Image loadPlaceholder() {
         URL url = ItemListController.class.getResource(PLACEHOLDER_IMAGE);
-        return url == null ? null : new Image(url.toExternalForm());
+        if (url == null) {
+            return null;
+        }
+        return new Image(url.toExternalForm());
     }
 
     private void setUpMenus() {
@@ -277,7 +290,11 @@ public class ItemListController {
         Forms.setShown(cardScroll, false);
         Forms.setShown(emptyLabel, false);
         countLabel.setText("");
-        Control control = field == null ? null : searchFields.get(field);
+        // The field to mark in red, if the error belongs to one.
+        Control control = null;
+        if (field != null) {
+            control = searchFields.get(field);
+        }
         if (control != null && !control.getStyleClass().contains(Forms.ERROR_STYLE)) {
             control.getStyleClass().add(Forms.ERROR_STYLE);
         }
@@ -304,13 +321,21 @@ public class ItemListController {
             @Override
             protected void updateItem(T value, boolean empty) {
                 super.updateItem(value, empty);
-                setText(empty || value == null ? prompt : value.toString());
+                if (empty || value == null) {
+                    // Nothing chosen: the hint is shown.
+                    setText(prompt);
+                } else {
+                    setText(value.toString());
+                }
             }
         };
     }
 
     static BigDecimal parseAmount(String text) {
-        String trimmed = text == null ? "" : text.trim();
+        String trimmed = "";
+        if (text != null) {
+            trimmed = text.trim();
+        }
         if (trimmed.isEmpty()) {
             return null;
         }
@@ -318,14 +343,26 @@ public class ItemListController {
     }
 
     static boolean isOwner(Optional<User> user, Item item) {
-        return user.isPresent() && user.get().getId() != null && item.getOwner() != null
-                && user.get().getId().equals(item.getOwner().getId());
+        // Nobody logged in: cannot be the owner.
+        if (user.isEmpty()) {
+            return false;
+        }
+        User logged = user.get();
+        // A user or an owner without an id cannot be compared.
+        if (logged.getId() == null || item.getOwner() == null) {
+            return false;
+        }
+        // Compared by id, not by object.
+        return logged.getId().equals(item.getOwner().getId());
     }
 
     static String describeCount(int count) {
         if (count == 0) {
             return "Nessun annuncio";
         }
-        return count == 1 ? "1 annuncio" : count + " annunci";
+        if (count == 1) {
+            return "1 annuncio";
+        }
+        return count + " annunci";
     }
 }

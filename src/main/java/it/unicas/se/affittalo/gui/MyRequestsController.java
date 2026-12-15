@@ -1,6 +1,7 @@
 package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import it.unicas.se.affittalo.error.BookingException;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
@@ -132,7 +133,13 @@ public class MyRequestsController {
         }
         Alert summary = paymentDialog(selected);
         summary.initOwner(requestTable.getScene().getWindow());
-        boolean confirmed = summary.showAndWait().filter(CONFIRM_PAYMENT::equals).isPresent();
+        // The button pressed, or nothing if the window is closed with Esc or the X:
+        // only «Conferma pagamento» counts as a confirmation.
+        Optional<ButtonType> pressed = summary.showAndWait();
+        boolean confirmed = false;
+        if (pressed.isPresent() && pressed.get() == CONFIRM_PAYMENT) {
+            confirmed = true;
+        }
         if (confirmed && pay(selected)) {
             Forms.inform(requestTable.getScene().getWindow(), PAYMENT_SAVED,
                     "Totale pagato: " + ItemCard.formatEuro(totalToPay(selected)));
@@ -211,7 +218,11 @@ public class MyRequestsController {
      * the reader. Not paid yet: empty cell.
      */
     private static String describePayment(Booking request, String ending) {
-        return request.isPaid() ? PAID_ON + Forms.DATE_SHOWN.format(request.getPaidAt()) + ending : "";
+        // Not paid yet: empty cell.
+        if (!request.isPaid()) {
+            return "";
+        }
+        return PAID_ON + Forms.DATE_SHOWN.format(request.getPaidAt()) + ending;
     }
 
     /**
@@ -242,6 +253,9 @@ public class MyRequestsController {
 
     /** The Italian label of the status, e.g. «In attesa», never the constant name. */
     static String describeStatus(BookingStatus status) {
-        return status == null ? "" : status.getLabel();
+        if (status == null) {
+            return "";
+        }
+        return status.getLabel();
     }
 }
