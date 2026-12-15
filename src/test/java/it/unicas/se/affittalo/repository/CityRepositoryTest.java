@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +35,10 @@ class CityRepositoryTest {
         cities.save(city("Cassino", "FR"));
         cities.save(city("Frosinone", "FR"));
 
-        List<String> names = cities.findAllByOrderByNameAsc().stream().map(City::getName).toList();
+        List<String> names = new ArrayList<>();
+        for (City city : cities.findAllByOrderByNameAsc()) {
+            names.add(city.getName());
+        }
 
         assertEquals(List.of("Cassino", "Frosinone", "Sora"), names);
     }

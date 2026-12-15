@@ -152,7 +152,10 @@ public class ListingService {
      * @throws DatabaseUnavailableException if the database does not answer
      */
     public Item publish(PublishRequest request) throws NotLoggedInException, InvalidListingDataException {
-        User owner = auth.currentUser().orElseThrow(NotLoggedInException::new);
+        User owner = auth.currentUser().orElse(null);
+        if (owner == null) {
+            throw new NotLoggedInException();
+        }
 
         // 1. and 2. The form and the photos, before touching the database.
         CheckedForm form = checkForm(request);
@@ -227,7 +230,10 @@ public class ListingService {
      */
     public Item update(Item item, PublishRequest request) throws ListingException {
         // 1. Only the owner: first on the copy shown on the screen, without the database.
-        User owner = auth.currentUser().orElseThrow(() -> new ListingException(NOT_YOUR_LISTING_TO_EDIT));
+        User owner = auth.currentUser().orElse(null);
+        if (owner == null) {
+            throw new ListingException(NOT_YOUR_LISTING_TO_EDIT);
+        }
         if (item == null || item.getId() == null || !isOwner(owner, item)) {
             throw new ListingException(NOT_YOUR_LISTING_TO_EDIT);
         }
@@ -463,7 +469,10 @@ public class ListingService {
     public List<Item> myListings() throws NotLoggedInException {
         // 1. Whose listings? Only the logged-in user's: nobody can ask for
         //    somebody else's id, because the method takes no parameter.
-        User owner = auth.currentUser().orElseThrow(NotLoggedInException::new);
+        User owner = auth.currentUser().orElse(null);
+        if (owner == null) {
+            throw new NotLoggedInException();
+        }
 
         // 2. One query: the filter on the status and the order are done by the
         //    database, not here.
@@ -504,7 +513,10 @@ public class ListingService {
      * @throws DatabaseUnavailableException if the database does not answer
      */
     public Item delete(Item item) throws ListingException {
-        User owner = auth.currentUser().orElseThrow(() -> new ListingException(NOT_YOUR_LISTING));
+        User owner = auth.currentUser().orElse(null);
+        if (owner == null) {
+            throw new ListingException(NOT_YOUR_LISTING);
+        }
         if (item == null || item.getId() == null) {
             throw new ListingException(NOT_YOUR_LISTING);
         }
@@ -523,7 +535,9 @@ public class ListingService {
                 }
                 current.delete();
                 List<Booking> pending = bookings.findByItemIdAndStatus(current.getId(), BookingStatus.PENDING);
-                pending.forEach(Booking::reject);
+                for (Booking booking : pending) {
+                    booking.reject();
+                }
                 bookings.saveAll(pending);
                 Item saved = items.save(current);
                 // flush sends the UPDATEs now, inside the try: a failure

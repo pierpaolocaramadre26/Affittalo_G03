@@ -63,7 +63,7 @@ class ItemDetailCriteriaTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -130,7 +130,7 @@ class ItemDetailCriteriaTest {
             Item drill = item("Trapano", "Con valigetta", "8.50", "20");
             AtomicReference<Item> opened = new AtomicReference<>();
             ItemCard card = onFx(() -> new ItemCard(drill, null));
-            card.setOnItemSelected(opened::set);
+            card.setOnItemSelected(item -> opened.set(item));
 
             onFx(() -> {
                 card.getOnMouseClicked().handle(null);
@@ -159,9 +159,13 @@ class ItemDetailCriteriaTest {
         @DisplayName("criterion 2: the labels of the fields are on the screen")
         void fieldLabels() {
             for (String label : List.of("Descrizione", "Prezzo al giorno", "Cauzione", "Proprietario", "Pubblicato il")) {
-                assertTrue(allElements().stream()
-                        .anyMatch(e -> e.getTagName().equals("Label") && label.equals(e.getAttribute("text"))),
-                        "missing label «" + label + "»");
+                boolean found = false;
+                for (Element element : allElements()) {
+                    if (element.getTagName().equals("Label") && label.equals(element.getAttribute("text"))) {
+                        found = true;
+                    }
+                }
+                assertTrue(found, "missing label «" + label + "»");
             }
         }
 
@@ -208,9 +212,14 @@ class ItemDetailCriteriaTest {
             onFx(() -> onBack.invoke(controller));
 
             assertTrue(back.get());
-            assertTrue(allElements().stream()
-                    .anyMatch(e -> "Torna all'elenco".equals(e.getAttribute("text"))
-                            && "#onBack".equals(e.getAttribute("onAction"))));
+            boolean found = false;
+            for (Element element : allElements()) {
+                if ("Torna all'elenco".equals(element.getAttribute("text"))
+                        && "#onBack".equals(element.getAttribute("onAction"))) {
+                    found = true;
+                }
+            }
+            assertTrue(found, "no «Torna all'elenco» button that calls onBack");
         }
 
         @Test

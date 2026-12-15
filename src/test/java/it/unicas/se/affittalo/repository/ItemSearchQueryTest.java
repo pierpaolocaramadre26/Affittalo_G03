@@ -9,8 +9,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -139,7 +137,11 @@ class ItemSearchQueryTest {
     }
 
     private static List<String> titles(List<Item> found) {
-        return found.stream().map(Item::getTitle).toList();
+        List<String> titles = new ArrayList<>();
+        for (Item item : found) {
+            titles.add(item.getTitle());
+        }
+        return titles;
     }
 
     /** Only the dates: the other filters off. */
@@ -300,8 +302,12 @@ class ItemSearchQueryTest {
      *   <li>city Cassino: Trapano Bosch, Bicicletta</li>
      * </ul>
      */
-    static Stream<Integer> everyCombination() {
-        return IntStream.range(0, 32).boxed();
+    static List<Integer> everyCombination() {
+        List<Integer> combinations = new ArrayList<>();
+        for (int mask = 0; mask < 32; mask++) {
+            combinations.add(mask);
+        }
+        return combinations;
     }
 
     @ParameterizedTest(name = "combination {0}")

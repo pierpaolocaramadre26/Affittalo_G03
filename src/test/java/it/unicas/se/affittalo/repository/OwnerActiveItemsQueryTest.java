@@ -60,7 +60,9 @@ class OwnerActiveItemsQueryTest {
 
         List<Item> active = items.findByOwnerIdAndStatusOrderByPublishedAtDesc(mario.getId(), ItemStatus.ACTIVE);
 
-        assertEquals(List.of("Scala", "Trapano"), active.stream().map(Item::getTitle).toList());
+        assertEquals(2, active.size());
+        assertEquals("Scala", active.get(0).getTitle());
+        assertEquals("Trapano", active.get(1).getTitle());
         assertEquals("Cassino (FR)", active.get(0).getCity().toString());
         assertEquals("Mario", active.get(0).getOwner().getFirstName());
     }

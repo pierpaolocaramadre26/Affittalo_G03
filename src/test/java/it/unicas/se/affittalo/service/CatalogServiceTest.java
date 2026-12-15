@@ -57,7 +57,7 @@ class CatalogServiceTest {
         when(cities.findAllByOrderByNameAsc()).thenThrow(new DataAccessResourceFailureException("Connection refused"));
         when(categories.findAllByOrderByNameAsc()).thenThrow(new DataAccessResourceFailureException("Connection refused"));
 
-        assertThrows(DatabaseUnavailableException.class, service::cities);
-        assertThrows(DatabaseUnavailableException.class, service::categories);
+        assertThrows(DatabaseUnavailableException.class, () -> service.cities());
+        assertThrows(DatabaseUnavailableException.class, () -> service.categories());
     }
 }

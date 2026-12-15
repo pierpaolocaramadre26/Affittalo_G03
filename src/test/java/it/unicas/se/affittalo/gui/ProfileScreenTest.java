@@ -18,6 +18,7 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,6 +63,7 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -89,7 +91,7 @@ class ProfileScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -125,8 +127,11 @@ class ProfileScreenTest {
     void tabs() throws Exception {
         TabPane tabs = tabs(open(listingsReturning(List.of())));
 
-        assertEquals(List.of("I miei annunci", "Richieste inviate", "Richieste ricevute", "Messaggi"),
-                tabs.getTabs().stream().map(Tab::getText).toList());
+        List<String> titles = new ArrayList<>();
+        for (Tab tab : tabs.getTabs()) {
+            titles.add(tab.getText());
+        }
+        assertEquals(List.of("I miei annunci", "Richieste inviate", "Richieste ricevute", "Messaggi"), titles);
         assertEquals(TabPane.TabClosingPolicy.UNAVAILABLE, tabs.getTabClosingPolicy());
         assertSame(tabs.getTabs().get(0), tabs.getSelectionModel().getSelectedItem());
     }
@@ -140,7 +145,7 @@ class ProfileScreenTest {
 
         assertEquals(List.of(ladder, drill), table.getItems());
         assertEquals(List.of("Titolo", "Prezzo al giorno", "Data di pubblicazione"),
-                table.getColumns().stream().map(column -> column.getText()).toList());
+                columnTitles(table));
         assertEquals(List.of("Scala", ItemCard.formatEuro(new BigDecimal("5.00")), "01/12/2026"), row(table, 0));
         assertEquals(List.of("Trapano", ItemCard.formatEuro(new BigDecimal("8.50")), "03/11/2026"), row(table, 1));
     }
@@ -150,7 +155,7 @@ class ProfileScreenTest {
     void doubleClickOpensTheListing() throws Exception {
         Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
         AtomicReference<Item> opened = new AtomicReference<>();
-        Parent view = open(listingsReturning(List.of(drill)), () -> { }, opened::set);
+        Parent view = open(listingsReturning(List.of(drill)), () -> { }, item -> opened.set(item));
         TableView<Item> table = table(view);
 
         TableRow<Item> filled = onFx(() -> rowAt(table, 0));
@@ -476,10 +481,21 @@ class ProfileScreenTest {
         return table;
     }
 
+    /** The titles of the columns, from left to right. */
+    private static List<String> columnTitles(TableView<Item> table) {
+        List<String> titles = new ArrayList<>();
+        for (TableColumn<Item, ?> column : table.getColumns()) {
+            titles.add(column.getText());
+        }
+        return titles;
+    }
+
     private static List<Object> row(TableView<Item> table, int index) {
-        return table.getColumns().stream()
-                .map(column -> (Object) column.getCellObservableValue(index).getValue())
-                .toList();
+        List<Object> cells = new ArrayList<>();
+        for (TableColumn<Item, ?> column : table.getColumns()) {
+            cells.add(column.getCellObservableValue(index).getValue());
+        }
+        return cells;
     }
 
     private static TableRow<Item> rowAt(TableView<Item> table, int index) {

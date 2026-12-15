@@ -15,6 +15,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -75,7 +76,7 @@ class BookingRequestDialogTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();
@@ -94,7 +95,7 @@ class BookingRequestDialogTest {
             TableView<Availability> table = table(controller(karaoke(), List.of()));
 
             assertEquals(List.of("Dal", "Al", "Giorni"),
-                    table.getColumns().stream().map(TableColumn::getText).toList());
+                    columnTitles(table));
         }
 
         @Test
@@ -272,14 +273,14 @@ class BookingRequestDialogTest {
                 return window;
             });
             try {
-                double before = onFx(stage::getHeight);
+                double before = onFx(() -> stage.getHeight());
 
                 onFx(() -> {
                     picker(controller, "startPicker").setValue(day(10));
                     picker(controller, "endPicker").setValue(day(11));
                     return null;
                 });
-                double withSummary = onFx(stage::getHeight);
+                double withSummary = onFx(() -> stage.getHeight());
                 assertTrue(withSummary > before, "the window should grow: " + before + " -> " + withSummary);
                 // The whole content fits: nothing is squeezed (the table keeps its height).
                 assertEquals(onFx(() -> stage.getScene().getRoot().prefHeight(stage.getScene().getWidth())),
@@ -289,7 +290,7 @@ class BookingRequestDialogTest {
                     picker(controller, "endPicker").setValue(null);
                     return null;
                 });
-                assertEquals(before, onFx(stage::getHeight), 1.0);
+                assertEquals(before, onFx(() -> stage.getHeight()), 1.0);
             } finally {
                 onFx(() -> {
                     stage.close();
@@ -333,11 +334,22 @@ class BookingRequestDialogTest {
         return (TableView<Availability>) ReflectionTestUtils.getField(controller, "periodTable");
     }
 
+    /** The titles of the columns, from left to right. */
+    private static List<String> columnTitles(TableView<Availability> table) {
+        List<String> titles = new ArrayList<>();
+        for (TableColumn<Availability, ?> column : table.getColumns()) {
+            titles.add(column.getText());
+        }
+        return titles;
+    }
+
     /** The three cells of a row, as the table shows them. */
     private static List<String> row(TableView<Availability> table, int index) {
-        return table.getColumns().stream()
-                .map(column -> String.valueOf(column.getCellData(index)))
-                .toList();
+        List<String> cells = new ArrayList<>();
+        for (TableColumn<Availability, ?> column : table.getColumns()) {
+            cells.add(String.valueOf(column.getCellData(index)));
+        }
+        return cells;
     }
 
     private static Label label(BookingRequestController controller, String name) {

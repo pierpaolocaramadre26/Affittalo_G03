@@ -75,7 +75,7 @@ public class Navigator {
                 bootstrap.service(SearchService.class),
                 bootstrap.service(CatalogService.class),
                 bootstrap.service(AuthService.class),
-                this::openAvailability);
+                item -> openAvailability(item));
         MainController controller = new MainController(bootstrap.service(AuthService.class), itemList, this);
         scene.setRoot(load("principale.fxml", controller));
     }
@@ -159,7 +159,13 @@ public class Navigator {
 
     /** Task #184: set once by MainController, used by every details view opened afterwards. */
     public void setOnOwnerSelected(BiConsumer<User, Parent> handler) {
-        ownerSelected = handler == null ? (owner, details) -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            ownerSelected = (owner, details) -> { };
+        } else {
+            ownerSelected = handler;
+        }
     }
 
     public Parent openProfile(Runnable backToList, Consumer<Item> openItem, Runnable listingDeleted) {
@@ -181,7 +187,7 @@ public class Navigator {
         // Task #192: the list of chats. A double click opens the chat; when its
         // window is closed the list is read again, with the new unread counts.
         MyChatsController chats = new MyChatsController(bootstrap.service(MessageService.class));
-        chats.setOnOpenChat(other -> openChat(other, null, chats::reload));
+        chats.setOnOpenChat(other -> openChat(other, null, () -> chats.reload()));
         controller.showMessages(load(MyChatsController.FXML_FILE, chats));
         return profile;
     }
@@ -270,7 +276,7 @@ public class Navigator {
 
     private void addDetailActions(ItemDetailController controller, Item item) {
         Optional<User> user = bootstrap.service(AuthService.class).currentUser();
-        detailActions(user, item,
+        List<Button> actions = detailActions(user, item,
                 () -> openAvailability(item),
                 () -> {
                     // Task #146: «Richiedi» stays enabled for everyone (user story #145,
@@ -283,8 +289,10 @@ public class Navigator {
                         openLoginInvite(LoginInviteController.REQUEST_MESSAGE);
                     }
                 },
-                () -> contact(item.getOwner(), item))
-                .forEach(controller::addAction);
+                () -> contact(item.getOwner(), item));
+        for (Button action : actions) {
+            controller.addAction(action);
+        }
     }
 
     /**
@@ -326,8 +334,10 @@ public class Navigator {
 
     /** True if {@code other} is the user logged in. */
     static boolean isSelf(Optional<User> user, User other) {
-        return other != null && other.getId() != null
-                && user.map(current -> other.getId().equals(current.getId())).orElse(false);
+        if (user.isEmpty() || other == null || other.getId() == null) {
+            return false;
+        }
+        return other.getId().equals(user.get().getId());
     }
 
     static Parent load(String fxmlFile, Object controller) {

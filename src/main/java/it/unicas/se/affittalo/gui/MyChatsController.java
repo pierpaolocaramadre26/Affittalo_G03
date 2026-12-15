@@ -58,7 +58,13 @@ public class MyChatsController {
 
     /** What a double click does with the other user of the chat (Navigator opens the window). */
     public void setOnOpenChat(Consumer<User> handler) {
-        openChat = handler == null ? other -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            openChat = other -> { };
+        } else {
+            openChat = handler;
+        }
     }
 
     @FXML

@@ -144,7 +144,9 @@ public class RegistrationController {
 
     private void clearErrors() {
         Forms.clearInvalid(fields.values());
-        fieldErrors.values().forEach(Forms::hideError);
+        for (Label fieldError : fieldErrors.values()) {
+            Forms.hideError(fieldError);
+        }
         Forms.hideError(formError);
     }
 }

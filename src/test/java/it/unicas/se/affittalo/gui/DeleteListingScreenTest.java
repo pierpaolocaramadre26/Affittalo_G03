@@ -79,7 +79,7 @@ class DeleteListingScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();
@@ -95,7 +95,7 @@ class DeleteListingScreenTest {
         AuthService auth = mock(AuthService.class);
         when(auth.currentUser()).thenReturn(Optional.of(drill.getOwner()));
         controller = new ProfileController(auth, listings);
-        controller.setOnListingDeleted(mainListRefreshes::incrementAndGet);
+        controller.setOnListingDeleted(() -> mainListRefreshes.incrementAndGet());
         onFx(() -> {
             Scene scene = new Scene(Navigator.load(ProfileController.FXML_FILE, controller));
             // As when the window is drawn: only now does the TabPane put the

@@ -88,7 +88,7 @@ class EditListingScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();
@@ -105,7 +105,7 @@ class EditListingScreenTest {
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of(tools));
         when(catalog.cities()).thenReturn(List.of(cassino));
-        form = new PublishController(listings, catalog, drill, saves::incrementAndGet);
+        form = new PublishController(listings, catalog, drill, () -> saves.incrementAndGet());
         onFx(() -> {
             new Stage().setScene(new Scene(Navigator.load("pubblica.fxml", form)));
             return null;
@@ -192,7 +192,7 @@ class EditListingScreenTest {
             profile.listingSaved();
         });
         AtomicInteger mainListRefreshes = new AtomicInteger();
-        profile.setOnListingDeleted(mainListRefreshes::incrementAndGet);
+        profile.setOnListingDeleted(() -> mainListRefreshes.incrementAndGet());
         onFx(() -> Navigator.load(ProfileController.FXML_FILE, profile));
 
         Button edit = field(profile, "editButton");

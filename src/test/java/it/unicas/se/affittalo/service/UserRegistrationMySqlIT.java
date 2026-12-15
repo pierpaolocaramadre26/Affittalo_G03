@@ -72,9 +72,7 @@ class UserRegistrationMySqlIT {
     @DisplayName("registers a user in MySQL and refuses the same email again")
     void registerOnMySql() throws RegistrationException {
         String email = "demo" + System.currentTimeMillis() + "@example.com";
-        // MySQL keeps its data between runs: reuse Cassino if an earlier run created it.
-        City cassino = cities.findByNameAndProvince("Cassino", "FR").orElseGet(() -> cities.save(
-                new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000"))));
+        City cassino = savedCassino();
 
         User saved = service.register(new RegistrationRequest("Demo", "User", email, "Secret123!", cassino));
 
@@ -84,5 +82,15 @@ class UserRegistrationMySqlIT {
         assertThrows(EmailAlreadyRegisteredException.class, () -> service.register(
                 new RegistrationRequest("Demo", "User", email.toUpperCase(), "Other123!", cassino)));
         System.out.println("Saved in MySQL: " + fromDb + " hash=" + fromDb.getPasswordHash());
+    }
+
+    /** MySQL keeps its data between runs: reuse Cassino if an earlier run created it. */
+    private City savedCassino() {
+        City existing = cities.findByNameAndProvince("Cassino", "FR").orElse(null);
+        if (existing != null) {
+            return existing;
+        }
+        return cities.save(
+                new City("Cassino", "FR", new BigDecimal("41.492000"), new BigDecimal("13.831000")));
     }
 }

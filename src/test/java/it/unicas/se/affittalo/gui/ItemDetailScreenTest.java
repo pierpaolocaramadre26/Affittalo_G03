@@ -25,7 +25,6 @@ import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.layout.HBox;
 
@@ -56,7 +55,7 @@ class ItemDetailScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();

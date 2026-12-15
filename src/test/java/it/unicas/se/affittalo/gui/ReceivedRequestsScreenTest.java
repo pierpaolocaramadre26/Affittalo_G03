@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -58,7 +59,7 @@ class ReceivedRequestsScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -75,7 +76,7 @@ class ReceivedRequestsScreenTest {
         TableView<Booking> table = table(controller);
 
         assertEquals(List.of("Oggetto", "Noleggiatore", "Date del noleggio", "Totale", "Stato", "Pagamento"),
-                table.getColumns().stream().map(TableColumn::getText).toList());
+                columnTitles(table));
         assertEquals(List.of(newer, older), table.getItems());
         assertEquals("Karaoke completo con schermo", cell(controller, "itemColumn", 1));
         assertEquals("Laura Bianchi", cell(controller, "renterColumn", 1));
@@ -283,5 +284,14 @@ class ReceivedRequestsScreenTest {
             }
         });
         return result.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    /** The titles of the columns, from left to right. */
+    private static List<String> columnTitles(TableView<Booking> table) {
+        List<String> titles = new ArrayList<>();
+        for (TableColumn<Booking, ?> column : table.getColumns()) {
+            titles.add(column.getText());
+        }
+        return titles;
     }
 }

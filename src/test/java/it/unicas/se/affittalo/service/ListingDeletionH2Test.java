@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -373,6 +374,10 @@ class ListingDeletionH2Test {
 
     /** The ids, in the same order: comparing ids keeps the failure messages short. */
     private static List<Long> ids(List<Item> found) {
-        return found.stream().map(Item::getId).toList();
+        List<Long> ids = new ArrayList<>();
+        for (Item item : found) {
+            ids.add(item.getId());
+        }
+        return ids;
     }
 }

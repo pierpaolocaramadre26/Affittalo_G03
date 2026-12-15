@@ -2,6 +2,7 @@ package it.unicas.se.affittalo.service;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyIterable;
@@ -234,10 +235,14 @@ class PhotoRulesTest {
             assertArrayEquals(Files.readAllBytes(chosen.get(position)), saved.get(position).getData(),
                     "the photo in position " + position + " must be the file chosen in that position");
         }
-        assertEquals(List.of(ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.JPEG),
-                saved.stream().map(ItemPhoto::getContentType).toList());
+        List<String> types = new ArrayList<>();
+        for (ItemPhoto photo : saved) {
+            types.add(photo.getContentType());
+        }
+        assertEquals(List.of(ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.JPEG), types);
         assertTrue(saved.get(0).isCover(), "the first photo chosen is the cover");
-        assertEquals(1, saved.stream().filter(ItemPhoto::isCover).count(), "only one cover");
+        assertFalse(saved.get(1).isCover(), "only one cover");
+        assertFalse(saved.get(2).isCover(), "only one cover");
     }
 
     @Test
@@ -279,7 +284,9 @@ class PhotoRulesTest {
         when(failingOnThird.saveAll(anyIterable())).thenAnswer(call -> {
             List<ItemPhoto> rows = new ArrayList<>();
             Iterable<ItemPhoto> all = call.getArgument(0);
-            all.forEach(rows::add);
+            for (ItemPhoto photo : all) {
+                rows.add(photo);
+            }
             itemPhotos.saveAll(rows.subList(0, 2));
             itemPhotos.flush();
             throw new DataIntegrityViolationException("third photo refused");

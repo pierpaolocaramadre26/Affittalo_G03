@@ -3,6 +3,7 @@ package it.unicas.se.affittalo.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
@@ -261,9 +262,13 @@ class CaricatoreDatiDemoTest {
 
         for (Booking booking : bookings.findAll()) {
             Item item = booking.getItem();
-            boolean inside = periods.getOrDefault(item.getTitle(), List.of()).stream().anyMatch(period ->
-                    !booking.getStartDate().isBefore(period.getStartDate())
-                            && !booking.getEndDate().isAfter(period.getEndDate()));
+            boolean inside = false;
+            for (Availability period : periods.getOrDefault(item.getTitle(), List.of())) {
+                if (!booking.getStartDate().isBefore(period.getStartDate())
+                        && !booking.getEndDate().isAfter(period.getEndDate())) {
+                    inside = true;
+                }
+            }
             assertTrue(inside, booking + " of " + item.getTitle() + " is outside its periods");
             assertNotEquals(item.getOwner().getEmail(), booking.getRenter().getEmail(), booking.toString());
         }
@@ -283,7 +288,13 @@ class CaricatoreDatiDemoTest {
             byItem.computeIfAbsent(booking.getItem().getId(), id -> new ArrayList<>()).add(booking);
         }
         // At least one item has two bookings, otherwise this test would prove nothing.
-        assertTrue(byItem.values().stream().anyMatch(list -> list.size() > 1));
+        boolean twoOnTheSameItem = false;
+        for (List<Booking> list : byItem.values()) {
+            if (list.size() > 1) {
+                twoOnTheSameItem = true;
+            }
+        }
+        assertTrue(twoOnTheSameItem, "no item has two bookings");
         for (List<Booking> list : byItem.values()) {
             for (int i = 0; i < list.size(); i++) {
                 for (int j = i + 1; j < list.size(); j++) {
@@ -334,11 +345,18 @@ class CaricatoreDatiDemoTest {
     void loadsRequestsStartedAndConcludedRentals() {
         loader.load(NOW);
 
-        List<Booking> all = bookings.findAll();
-        long pending = all.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
-        long started = all.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED
-                && b.getStartDate().isBefore(TODAY)).count();
-        long concluded = all.stream().filter(b -> b.getStatus() == BookingStatus.COMPLETED).count();
+        int pending = 0;
+        int started = 0;
+        int concluded = 0;
+        for (Booking booking : bookings.findAll()) {
+            if (booking.getStatus() == BookingStatus.PENDING) {
+                pending++;
+            } else if (booking.getStatus() == BookingStatus.CONFIRMED && booking.getStartDate().isBefore(TODAY)) {
+                started++;
+            } else if (booking.getStatus() == BookingStatus.COMPLETED) {
+                concluded++;
+            }
+        }
 
         assertTrue(pending >= 3, "requests in waiting: " + pending);
         assertTrue(started >= 2, "confirmed rentals already started: " + started);
@@ -390,8 +408,13 @@ class CaricatoreDatiDemoTest {
 
         // The tab «Richieste ricevute» (task #176) reads this query.
         List<Booking> received = bookings.findByItemOwnerIdOrderByRequestedAtDesc(demo.getId());
-        assertTrue(received.stream().anyMatch(b -> b.getStatus() == BookingStatus.PENDING),
-                "no request in waiting for " + DEMO_USER);
+        boolean requestInWaiting = false;
+        for (Booking booking : received) {
+            if (booking.getStatus() == BookingStatus.PENDING) {
+                requestInWaiting = true;
+            }
+        }
+        assertTrue(requestInWaiting, "no request in waiting for " + DEMO_USER);
 
         // The other users the demo user has a chat with.
         Set<Long> partners = new HashSet<>();
@@ -436,8 +459,13 @@ class CaricatoreDatiDemoTest {
         Message first = chat.get(0);
         assertEquals(NOW.minusMinutes(1500), first.getSentAt());
         assertEquals(sara.getId(), first.getSender().getId());
-        Item drill = items.findAll().stream()
-                .filter(item -> item.getTitle().equals("Trapano a percussione Bosch")).findFirst().orElseThrow();
+        Item drill = null;
+        for (Item item : items.findAll()) {
+            if (item.getTitle().equals("Trapano a percussione Bosch")) {
+                drill = item;
+            }
+        }
+        assertNotNull(drill, "«Trapano a percussione Bosch» is not in the demo data");
         // Criterion 5 of #152: the text already in the field when the chat is opened from a listing.
         assertEquals(MessageService.firstTextFor(drill), first.getText());
     }
@@ -449,14 +477,25 @@ class CaricatoreDatiDemoTest {
         List<Message> all = messages.findAll();
 
         for (Message message : all) {
-            boolean answered = all.stream().anyMatch(other ->
-                    other.getSender().getId().equals(message.getRecipient().getId())
-                            && other.getRecipient().getId().equals(message.getSender().getId())
-                            && other.getSentAt().isAfter(message.getSentAt()));
+            // Answered: a later message goes the other way, from the recipient to the sender.
+            boolean answered = false;
+            for (Message other : all) {
+                if (other.getSender().getId().equals(message.getRecipient().getId())
+                        && other.getRecipient().getId().equals(message.getSender().getId())
+                        && other.getSentAt().isAfter(message.getSentAt())) {
+                    answered = true;
+                }
+            }
             assertEquals(answered, message.isRead(), message.toString());
         }
         // The demo user has something new to read.
-        assertTrue(all.stream().anyMatch(m -> !m.isRead() && m.getRecipient().getEmail().equals(DEMO_USER)));
+        boolean somethingNew = false;
+        for (Message message : all) {
+            if (!message.isRead() && message.getRecipient().getEmail().equals(DEMO_USER)) {
+                somethingNew = true;
+            }
+        }
+        assertTrue(somethingNew, "no unread message for " + DEMO_USER);
     }
 
     // ---------------------------------------------------------------------------------
@@ -487,7 +526,12 @@ class CaricatoreDatiDemoTest {
     @DisplayName("#140: at least 5 items have a gallery of 2 to 5 photos")
     void fiveItemsHaveAGallery() {
         loader.load();
-        long galleries = photosByItem().values().stream().filter(ofItem -> ofItem.size() >= 2).count();
+        int galleries = 0;
+        for (List<ItemPhoto> ofItem : photosByItem().values()) {
+            if (ofItem.size() >= 2) {
+                galleries++;
+            }
+        }
         assertTrue(galleries >= 5, "items with a gallery: " + galleries);
     }
 
@@ -530,20 +574,22 @@ class CaricatoreDatiDemoTest {
     /** The photos grouped by the id of their item, each list sorted by position. */
     private Map<Long, List<ItemPhoto>> photosByItem() {
         Map<Long, List<ItemPhoto>> byItem = new HashMap<>();
-        photos.findAll().stream()
-                .sorted((a, b) -> Integer.compare(a.getPosition(), b.getPosition()))
-                .forEach(photo -> byItem.computeIfAbsent(photo.getItem().getId(),
-                        id -> new ArrayList<>()).add(photo));
+        List<ItemPhoto> sorted = new ArrayList<>(photos.findAll());
+        sorted.sort((a, b) -> Integer.compare(a.getPosition(), b.getPosition()));
+        for (ItemPhoto photo : sorted) {
+            byItem.computeIfAbsent(photo.getItem().getId(), id -> new ArrayList<>()).add(photo);
+        }
         return byItem;
     }
 
     /** The periods grouped by the title of their item, each list sorted by start date. */
     private Map<String, List<Availability>> periodsByTitle() {
         Map<String, List<Availability>> byTitle = new HashMap<>();
-        availabilities.findAll().stream()
-                .sorted((a, b) -> a.getStartDate().compareTo(b.getStartDate()))
-                .forEach(period -> byTitle.computeIfAbsent(period.getItem().getTitle(),
-                        title -> new ArrayList<>()).add(period));
+        List<Availability> sorted = new ArrayList<>(availabilities.findAll());
+        sorted.sort((a, b) -> a.getStartDate().compareTo(b.getStartDate()));
+        for (Availability period : sorted) {
+            byTitle.computeIfAbsent(period.getItem().getTitle(), title -> new ArrayList<>()).add(period);
+        }
         return byTitle;
     }
 

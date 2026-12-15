@@ -216,7 +216,10 @@ class ListingServiceH2Test {
 
         List<ItemPhoto> reread = itemPhotos.findByItemIdOrderByPositionAsc(published.getId());
         assertEquals(5, reread.size());
-        List<String> types = reread.stream().map(ItemPhoto::getContentType).toList();
+        List<String> types = new ArrayList<>();
+        for (ItemPhoto photo : reread) {
+            types.add(photo.getContentType());
+        }
         assertEquals(List.of(ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.PNG), types);
         for (int position = 0; position < 5; position++) {
             assertEquals(position, reread.get(position).getPosition());

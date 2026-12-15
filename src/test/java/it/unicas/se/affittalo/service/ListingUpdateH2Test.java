@@ -325,7 +325,9 @@ class ListingUpdateH2Test {
         when(failingOnThird.saveAll(anyIterable())).thenAnswer(call -> {
             List<ItemPhoto> rows = new ArrayList<>();
             Iterable<ItemPhoto> all = call.getArgument(0);
-            all.forEach(rows::add);
+            for (ItemPhoto photo : all) {
+                rows.add(photo);
+            }
             itemPhotos.saveAll(rows.subList(0, 2));
             itemPhotos.flush();
             throw new DataIntegrityViolationException("third photo refused");

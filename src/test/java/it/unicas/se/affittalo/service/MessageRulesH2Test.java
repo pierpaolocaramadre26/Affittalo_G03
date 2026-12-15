@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -238,6 +239,10 @@ class MessageRulesH2Test {
     }
 
     private static List<String> bodies(List<Message> chat) {
-        return chat.stream().map(Message::getText).toList();
+        List<String> bodies = new ArrayList<>();
+        for (Message message : chat) {
+            bodies.add(message.getText());
+        }
+        return bodies;
     }
 }

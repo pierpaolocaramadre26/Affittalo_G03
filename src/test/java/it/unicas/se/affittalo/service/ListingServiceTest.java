@@ -171,7 +171,9 @@ class ListingServiceTest {
         ArgumentCaptor<Iterable<ItemPhoto>> saved = ArgumentCaptor.forClass(Iterable.class);
         verify(itemPhotos).saveAll(saved.capture());
         List<ItemPhoto> list = new ArrayList<>();
-        saved.getValue().forEach(list::add);
+        for (ItemPhoto photo : saved.getValue()) {
+            list.add(photo);
+        }
         return list;
     }
 

@@ -231,7 +231,7 @@ public class ItemListController {
 
     private ItemCard card(Item item, byte[] cover, boolean owned) {
         ItemCard card = new ItemCard(item, ItemCard.toImage(cover, placeholder));
-        card.setOnItemSelected(this::onItemSelected);
+        card.setOnItemSelected(selected -> onItemSelected(selected));
         if (owned) {
             Button availability = new Button(AVAILABILITY_BUTTON);
             availability.getStyleClass().addAll("secondario", "pulsante-scheda");

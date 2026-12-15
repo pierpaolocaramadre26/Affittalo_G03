@@ -125,8 +125,10 @@ public class AvailabilityService {
     }
 
     private void checkOwner(Item item) throws AvailabilityException {
-        User current = auth.currentUser()
-                .orElseThrow(() -> new AvailabilityException(null, NOT_LOGGED_IN));
+        User current = auth.currentUser().orElse(null);
+        if (current == null) {
+            throw new AvailabilityException(null, NOT_LOGGED_IN);
+        }
         if (item == null || item.getOwner() == null || current.getId() == null
                 || !current.getId().equals(item.getOwner().getId())) {
             throw new AvailabilityException(null, NOT_OWNER);

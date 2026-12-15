@@ -84,7 +84,12 @@ public class AuthService {
             throw new DatabaseUnavailableException(unreachable);
         }
 
-        String hash = found.map(User::getPasswordHash).orElse(dummyHash);
+        // Unknown email: the password is compared with a fake hash anyway, so the
+        // answer takes the same time and does not reveal which emails are registered.
+        String hash = dummyHash;
+        if (found.isPresent()) {
+            hash = found.get().getPasswordHash();
+        }
         boolean passwordMatches = passwordEncoder.matches(password, hash);
         if (found.isEmpty() || !passwordMatches) {
             throw new InvalidCredentialsException();

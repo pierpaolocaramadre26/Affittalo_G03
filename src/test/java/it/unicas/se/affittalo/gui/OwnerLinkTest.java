@@ -69,7 +69,7 @@ class OwnerLinkTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -83,7 +83,7 @@ class OwnerLinkTest {
         Item tent = item(LAURA, "Tenda 4 posti");
         ItemDetailController controller = new ItemDetailController(tent, List.of());
         AtomicReference<User> clicked = new AtomicReference<>();
-        controller.setOnOwnerSelected(clicked::set);
+        controller.setOnOwnerSelected(item -> clicked.set(item));
         onFx(() -> Navigator.load(ItemDetailController.FXML_FILE, controller));
         Hyperlink owner = (Hyperlink) ReflectionTestUtils.getField(controller, "ownerLabel");
 

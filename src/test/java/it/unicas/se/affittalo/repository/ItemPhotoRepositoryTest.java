@@ -7,10 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -111,7 +111,10 @@ class ItemPhotoRepositoryTest {
 
         List<ItemPhoto> read = photos.findByItemIdOrderByPositionAsc(drill.getId());
 
-        assertEquals(List.of(0, 1, 2, 3, 4), read.stream().map(ItemPhoto::getPosition).toList());
+        assertEquals(5, read.size());
+        for (int position = 0; position < 5; position++) {
+            assertEquals(position, read.get(position).getPosition());
+        }
         assertTrue(read.get(0).isCover());
         assertEquals(5, photos.countByItemId(drill.getId()));
     }
@@ -142,9 +145,11 @@ class ItemPhotoRepositoryTest {
         List<ItemThumbnail> thumbnails = photos.findCoverThumbnailsByItemIds(List.of(drill.getId(), tent.getId()));
 
         // The order is not guaranteed: match by item id, as the list screen will do.
-        Map<Long, byte[]> byItem = thumbnails.stream()
-                .collect(Collectors.toMap(ItemThumbnail::itemId, ItemThumbnail::thumbnail));
-        assertEquals(2, byItem.size(), "one thumbnail per item, even if the drill has two photos");
+        Map<Long, byte[]> byItem = new HashMap<>();
+        for (ItemThumbnail thumbnail : thumbnails) {
+            byItem.put(thumbnail.itemId(), thumbnail.thumbnail());
+        }
+        assertEquals(2, thumbnails.size(), "one thumbnail per item, even if the drill has two photos");
         assertArrayEquals(new byte[] {1, 0}, byItem.get(drill.getId()), "the cover, not the second photo");
         assertArrayEquals(new byte[] {2, 0}, byItem.get(tent.getId()));
         assertFalse(byItem.containsKey(kayak.getId()), "not requested");

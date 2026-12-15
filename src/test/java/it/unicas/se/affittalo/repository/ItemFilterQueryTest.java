@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -143,7 +145,12 @@ class ItemFilterQueryTest {
 
     /** The titles, sorted, so that the order of publication does not matter here. */
     private static List<String> titles(List<Item> found) {
-        return found.stream().map(Item::getTitle).sorted().toList();
+        List<String> titles = new ArrayList<>();
+        for (Item item : found) {
+            titles.add(item.getTitle());
+        }
+        Collections.sort(titles);
+        return titles;
     }
 
     @Test

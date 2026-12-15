@@ -349,7 +349,13 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         for (Map.Entry<Item, String[]> entry : photoNames.entrySet()) {
             String[] names = entry.getValue();
             for (int position = 0; position < names.length; position++) {
-                CheckedPhoto photo = checked.computeIfAbsent(names[position], CaricatoreDatiDemo::readPhoto);
+                String name = names[position];
+                // Read from the folder only the first time this photo is met.
+                CheckedPhoto photo = checked.get(name);
+                if (photo == null) {
+                    photo = readPhoto(name);
+                    checked.put(name, photo);
+                }
                 toSave.add(new ItemPhoto(entry.getKey(), position, photo.contentType(), photo.data(), photo.thumbnail()));
             }
         }
