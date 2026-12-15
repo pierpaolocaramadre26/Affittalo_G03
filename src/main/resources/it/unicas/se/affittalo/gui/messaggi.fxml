@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+  «Messaggi» (task #192, user story #153). The content of the tab of «Il mio
+  profilo»: Navigator loads it and ProfileController puts it in the tab, as
+  richieste.fxml for the requests sent. The columns are not sortable: the
+  order is the one of MessageService, the most recent chat first. A double
+  click on a row opens the chat.
+-->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unicas.se.affittalo.gui.MyChatsController"
+      spacing="12">
+
+    <TableView fx:id="chatTable" VBox.vgrow="ALWAYS">
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="userColumn" text="Utente" sortable="false"/>
+            <TableColumn fx:id="lastMessageColumn" text="Ultimo messaggio" sortable="false"/>
+            <TableColumn fx:id="dateColumn" text="Data" sortable="false"/>
+        </columns>
+    </TableView>
+
+    <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+</VBox>

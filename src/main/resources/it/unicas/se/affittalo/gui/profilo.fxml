@@ -54,6 +54,9 @@
             <Tab fx:id="receivedRequestsTab" text="Richieste ricevute">
                 <VBox fx:id="receivedRequestsBox" spacing="12"/>
             </Tab>
+            <Tab fx:id="messagesTab" text="Messaggi">
+                <VBox fx:id="messagesBox" spacing="12"/>
+            </Tab>
         </TabPane>
 
         <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
