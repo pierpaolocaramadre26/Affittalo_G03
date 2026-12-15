@@ -46,6 +46,9 @@ public class ChatController {
 
     static final String YOU = "Tu";
 
+    /** Task #189: the button that opens the chat, in the details and in the public profile. */
+    static final String CONTACT_BUTTON = "Contatta";
+
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @FXML

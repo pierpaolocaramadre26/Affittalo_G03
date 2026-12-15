@@ -28,6 +28,9 @@ public class LoginInviteController {
     /** Criterion 3: shown when a visitor clicks «Richiedi» on the details of a listing. */
     public static final String REQUEST_MESSAGE = "Solo gli utenti registrati possono richiedere un noleggio";
 
+    /** Task #189, user story #152 criterion 3: shown when a visitor clicks «Contatta». */
+    public static final String CONTACT_MESSAGE = "Solo gli utenti registrati possono contattare un proprietario";
+
     /** What the visitor picked before the window was closed. */
     enum Choice {
         LOGIN,

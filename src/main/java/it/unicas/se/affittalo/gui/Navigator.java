@@ -185,6 +185,11 @@ public class Navigator {
                 bootstrap.service(ListingService.class), bootstrap.service(SearchService.class));
         controller.setOnBack(back);
         controller.setOnItemSelected(openItem);
+        // Task #189: «Contatta» on someone else's profile only (criterion 2).
+        // Opened from a profile there is no listing, so the field starts empty.
+        if (!isSelf(bootstrap.service(AuthService.class).currentUser(), owner)) {
+            controller.setOnContact(() -> contact(owner, null));
+        }
         return load(PublicProfileController.FXML_FILE, controller);
     }
 
@@ -211,7 +216,7 @@ public class Navigator {
      */
     public void openChat(User other, Item fromItem, Runnable onClose) {
         if (!bootstrap.service(AuthService.class).isLoggedIn()) {
-            openLoginInvite(MessageService.NOT_LOGGED_IN);
+            openLoginInvite(LoginInviteController.CONTACT_MESSAGE);
             return;
         }
         Stage already = openChats.get(other.getId());
@@ -254,27 +259,64 @@ public class Navigator {
 
     private void addDetailActions(ItemDetailController controller, Item item) {
         Optional<User> user = bootstrap.service(AuthService.class).currentUser();
+        detailActions(user, item,
+                () -> openAvailability(item),
+                () -> {
+                    // Task #146: «Richiedi» stays enabled for everyone (user story #145,
+                    // criterion 1). Without a login it opens the invitation to log in or to
+                    // register (criterion 3); after the login, the choice of the dates
+                    // (criterion 8). The user is read at the click, not when the page is built.
+                    if (bootstrap.service(AuthService.class).isLoggedIn()) {
+                        openBookingRequest(item);
+                    } else {
+                        openLoginInvite(LoginInviteController.REQUEST_MESSAGE);
+                    }
+                },
+                () -> contact(item.getOwner(), item))
+                .forEach(controller::addAction);
+    }
+
+    /**
+     * The buttons under the details of a listing. The owner gets
+     * «Disponibilità»; everybody else, logged in or not, «Richiedi» and, since
+     * task #189, «Contatta» (user story #152, criteria 1 and 2). Static and
+     * package-private so the tests can check the three cases (visitor, owner,
+     * other user) without a running application.
+     */
+    static List<Button> detailActions(Optional<User> user, Item item, Runnable availability,
+                                      Runnable request, Runnable contact) {
         if (ItemListController.isOwner(user, item)) {
-            Button availability = new Button(ItemListController.AVAILABILITY_BUTTON);
-            availability.getStyleClass().add("secondario");
-            availability.setOnAction(event -> openAvailability(item));
-            controller.addAction(availability);
-            return;
+            return List.of(button(ItemListController.AVAILABILITY_BUTTON, "secondario", availability));
         }
-        Button request = new Button(BookingRequestController.REQUEST_BUTTON);
-        request.getStyleClass().add("primario");
-        // Task #146: «Richiedi» stays enabled for everyone (user story #145,
-        // criterion 1). Without a login it opens the invitation to log in or to
-        // register (criterion 3); after the login, the choice of the dates
-        // (criterion 8). The user is read at the click, not when the page is built.
-        request.setOnAction(event -> {
-            if (bootstrap.service(AuthService.class).isLoggedIn()) {
-                openBookingRequest(item);
-            } else {
-                openLoginInvite(LoginInviteController.REQUEST_MESSAGE);
-            }
-        });
-        controller.addAction(request);
+        return List.of(button(BookingRequestController.REQUEST_BUTTON, "primario", request),
+                button(ChatController.CONTACT_BUTTON, "secondario", contact));
+    }
+
+    private static Button button(String text, String style, Runnable action) {
+        Button button = new Button(text);
+        button.getStyleClass().add(style);
+        button.setOnAction(event -> action.run());
+        return button;
+    }
+
+    /**
+     * «Contatta» (task #189). Like «Richiedi», the user is read at the click:
+     * without a login, the invitation with «Solo gli utenti registrati possono
+     * contattare un proprietario» (criterion 3); otherwise the chat with the
+     * owner, the same window if it is already open (criterion 4).
+     */
+    private void contact(User owner, Item fromItem) {
+        if (bootstrap.service(AuthService.class).isLoggedIn()) {
+            openChat(owner, fromItem);
+        } else {
+            openLoginInvite(LoginInviteController.CONTACT_MESSAGE);
+        }
+    }
+
+    /** True if {@code other} is the user logged in. */
+    static boolean isSelf(Optional<User> user, User other) {
+        return other != null && other.getId() != null
+                && user.map(current -> other.getId().equals(current.getId())).orElse(false);
     }
 
     static Parent load(String fxmlFile, Object controller) {

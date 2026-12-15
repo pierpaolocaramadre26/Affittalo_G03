@@ -22,6 +22,10 @@
             <Label fx:id="nameLabel" styleClass="titolo-pagina" wrapText="true"/>
             <Label fx:id="cityLabel" styleClass="sottotitolo"/>
             <Label fx:id="memberSinceLabel" styleClass="sottotitolo"/>
+            <HBox>
+                <Button fx:id="contactButton" text="Contatta" styleClass="primario" onAction="#onContact"
+                        visible="false" managed="false"/>
+            </HBox>
         </VBox>
 
         <VBox styleClass="scheda" spacing="12" maxWidth="960">
