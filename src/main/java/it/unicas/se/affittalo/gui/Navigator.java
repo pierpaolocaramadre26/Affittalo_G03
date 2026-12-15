@@ -28,6 +28,7 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 
 public class Navigator {
 
@@ -177,6 +178,11 @@ public class Navigator {
         // Task #176: the requests received go in their own tab in the same way.
         controller.showReceivedRequests(load(ReceivedRequestsController.FXML_FILE,
                 new ReceivedRequestsController(bootstrap.service(BookingService.class))));
+        // Task #192: the list of chats. A double click opens the chat; when its
+        // window is closed the list is read again, with the new unread counts.
+        MyChatsController chats = new MyChatsController(bootstrap.service(MessageService.class));
+        chats.setOnOpenChat(other -> openChat(other, null, chats::reload));
+        controller.showMessages(load(MyChatsController.FXML_FILE, chats));
         return profile;
     }
 
@@ -216,6 +222,11 @@ public class Navigator {
         }
         Stage already = openChats.get(other.getId());
         if (already != null) {
+            // The window may have been opened from another page: whoever asks for
+            // it now must be told too when it is closed.
+            if (onClose != null) {
+                already.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> onClose.run());
+            }
             already.toFront();
             already.requestFocus();
             return;

@@ -121,11 +121,11 @@ class ProfileScreenTest {
     }
 
     @Test
-    @DisplayName("criterion 3 and task #176: «I miei annunci», «Richieste inviate», «Richieste ricevute», not closable")
+    @DisplayName("criterion 3 and tasks #176 and #192: «I miei annunci», «Richieste inviate», «Richieste ricevute», «Messaggi», not closable")
     void tabs() throws Exception {
         TabPane tabs = tabs(open(listingsReturning(List.of())));
 
-        assertEquals(List.of("I miei annunci", "Richieste inviate", "Richieste ricevute"),
+        assertEquals(List.of("I miei annunci", "Richieste inviate", "Richieste ricevute", "Messaggi"),
                 tabs.getTabs().stream().map(Tab::getText).toList());
         assertEquals(TabPane.TabClosingPolicy.UNAVAILABLE, tabs.getTabClosingPolicy());
         assertSame(tabs.getTabs().get(0), tabs.getSelectionModel().getSelectedItem());

@@ -46,7 +46,7 @@ public class ChatController {
 
     static final String YOU = "Tu";
 
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @FXML
     private Label titleLabel;
