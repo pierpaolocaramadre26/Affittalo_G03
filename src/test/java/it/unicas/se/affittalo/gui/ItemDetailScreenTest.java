@@ -26,6 +26,7 @@ import it.unicas.se.affittalo.model.User;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.layout.HBox;
 
 /**
@@ -173,7 +174,7 @@ class ItemDetailScreenTest {
     }
 
     private static String text(Object controller, String fxId) throws Exception {
-        return normalise(field(controller, fxId, Label.class).getText());
+        return normalise(field(controller, fxId, Labeled.class).getText());
     }
 
     /** The Italian currency format puts a non-breaking space before "€". */

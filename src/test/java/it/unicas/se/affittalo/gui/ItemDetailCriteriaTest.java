@@ -41,6 +41,7 @@ import it.unicas.se.affittalo.model.User;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 
 @DisplayName("Listing details, user story #97 (task #104)")
 class ItemDetailCriteriaTest {
@@ -248,7 +249,7 @@ class ItemDetailCriteriaTest {
     private static String text(ItemDetailController controller, String fxId) throws Exception {
         Field field = ItemDetailController.class.getDeclaredField(fxId);
         field.setAccessible(true);
-        return normalise(((Label) field.get(controller)).getText());
+        return normalise(((Labeled) field.get(controller)).getText());
     }
 
     private static String normalise(String text) {

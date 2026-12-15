@@ -6,12 +6,14 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -61,7 +63,7 @@ public class ItemDetailController {
     private Label depositLabel;
 
     @FXML
-    private Label ownerLabel;
+    private Hyperlink ownerLabel;
 
     @FXML
     private Label publishedLabel;
@@ -90,28 +92,25 @@ public class ItemDetailController {
     /** What «Torna all'elenco» does (task #103): put the list back, as it was left. */
     private Runnable back = () -> { };
 
+    // Task #184: what to do when the owner's name is clicked. Set by Navigator;
+    // the details do not know where the public profile is shown.
+    private Consumer<User> ownerSelected = owner -> { };
+
     public ItemDetailController(Item item) {
         this(item, List.of());
     }
 
     public ItemDetailController(Item item, List<byte[]> photos) {
         this.item = item;
-        // A read-only copy: the screen never changes the photos it was given.
-        if (photos == null) {
-            this.photos = List.of();
-        } else {
-            this.photos = List.copyOf(photos);
-        }
+        this.photos = photos == null ? List.of() : List.copyOf(photos);
     }
 
     public void setOnBack(Runnable handler) {
-        if (handler == null) {
-            // No action given: one that does nothing ("Null Object"),
-            // so the callers never have to check for null.
-            back = () -> { };
-        } else {
-            back = handler;
-        }
+        back = handler == null ? () -> { } : handler;
+    }
+
+    public void setOnOwnerSelected(Consumer<User> handler) {
+        ownerSelected = handler == null ? owner -> { } : handler;
     }
 
     public void addAction(Node action) {
@@ -134,6 +133,12 @@ public class ItemDetailController {
     @FXML
     private void onBack() {
         back.run();
+    }
+
+    /** User story #157, criterion 1: the owner's name opens their profile. */
+    @FXML
+    private void onOwner() {
+        ownerSelected.accept(item.getOwner());
     }
 
     @FXML
@@ -177,10 +182,7 @@ public class ItemDetailController {
 
     private static Image loadPlaceholder() {
         URL url = ItemDetailController.class.getResource(ItemListController.PLACEHOLDER_IMAGE);
-        if (url == null) {
-            return null;
-        }
-        return new Image(url.toExternalForm());
+        return url == null ? null : new Image(url.toExternalForm());
     }
 
     static String describePosition(int index, int total) {
@@ -188,10 +190,7 @@ public class ItemDetailController {
     }
 
     static String describe(String description) {
-        if (description == null || description.isBlank()) {
-            return NO_DESCRIPTION;
-        }
-        return description;
+        return description == null || description.isBlank() ? NO_DESCRIPTION : description;
     }
 
     /** Same format as the amounts of the list: «12,50 €». */
@@ -208,9 +207,6 @@ public class ItemDetailController {
     }
 
     static String formatDate(LocalDateTime when) {
-        if (when == null) {
-            return "";
-        }
-        return DATE.format(when);
+        return when == null ? "" : DATE.format(when);
     }
 }
