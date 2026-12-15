@@ -68,6 +68,12 @@ public class ProfileController {
     private VBox receivedRequestsBox;
 
     @FXML
+    private Tab messagesTab;
+
+    @FXML
+    private VBox messagesBox;
+
+    @FXML
     private TableView<Item> listingTable;
 
     @FXML
@@ -175,6 +181,15 @@ public class ProfileController {
     public void showReceivedRequests(Parent requests) {
         VBox.setVgrow(requests, Priority.ALWAYS);
         receivedRequestsBox.getChildren().setAll(requests);
+    }
+
+    /**
+     * Task #192: puts the list of chats (messaggi.fxml, loaded by Navigator)
+     * in the tab «Messaggi», as for the requests.
+     */
+    public void showMessages(Parent chats) {
+        VBox.setVgrow(chats, Priority.ALWAYS);
+        messagesBox.getChildren().setAll(chats);
     }
 
     @FXML

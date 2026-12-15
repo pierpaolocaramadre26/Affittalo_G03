@@ -300,6 +300,12 @@
     -fx-pref-width: 44;
 }
 
+/* ---- List of chats: the rows with unread messages (task #192) ---- */
+
+.table-row-cell.chat-non-letta {
+    -fx-font-weight: bold;
+}
+
 /* ---- Confirmation and information windows, see Forms.applyStyle (task #182) ---- */
 
 .dialog-pane {

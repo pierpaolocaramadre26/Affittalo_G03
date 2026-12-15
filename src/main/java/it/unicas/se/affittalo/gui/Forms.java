@@ -181,16 +181,21 @@ final class Forms {
      * when the table changes width (the window is resized).
      */
     static <S> void fitColumnsToContent(TableView<S> table) {
-        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
-        table.getItems().addListener((ListChangeListener<S>) change -> resizeColumns(table));
-        table.widthProperty().addListener((observable, before, now) -> resizeColumns(table));
-        resizeColumns(table);
+        fitColumnsToContent(table, CELL_FONT);
     }
 
-    private static <S> void resizeColumns(TableView<S> table) {
+    /** As {@link #fitColumnsToContent(TableView)}, for a table whose cells are not all in {@link #CELL_FONT}. */
+    static <S> void fitColumnsToContent(TableView<S> table, Font cellFont) {
+        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        table.getItems().addListener((ListChangeListener<S>) change -> resizeColumns(table, cellFont));
+        table.widthProperty().addListener((observable, before, now) -> resizeColumns(table, cellFont));
+        resizeColumns(table, cellFont);
+    }
+
+    private static <S> void resizeColumns(TableView<S> table, Font cellFont) {
         double used = 0;
         for (TableColumn<S, ?> column : table.getColumns()) {
-            double width = contentWidth(table, column);
+            double width = contentWidth(table, column, cellFont);
             column.setMinWidth(width);
             column.setPrefWidth(width);
             used += width;
@@ -205,12 +210,12 @@ final class Forms {
     }
 
     /** The width the column needs: its title or its longest cell, whichever is wider, plus the margin. */
-    private static <S> double contentWidth(TableView<S> table, TableColumn<S, ?> column) {
+    private static <S> double contentWidth(TableView<S> table, TableColumn<S, ?> column, Font cellFont) {
         double widest = textWidth(column.getText(), HEADER_FONT);
         for (int row = 0; row < table.getItems().size(); row++) {
             Object cell = column.getCellData(row);
             if (cell != null) {
-                widest = Math.max(widest, textWidth(cell.toString(), CELL_FONT));
+                widest = Math.max(widest, textWidth(cell.toString(), cellFont));
             }
         }
         return Math.ceil(widest + COLUMN_MARGIN);
