@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -32,11 +34,17 @@ import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.MessageService;
 import javafx.animation.Animation;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 
 /**
  * The chat window (task #188, user story #152), loaded from chat.fxml as the
@@ -53,6 +61,9 @@ class ChatScreenTest {
 
     private static final User MARIO = user(1L, "Mario", "Rossi", "mario.rossi@example.com");
     private static final User LAURA = user(2L, "Laura", "Bianchi", "laura.bianchi@example.com");
+
+    private static final String TWO_LINES =
+            "Questo messaggio è abbastanza lungo da occupare due righe nella finestra della chat.";
 
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -215,6 +226,79 @@ class ChatScreenTest {
         });
         assertEquals(Animation.Status.STOPPED, controller.refreshTimeline().getStatus());
         verify(service, never()).conversationWith(any(), any(LocalDateTime.class));
+    }
+
+    @Test
+    @DisplayName("a short conversation is shown whole, from the top and without scroll bar")
+    void shortConversationFits() throws Exception {
+        List<ListCell<?>> cells = new ArrayList<>();
+        boolean scrollBar = openWindow(conversationOf(4, TWO_LINES), cells);
+
+        assertEquals(List.of(0, 1, 2, 3), cells.stream().map(ListCell::getIndex).toList());
+        assertTrue(gapAbove(cells.get(0)) < 5, "empty space above the first message");
+        assertFalse(scrollBar, "scroll bar not needed");
+    }
+
+    @Test
+    @DisplayName("a long conversation opens on the last message, with no empty space above")
+    void longConversationOpensAtTheEnd() throws Exception {
+        List<ListCell<?>> cells = new ArrayList<>();
+        boolean scrollBar = openWindow(conversationOf(40, "Ciao"), cells);
+
+        assertTrue(scrollBar, "scroll bar missing");
+        assertEquals(39, cells.get(cells.size() - 1).getIndex());
+        assertTrue(gapAbove(cells.get(0)) < 5, "empty space above the messages");
+    }
+
+    /** The empty space between the top of the list and the cell; negative if the cell is partly above it. */
+    private static double gapAbove(ListCell<?> cell) {
+        return cell.localToScene(0, 0).getY() - cell.getListView().localToScene(0, 0).getY();
+    }
+
+    private static List<Message> conversationOf(int size, String text) {
+        List<Message> conversation = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            conversation.add(message(100L + i, LAURA, MARIO, text, 14, 9, i));
+        }
+        return conversation;
+    }
+
+    /**
+     * Shows the chat in a real window: only then does the list measure its cells.
+     * Puts in {@code visible} the cells on screen, from the top.
+     *
+     * @return true if the vertical scroll bar is visible
+     */
+    private static boolean openWindow(List<Message> conversation, List<ListCell<?>> visible) throws Exception {
+        ChatController controller = new ChatController(service(conversation), LAURA, null);
+        Stage window = onFx(() -> {
+            Stage stage = new Stage();
+            stage.setScene(new Scene(Navigator.load(ChatController.FXML_FILE, controller)));
+            stage.show();
+            return stage;
+        });
+        try {
+            return onFx(() -> {
+                ListView<Message> list = list(controller);
+                window.getScene().getRoot().applyCss();
+                window.getScene().getRoot().layout();
+                Bounds area = list.localToScene(list.getBoundsInLocal());
+                for (Node node : list.lookupAll(".list-cell")) {
+                    if (node instanceof ListCell<?> cell && cell.isVisible() && !cell.isEmpty()
+                            && cell.localToScene(cell.getBoundsInLocal()).intersects(area)) {
+                        visible.add(cell);
+                    }
+                }
+                visible.sort(Comparator.comparingInt(ListCell::getIndex));
+                return list.lookupAll(".scroll-bar").stream().anyMatch(node -> node instanceof ScrollBar bar
+                        && bar.getOrientation() == Orientation.VERTICAL && bar.isVisible());
+            });
+        } finally {
+            onFx(() -> {
+                window.close();
+                return null;
+            });
+        }
     }
 
     private static User user(long id, String firstName, String lastName, String email) {

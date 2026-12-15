@@ -205,6 +205,9 @@ public class ChatController {
     /** One message of the list: sender, date and time in bold, the text under them (criterion 6). */
     static final class MessageCell extends ListCell<Message> {
 
+        /** Room left beside the text for the padding of the cell and the vertical scroll bar. */
+        private static final double TEXT_MARGIN = 40;
+
         private final User other;
 
         MessageCell(User other) {
@@ -223,7 +226,9 @@ public class ChatController {
             heading.setStyle("-fx-font-weight: bold;");
             Label text = new Label(message.getText());
             text.setWrapText(true);
-            text.maxWidthProperty().bind(widthProperty().subtract(24));
+            // The width of the list, not of the cell: the list measures the cells
+            // when they are still 0 wide, and the text would wrap at every letter.
+            text.maxWidthProperty().bind(getListView().widthProperty().subtract(TEXT_MARGIN));
             setText(null);
             setGraphic(new VBox(2, heading, text));
         }
