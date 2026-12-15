@@ -56,6 +56,7 @@ public class MainController {
         // reads every active listing (user story #8, criterion 1).
         listView = Navigator.load(ItemListController.FXML_FILE, itemList);
         itemList.setOnItemSelected(this::showDetails);
+        navigator.setOnOwnerSelected(this::showOwner);
         showList();
     }
 
@@ -72,12 +73,7 @@ public class MainController {
         Optional<User> user = auth.currentUser();
         boolean loggedIn = user.isPresent();
 
-        // First and last name of the logged-in user; empty if nobody is logged in.
-        String name = "";
-        if (user.isPresent()) {
-            name = user.get().getFirstName() + " " + user.get().getLastName();
-        }
-        userName.setText(name);
+        userName.setText(user.map(u -> u.getFirstName() + " " + u.getLastName()).orElse(""));
         Forms.setShown(userName, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);
@@ -116,6 +112,29 @@ public class MainController {
 
     private void showDetailsFromProfile(Item item) {
         listContainer.getChildren().setAll(navigator.openItemDetail(item, this::showProfile));
+    }
+
+    /**
+     * Task #184 (user story #157). The owner's name was clicked in the details
+     * {@code details}: their public profile takes the place of the details and
+     * «Indietro» puts the same details back (criterion 9). If the owner is the
+     * user logged in, «Il mio profilo» opens instead (criterion 8). A listing
+     * opened from the public profile goes back to that profile.
+     */
+    private void showOwner(User owner, Parent details) {
+        if (isLoggedIn(owner)) {
+            showProfile();
+            return;
+        }
+        Runnable backToDetails = () -> listContainer.getChildren().setAll(details);
+        listContainer.getChildren().setAll(navigator.openPublicProfile(owner, backToDetails,
+                item -> listContainer.getChildren().setAll(
+                        navigator.openItemDetail(item, () -> showOwner(owner, details)))));
+    }
+
+    private boolean isLoggedIn(User user) {
+        return user != null && user.getId() != null
+                && auth.currentUser().map(current -> user.getId().equals(current.getId())).orElse(false);
     }
 
     @FXML

@@ -113,6 +113,11 @@
     -fx-border-color: transparent;
 }
 
+/* Task #184: the owner's name in the details, a link aligned like the other values. */
+.hyperlink.link-proprietario {
+    -fx-padding: 0;
+}
+
 .barra-superiore {
     -fx-background-color: white;
     -fx-border-color: transparent transparent -colore-bordo transparent;

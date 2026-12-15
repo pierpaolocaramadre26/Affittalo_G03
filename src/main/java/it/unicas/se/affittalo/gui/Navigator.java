@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
@@ -41,6 +42,11 @@ public class Navigator {
     // id of the other user, so contacting them again brings the same window to
     // the front instead of opening a second one.
     private final Map<Long, Stage> openChats = new HashMap<>();
+
+    // Task #184: what the main window does when the owner's name is clicked in
+    // the details of a listing. It gets the owner and the details view, so the
+    // public profile's «Indietro» can put back the very same details.
+    private BiConsumer<User, Parent> ownerSelected = (owner, details) -> { };
 
     public Navigator(Stage stage, PersistenceBootstrap bootstrap) {
         this.stage = stage;
@@ -87,29 +93,10 @@ public class Navigator {
                 bootstrap.service(ListingService.class),
                 bootstrap.service(CatalogService.class),
                 afterPublish);
-        showPublishForm(controller, "Pubblica annuncio");
-    }
-
-    /**
-     * Task #179 (user story #158): the same form of openPublish, filled with
-     * the data of {@code item}. {@code afterSave} runs only if the changes
-     * are saved; «Annulla» closes the window and nothing changes.
-     */
-    public void openEdit(Item item, Runnable afterSave) {
-        PublishController controller = new PublishController(
-                bootstrap.service(ListingService.class),
-                bootstrap.service(CatalogService.class),
-                item,
-                afterSave);
-        showPublishForm(controller, PublishController.EDIT_TITLE);
-    }
-
-    /** The window of pubblica.fxml, shared by openPublish and openEdit. */
-    private void showPublishForm(PublishController controller, String title) {
         Stage form = new Stage();
         form.initOwner(stage);
         form.initModality(Modality.WINDOW_MODAL);
-        form.setTitle(title);
+        form.setTitle("Pubblica annuncio");
         Scene formScene = new Scene(load("pubblica.fxml", controller));
         formScene.getStylesheets().add(styleSheet());
         form.setScene(formScene);
@@ -164,8 +151,14 @@ public class Navigator {
         ItemDetailController controller = new ItemDetailController(item, photosOf(item));
         controller.setOnBack(backToList);
         Parent view = load(ItemDetailController.FXML_FILE, controller);
+        controller.setOnOwnerSelected(owner -> ownerSelected.accept(owner, view));
         addDetailActions(controller, item);
         return view;
+    }
+
+    /** Task #184: set once by MainController, used by every details view opened afterwards. */
+    public void setOnOwnerSelected(BiConsumer<User, Parent> handler) {
+        ownerSelected = handler == null ? (owner, details) -> { } : handler;
     }
 
     public Parent openProfile(Runnable backToList, Consumer<Item> openItem, Runnable listingDeleted) {
@@ -174,8 +167,6 @@ public class Navigator {
         controller.setOnBack(backToList);
         controller.setOnItemSelected(openItem);
         controller.setOnListingDeleted(listingDeleted);
-        // Task #179: «Modifica» opens the form; after a save the profile shows «Modifiche salvate».
-        controller.setOnEditListing(item -> openEdit(item, controller::listingSaved));
         Parent profile = load(ProfileController.FXML_FILE, controller);
         // Task #171: richieste.fxml is reused as it is, with its own controller,
         // so the column «Pagamento» and the button «Paga» of task #195 come into
