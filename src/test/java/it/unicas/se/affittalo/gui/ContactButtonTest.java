@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,7 +57,7 @@ class ContactButtonTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -115,7 +116,7 @@ class ContactButtonTest {
         assertFalse(hidden.isManaged());
 
         AtomicInteger contacted = new AtomicInteger();
-        Button shown = contactButton(publicProfile(contacted::incrementAndGet));
+        Button shown = contactButton(publicProfile(() -> contacted.incrementAndGet()));
         assertTrue(shown.isVisible());
         assertEquals("Contatta", shown.getText());
         onFx(() -> {
@@ -126,11 +127,15 @@ class ContactButtonTest {
     }
 
     private static List<Button> actions(Optional<User> user, AtomicInteger contacted) throws Exception {
-        return onFx(() -> Navigator.detailActions(user, TENT, () -> { }, () -> { }, contacted::incrementAndGet));
+        return onFx(() -> Navigator.detailActions(user, TENT, () -> { }, () -> { }, () -> contacted.incrementAndGet()));
     }
 
     private static List<String> texts(List<Button> buttons) {
-        return buttons.stream().map(Button::getText).toList();
+        List<String> texts = new ArrayList<>();
+        for (Button button : buttons) {
+            texts.add(button.getText());
+        }
+        return texts;
     }
 
     private static PublicProfileController publicProfile(Runnable contact) throws Exception {

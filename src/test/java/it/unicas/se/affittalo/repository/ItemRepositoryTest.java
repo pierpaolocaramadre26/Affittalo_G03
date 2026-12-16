@@ -3,6 +3,7 @@ package it.unicas.se.affittalo.repository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -83,8 +84,11 @@ class ItemRepositoryTest {
     void categories() {
         categories.save(new Category("Campeggio"));
 
-        assertEquals(List.of("Campeggio", "Fai da te"),
-                categories.findAllByOrderByNameAsc().stream().map(Category::getName).toList());
+        List<String> names = new ArrayList<>();
+        for (Category category : categories.findAllByOrderByNameAsc()) {
+            names.add(category.getName());
+        }
+        assertEquals(List.of("Campeggio", "Fai da te"), names);
         assertEquals(diy.getId(), categories.findByNameIgnoreCase("FAI DA TE").orElseThrow().getId());
     }
 }

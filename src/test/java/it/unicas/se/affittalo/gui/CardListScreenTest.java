@@ -297,7 +297,7 @@ class CardListScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();

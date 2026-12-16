@@ -55,14 +55,14 @@ public class MainController {
         // centre. Loading it runs ItemListController.initialize(), which already
         // reads every active listing (user story #8, criterion 1).
         listView = Navigator.load(ItemListController.FXML_FILE, itemList);
-        itemList.setOnItemSelected(this::showDetails);
-        navigator.setOnOwnerSelected(this::showOwner);
+        itemList.setOnItemSelected(item -> showDetails(item));
+        navigator.setOnOwnerSelected((owner, details) -> showOwner(owner, details));
         showList();
     }
 
     /** Task #103: a click on a card opens the details of that listing. */
     private void showDetails(Item item) {
-        listContainer.getChildren().setAll(navigator.openItemDetail(item, this::showList));
+        listContainer.getChildren().setAll(navigator.openItemDetail(item, () -> showList()));
     }
 
     private void showList() {
@@ -73,7 +73,12 @@ public class MainController {
         Optional<User> user = auth.currentUser();
         boolean loggedIn = user.isPresent();
 
-        userName.setText(user.map(u -> u.getFirstName() + " " + u.getLastName()).orElse(""));
+        // First and last name of the logged-in user; empty if nobody is logged in.
+        String name = "";
+        if (user.isPresent()) {
+            name = user.get().getFirstName() + " " + user.get().getLastName();
+        }
+        userName.setText(name);
         Forms.setShown(userName, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);
@@ -88,7 +93,7 @@ public class MainController {
     @FXML
     private void onPublish() {
         if (auth.isLoggedIn()) {
-            navigator.openPublish(this::showItems);
+            navigator.openPublish(() -> showItems());
         } else {
             navigator.openLoginInvite(LoginInviteController.PUBLISH_MESSAGE);
         }
@@ -107,11 +112,11 @@ public class MainController {
 
     private void showProfile() {
         listContainer.getChildren().setAll(navigator.openProfile(
-                this::showList, this::showDetailsFromProfile, this::showItems));
+                () -> showList(), item -> showDetailsFromProfile(item), () -> showItems()));
     }
 
     private void showDetailsFromProfile(Item item) {
-        listContainer.getChildren().setAll(navigator.openItemDetail(item, this::showProfile));
+        listContainer.getChildren().setAll(navigator.openItemDetail(item, () -> showProfile()));
     }
 
     /**
@@ -122,19 +127,18 @@ public class MainController {
      * opened from the public profile goes back to that profile.
      */
     private void showOwner(User owner, Parent details) {
-        if (isLoggedIn(owner)) {
+        if (Navigator.isSelf(auth.currentUser(), owner)) {
             showProfile();
             return;
         }
         Runnable backToDetails = () -> listContainer.getChildren().setAll(details);
         listContainer.getChildren().setAll(navigator.openPublicProfile(owner, backToDetails,
-                item -> listContainer.getChildren().setAll(
-                        navigator.openItemDetail(item, () -> showOwner(owner, details)))));
+                item -> showDetailsFromOwner(item, owner, details)));
     }
 
-    private boolean isLoggedIn(User user) {
-        return user != null && user.getId() != null
-                && auth.currentUser().map(current -> user.getId().equals(current.getId())).orElse(false);
+    /** A listing opened from the public profile: «Torna all'elenco» goes back to that profile. */
+    private void showDetailsFromOwner(Item item, User owner, Parent details) {
+        listContainer.getChildren().setAll(navigator.openItemDetail(item, () -> showOwner(owner, details)));
     }
 
     @FXML

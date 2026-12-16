@@ -78,7 +78,7 @@ class BookingTest {
         Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
         booking.confirm();
 
-        assertThrows(IllegalStateException.class, booking::confirm);
+        assertThrows(IllegalStateException.class, () -> booking.confirm());
     }
 
     @Test
@@ -97,17 +97,17 @@ class BookingTest {
     @DisplayName("a request still PENDING, or a rental already concluded, cannot be concluded (#168)")
     void completeIsRefusedOutsideARental() {
         Booking pending = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
-        assertThrows(IllegalStateException.class, pending::complete);
+        assertThrows(IllegalStateException.class, () -> pending.complete());
         assertEquals(BookingStatus.PENDING, pending.getStatus());
 
         Booking rejected = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
         rejected.reject();
-        assertThrows(IllegalStateException.class, rejected::complete);
+        assertThrows(IllegalStateException.class, () -> rejected.complete());
 
         Booking concluded = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
         concluded.confirm();
         concluded.complete();
-        assertThrows(IllegalStateException.class, concluded::complete);
+        assertThrows(IllegalStateException.class, () -> concluded.complete());
     }
 
     @Test

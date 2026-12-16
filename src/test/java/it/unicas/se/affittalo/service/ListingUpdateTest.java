@@ -211,7 +211,9 @@ class ListingUpdateTest {
         ArgumentCaptor<Iterable<ItemPhoto>> saved = ArgumentCaptor.forClass(Iterable.class);
         verify(itemPhotos).saveAll(saved.capture());
         List<ItemPhoto> list = new ArrayList<>();
-        saved.getValue().forEach(list::add);
+        for (ItemPhoto photo : saved.getValue()) {
+            list.add(photo);
+        }
         return list;
     }
 
@@ -422,10 +424,15 @@ class ListingUpdateTest {
             service.update(onScreen, edit("12.00", "15.00", chosen));
 
             List<ItemPhoto> saved = savedPhotos();
-            assertEquals(List.of(0, 1, 2), saved.stream().map(ItemPhoto::getPosition).toList());
-            assertEquals(List.of(ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.JPEG),
-                    saved.stream().map(ItemPhoto::getContentType).toList());
-            saved.forEach(photo -> assertSame(inDatabase, photo.getItem()));
+            List<Integer> positions = new ArrayList<>();
+            List<String> types = new ArrayList<>();
+            for (ItemPhoto photo : saved) {
+                positions.add(photo.getPosition());
+                types.add(photo.getContentType());
+                assertSame(inDatabase, photo.getItem());
+            }
+            assertEquals(List.of(0, 1, 2), positions);
+            assertEquals(List.of(ItemPhoto.PNG, ItemPhoto.JPEG, ItemPhoto.JPEG), types);
         }
     }
 

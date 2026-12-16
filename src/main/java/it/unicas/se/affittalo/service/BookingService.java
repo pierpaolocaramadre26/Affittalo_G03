@@ -126,7 +126,10 @@ public class BookingService {
     }
 
     private User currentRenter(Item item) throws BookingException {
-        User renter = auth.currentUser().orElseThrow(() -> new BookingException(null, NOT_LOGGED_IN));
+        User renter = auth.currentUser().orElse(null);
+        if (renter == null) {
+            throw new BookingException(null, NOT_LOGGED_IN);
+        }
         if (item == null || item.getId() == null) {
             throw new BookingException(null, ITEM_NOT_ACTIVE);
         }
@@ -224,8 +227,10 @@ public class BookingService {
         }
         try {
             return transaction.execute(status -> {
-                Booking current = bookings.findById(booking.getId())
-                        .orElseThrow(() -> new Refused(null, NOT_YOUR_BOOKING));
+                Booking current = bookings.findById(booking.getId()).orElse(null);
+                if (current == null) {
+                    throw new Refused(null, NOT_YOUR_BOOKING);
+                }
                 current.pay();
                 return bookings.saveAndFlush(current);
             });
@@ -276,7 +281,9 @@ public class BookingService {
                 current.confirm();
                 List<Booking> others = bookings.findPendingOverlapping(itemId, current.getStartDate(),
                         current.getEndDate(), current.getId());
-                others.forEach(Booking::reject);
+                for (Booking other : others) {
+                    other.reject();
+                }
                 bookings.saveAll(others);
                 Booking saved = bookings.save(current);
                 bookings.flush();
@@ -305,7 +312,10 @@ public class BookingService {
     }
 
     private User currentOwner(Booking booking) throws BookingException {
-        User owner = auth.currentUser().orElseThrow(() -> new BookingException(null, NOT_LOGGED_IN_OWNER));
+        User owner = auth.currentUser().orElse(null);
+        if (owner == null) {
+            throw new BookingException(null, NOT_LOGGED_IN_OWNER);
+        }
         if (booking == null || booking.getId() == null) {
             throw new BookingException(null, NOT_PENDING);
         }
@@ -313,8 +323,10 @@ public class BookingService {
     }
 
     private Booking pendingRequestOf(User owner, Booking booking) {
-        Booking current = bookings.findById(booking.getId())
-                .orElseThrow(() -> new Refused(null, NOT_PENDING));
+        Booking current = bookings.findById(booking.getId()).orElse(null);
+        if (current == null) {
+            throw new Refused(null, NOT_PENDING);
+        }
         if (!isOwner(owner, current.getItem())) {
             throw new Refused(null, NOT_YOUR_REQUEST);
         }

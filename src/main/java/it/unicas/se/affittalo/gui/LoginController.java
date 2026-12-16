@@ -30,7 +30,7 @@ public class LoginController {
 
     @FXML
     private void initialize() {
-        Platform.runLater(emailField::requestFocus);
+        Platform.runLater(() -> emailField.requestFocus());
     }
 
     @FXML

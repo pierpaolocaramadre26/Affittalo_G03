@@ -52,7 +52,7 @@ public class AffittaloWindow extends Application {
         String[] args = rawArguments();
         UnavailableController controller = new UnavailableController(
                 () -> PersistenceBootstrap.start(args),
-                this::connected);
+                started -> connected(started));
         Scene scene = new Scene(Navigator.load("non-disponibile.fxml", controller), 1100, 720);
         scene.getStylesheets().add(Navigator.styleSheet());
         stage.setTitle("Affittalo — database non raggiungibile");
@@ -81,7 +81,7 @@ public class AffittaloWindow extends Application {
         } else {
             raw = parameters.getRaw();
         }
-        return raw.toArray(String[]::new);
+        return raw.toArray(new String[0]);
     }
 
     @Override

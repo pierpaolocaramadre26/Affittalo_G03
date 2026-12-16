@@ -64,7 +64,7 @@ class PublicProfileScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -122,7 +122,7 @@ class PublicProfileScreenTest {
         Item drill = item(mario, 1L, "Trapano");
         AtomicReference<Item> opened = new AtomicReference<>();
         Parent view = open(mario, listingsReturning(mario, List.of(drill)), searchWithoutCovers(),
-                () -> { }, opened::set);
+                () -> { }, item -> opened.set(item));
         Node card = cards(view).getChildren().get(0);
 
         onFx(() -> {
@@ -240,12 +240,12 @@ class PublicProfileScreenTest {
     }
 
     private static Button backButton(Parent view) {
-        return nodes(content(view)).stream()
-                .filter(Button.class::isInstance)
-                .map(Button.class::cast)
-                .filter(button -> "Indietro".equals(button.getText()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No «Indietro» button"));
+        for (Node node : nodes(content(view))) {
+            if (node instanceof Button button && "Indietro".equals(button.getText())) {
+                return button;
+            }
+        }
+        throw new AssertionError("No «Indietro» button");
     }
 
     private static List<String> allTexts(Parent view) {

@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -217,12 +218,15 @@ class SearchServiceTest {
                 LocalDate from = call.getArgument(1);
                 LocalDate to = call.getArgument(2);
                 Collection<BookingStatus> statuses = call.getArgument(3);
-                return booked.stream()
-                        .filter(b -> statuses.contains(b.status()))
-                        // Same overlap test as the query: start <= to and end >= from.
-                        .filter(b -> !dec(b.fromDay()).isAfter(to) && !dec(b.toDay()).isBefore(from))
-                        .map(b -> b.item().getId())
-                        .toList();
+                List<Long> bookedIds = new ArrayList<>();
+                for (FakeBooking b : booked) {
+                    // Same overlap test as the query: start <= to and end >= from.
+                    boolean overlaps = !dec(b.fromDay()).isAfter(to) && !dec(b.toDay()).isBefore(from);
+                    if (statuses.contains(b.status()) && overlaps) {
+                        bookedIds.add(b.item().getId());
+                    }
+                }
+                return bookedIds;
             });
         }
 
@@ -353,7 +357,12 @@ class SearchServiceTest {
         }
 
         private static List<String> titles(List<Item> found) {
-            return found.stream().map(Item::getTitle).sorted().toList();
+            List<String> titles = new ArrayList<>();
+            for (Item item : found) {
+                titles.add(item.getTitle());
+            }
+            Collections.sort(titles);
+            return titles;
         }
 
         private static Item item(long id, String title, String description, String price) {

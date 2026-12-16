@@ -143,7 +143,13 @@ public class ProfileController {
 
     /** Task #179: what «Modifica» does with the selected listing (Navigator opens the form). */
     public void setOnEditListing(Consumer<Item> handler) {
-        editListing = handler == null ? item -> { } : handler;
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            editListing = item -> { };
+        } else {
+            editListing = handler;
+        }
     }
 
     @FXML

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +43,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -82,7 +84,7 @@ class MyChatsScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -96,7 +98,7 @@ class MyChatsScreenTest {
         TableView<ChatSummary> table = table(screen(service(List.of(UNREAD, READ))));
 
         assertEquals(List.of("Utente", "Ultimo messaggio", "Data"),
-                table.getColumns().stream().map(TableColumn::getText).toList());
+                columnTitles(table));
         assertEquals(List.of("Laura Bianchi (2)", "M".repeat(50) + "…", "14/12/2026 09:05"), row(table, 0));
         assertEquals(List.of("Luca Colombo", "A domani", "13/12/2026 18:30"), row(table, 1));
     }
@@ -139,7 +141,7 @@ class MyChatsScreenTest {
     void doubleClickOpensTheChat() throws Exception {
         MyChatsController controller = screen(service(List.of(UNREAD, READ)));
         AtomicReference<User> opened = new AtomicReference<>();
-        controller.setOnOpenChat(opened::set);
+        controller.setOnOpenChat(item -> opened.set(item));
 
         onFx(() -> {
             rowAt(controller, 1).fireEvent(click(1));
@@ -289,10 +291,12 @@ class MyChatsScreenTest {
     @SuppressWarnings("unchecked")
     private static TableView<ChatSummary> chatsIn(Parent profile) {
         TabPane tabs = (TabPane) profile.lookup("#profileTabs");
-        return (TableView<ChatSummary>) tabs.getTabs().stream()
-                .filter(tab -> tab.getText().equals("Messaggi"))
-                .findFirst().orElseThrow()
-                .getContent().lookup("#chatTable");
+        for (Tab tab : tabs.getTabs()) {
+            if (tab.getText().equals("Messaggi")) {
+                return (TableView<ChatSummary>) tab.getContent().lookup("#chatTable");
+            }
+        }
+        throw new AssertionError("No «Messaggi» tab");
     }
 
     /** The only chat window the Navigator has open. */
@@ -302,10 +306,21 @@ class MyChatsScreenTest {
         return (Stage) open.values().iterator().next();
     }
 
+    /** The titles of the columns, from left to right. */
+    private static List<String> columnTitles(TableView<ChatSummary> table) {
+        List<String> titles = new ArrayList<>();
+        for (TableColumn<ChatSummary, ?> column : table.getColumns()) {
+            titles.add(column.getText());
+        }
+        return titles;
+    }
+
     private static List<Object> row(TableView<ChatSummary> table, int index) {
-        return table.getColumns().stream()
-                .map(column -> (Object) column.getCellObservableValue(index).getValue())
-                .toList();
+        List<Object> cells = new ArrayList<>();
+        for (TableColumn<ChatSummary, ?> column : table.getColumns()) {
+            cells.add(column.getCellObservableValue(index).getValue());
+        }
+        return cells;
     }
 
     private static TableRow<ChatSummary> rowAt(MyChatsController controller, int index) {

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -132,9 +133,10 @@ class AvailabilityRepositoryTest {
             savedPeriod(drill, december(10), december(12));
             flushAndClear();
 
-            List<LocalDate> starts = availabilities.findByItemIdOrderByStartDateAsc(drill.getId()).stream()
-                    .map(Availability::getStartDate)
-                    .toList();
+            List<LocalDate> starts = new ArrayList<>();
+            for (Availability period : availabilities.findByItemIdOrderByStartDateAsc(drill.getId())) {
+                starts.add(period.getStartDate());
+            }
             assertEquals(List.of(december(1), december(10), december(20)), starts);
         }
 
@@ -148,7 +150,9 @@ class AvailabilityRepositoryTest {
 
             List<Availability> drillPeriods = availabilities.findByItemIdOrderByStartDateAsc(drill.getId());
             assertEquals(2, drillPeriods.size());
-            assertTrue(drillPeriods.stream().allMatch(p -> p.getItem().getId().equals(drill.getId())));
+            for (Availability period : drillPeriods) {
+                assertEquals(drill.getId(), period.getItem().getId());
+            }
 
             assertEquals(1, availabilities.findByItemIdOrderByStartDateAsc(ladder.getId()).size());
         }

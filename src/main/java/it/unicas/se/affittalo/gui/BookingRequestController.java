@@ -249,7 +249,9 @@ public class BookingRequestController {
 
     private void clearMessages() {
         Forms.clearInvalid(pickers.values());
-        fieldErrors.values().forEach(Forms::hideError);
+        for (Label fieldError : fieldErrors.values()) {
+            Forms.hideError(fieldError);
+        }
         Forms.hideError(formError);
     }
 

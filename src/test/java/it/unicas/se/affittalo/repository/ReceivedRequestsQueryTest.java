@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -261,6 +262,10 @@ class ReceivedRequestsQueryTest {
     }
 
     private static List<Long> ids(List<Booking> found) {
-        return found.stream().map(Booking::getId).toList();
+        List<Long> ids = new ArrayList<>();
+        for (Booking booking : found) {
+            ids.add(booking.getId());
+        }
+        return ids;
     }
 }

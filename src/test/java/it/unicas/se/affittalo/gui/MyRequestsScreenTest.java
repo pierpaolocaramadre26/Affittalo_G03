@@ -1,6 +1,7 @@
 package it.unicas.se.affittalo.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,7 +11,6 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -76,10 +76,11 @@ class MyRequestsScreenTest {
         @Test
         @DisplayName("inside the tab there is no «Torna all'elenco» and no page title: the profile has them")
         void noPageParts() {
-            assertTrue(allElements(requestsFxml).stream().noneMatch(e -> e.hasAttribute("text")
-                    && List.of("Torna all'elenco", "Le mie richieste").contains(e.getAttribute("text"))));
-            assertTrue(allElements(requestsFxml).stream()
-                    .noneMatch(e -> "#onBack".equals(e.getAttribute("onAction"))));
+            for (Element element : allElements(requestsFxml)) {
+                assertNotEquals("Torna all'elenco", element.getAttribute("text"));
+                assertNotEquals("Le mie richieste", element.getAttribute("text"));
+                assertNotEquals("#onBack", element.getAttribute("onAction"));
+            }
         }
 
         @Test
@@ -98,20 +99,25 @@ class MyRequestsScreenTest {
         @Test
         @DisplayName("«Le mie richieste» is not in the top bar any more")
         void noButton() {
-            assertTrue(allElements(mainFxml).stream().noneMatch(e -> "Le mie richieste".equals(e.getAttribute("text"))
-                    || "myRequestsButton".equals(e.getAttribute("fx:id"))
-                    || "#onMyRequests".equals(e.getAttribute("onAction"))));
+            for (Element element : allElements(mainFxml)) {
+                assertNotEquals("Le mie richieste", element.getAttribute("text"));
+                assertNotEquals("myRequestsButton", element.getAttribute("fx:id"));
+                assertNotEquals("#onMyRequests", element.getAttribute("onAction"));
+            }
         }
 
         @Test
         @DisplayName("MainController and Navigator have no code left for the old button")
         void noCodeLeft() {
-            assertTrue(Arrays.stream(MainController.class.getDeclaredMethods())
-                    .noneMatch(m -> m.getName().equals("onMyRequests")));
-            assertTrue(Arrays.stream(MainController.class.getDeclaredFields())
-                    .noneMatch(f -> f.getName().equals("myRequestsButton")));
-            assertTrue(Arrays.stream(Navigator.class.getDeclaredMethods())
-                    .noneMatch(m -> m.getName().equals("openMyRequests")));
+            for (Method method : MainController.class.getDeclaredMethods()) {
+                assertNotEquals("onMyRequests", method.getName());
+            }
+            for (Field field : MainController.class.getDeclaredFields()) {
+                assertNotEquals("myRequestsButton", field.getName());
+            }
+            for (Method method : Navigator.class.getDeclaredMethods()) {
+                assertNotEquals("openMyRequests", method.getName());
+            }
         }
 
         @Test
@@ -234,9 +240,11 @@ class MyRequestsScreenTest {
     }
 
     private static Element byId(Document fxml, String fxId) {
-        return allElements(fxml).stream()
-                .filter(e -> fxId.equals(e.getAttribute("fx:id")))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No node with fx:id " + fxId));
+        for (Element element : allElements(fxml)) {
+            if (fxId.equals(element.getAttribute("fx:id"))) {
+                return element;
+            }
+        }
+        throw new AssertionError("No node with fx:id " + fxId);
     }
 }

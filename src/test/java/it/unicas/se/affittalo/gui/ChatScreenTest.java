@@ -73,7 +73,7 @@ class ChatScreenTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             started.countDown();
         }
@@ -128,7 +128,7 @@ class ChatScreenTest {
         ChatController controller = screen(service, null);
         field(controller).setText("Posso passare domani?");
 
-        assertTrue(onFx(controller::send));
+        assertTrue(onFx(() -> controller.send()));
 
         assertEquals(List.of(saved), list(controller).getItems());
         assertEquals("", field(controller).getText());
@@ -143,7 +143,7 @@ class ChatScreenTest {
         ChatController controller = screen(service, null);
         field(controller).setText("Posso passare domani?");
 
-        assertFalse(onFx(controller::send));
+        assertFalse(onFx(() -> controller.send()));
 
         assertShown(label(controller, "formError"), "Messaggio non inviato, riprova");
         assertEquals("Posso passare domani?", field(controller).getText());
@@ -160,11 +160,11 @@ class ChatScreenTest {
         ChatController controller = screen(service, null);
 
         field(controller).setText("");
-        assertFalse(onFx(controller::send));
+        assertFalse(onFx(() -> controller.send()));
         assertShown(label(controller, "formError"), "Scrivi un messaggio");
 
         field(controller).setText(tooLong);
-        assertFalse(onFx(controller::send));
+        assertFalse(onFx(() -> controller.send()));
         assertShown(label(controller, "formError"), "Il messaggio supera i 1000 caratteri");
         assertEquals(tooLong, field(controller).getText());
     }

@@ -86,7 +86,10 @@ class ArchitectureTest {
             return lines; // package not created yet
         }
         try (Stream<Path> files = Files.walk(folder)) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+            for (Path file : files.toList()) {
+                if (!file.toString().endsWith(".java")) {
+                    continue;
+                }
                 List<String> text = Files.readAllLines(file);
                 for (int i = 0; i < text.size(); i++) {
                     String line = text.get(i).trim();

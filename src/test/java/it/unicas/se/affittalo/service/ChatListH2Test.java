@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -178,13 +179,19 @@ class ChatListH2Test {
     }
 
     private List<String> lastMessages() throws Exception {
-        return messageService.myChats().stream().map(ChatSummary::lastMessage).toList();
+        List<String> texts = new ArrayList<>();
+        for (ChatSummary chat : messageService.myChats()) {
+            texts.add(chat.lastMessage());
+        }
+        return texts;
     }
 
     private long unreadFrom(User other) throws Exception {
-        return messageService.myChats().stream()
-                .filter(chat -> chat.other().getId().equals(other.getId()))
-                .findFirst().orElseThrow()
-                .unread();
+        for (ChatSummary chat : messageService.myChats()) {
+            if (chat.other().getId().equals(other.getId())) {
+                return chat.unread();
+            }
+        }
+        throw new AssertionError("No chat with " + other);
     }
 }

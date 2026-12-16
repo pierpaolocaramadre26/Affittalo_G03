@@ -2,9 +2,12 @@ package it.unicas.se.affittalo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -132,7 +135,12 @@ class SearchServiceH2Test {
 
     /** The titles, sorted: the order of publication does not matter here. */
     private static List<String> titles(List<Item> found) {
-        return found.stream().map(Item::getTitle).sorted().toList();
+        List<String> titles = new ArrayList<>();
+        for (Item item : found) {
+            titles.add(item.getTitle());
+        }
+        Collections.sort(titles);
+        return titles;
     }
 
     /** "Fai da te" → the category, empty → null (no filter), as a ComboBox with nothing selected. */
@@ -167,7 +175,9 @@ class SearchServiceH2Test {
             List<Item> found = service.filter(diy, null);
 
             assertEquals(List.of("Scala", "Trapano"), titles(found));
-            found.forEach(item -> assertEquals("Fai da te", item.getCategory().getName()));
+            for (Item item : found) {
+                assertEquals("Fai da te", item.getCategory().getName());
+            }
         }
 
         @Test
@@ -176,7 +186,9 @@ class SearchServiceH2Test {
             List<Item> found = service.filter(null, frosinone);
 
             assertEquals(List.of("Sacco a pelo", "Scala"), titles(found));
-            found.forEach(item -> assertEquals("Frosinone", item.getCity().getName()));
+            for (Item item : found) {
+                assertEquals("Frosinone", item.getCity().getName());
+            }
         }
 
         @Test
@@ -233,8 +245,13 @@ class SearchServiceH2Test {
         @Test
         @DisplayName("a reactivated listing comes back in the list")
         void reactivatedComesBack() {
-            Item canoe = items.findAll().stream()
-                    .filter(item -> item.getTitle().equals("Canoa")).findFirst().orElseThrow();
+            Item canoe = null;
+            for (Item item : items.findAll()) {
+                if (item.getTitle().equals("Canoa")) {
+                    canoe = item;
+                }
+            }
+            assertNotNull(canoe, "«Canoa» is not in the database");
             canoe.reactivate();
             entityManager.flush();
             entityManager.clear();
@@ -271,7 +288,9 @@ class SearchServiceH2Test {
             int total = 0;
             for (Category category : categories.findAll()) {
                 List<Item> found = service.filter(category, null);
-                found.forEach(item -> assertEquals(category.getId(), item.getCategory().getId(), item.getTitle()));
+                for (Item item : found) {
+                    assertEquals(category.getId(), item.getCategory().getId(), item.getTitle());
+                }
                 total += found.size();
             }
             assertEquals(all.size(), total);
@@ -283,7 +302,9 @@ class SearchServiceH2Test {
             int total = 0;
             for (City city : cities.findAll()) {
                 List<Item> found = service.filter(null, city);
-                found.forEach(item -> assertEquals(city.getId(), item.getCity().getId(), item.getTitle()));
+                for (Item item : found) {
+                    assertEquals(city.getId(), item.getCity().getId(), item.getTitle());
+                }
                 total += found.size();
             }
             assertEquals(all.size(), total);
@@ -305,7 +326,9 @@ class SearchServiceH2Test {
 
         private static Set<Long> ids(List<Item> found) {
             Set<Long> ids = new HashSet<>();
-            found.forEach(item -> ids.add(item.getId()));
+            for (Item item : found) {
+                ids.add(item.getId());
+            }
             return ids;
         }
     }

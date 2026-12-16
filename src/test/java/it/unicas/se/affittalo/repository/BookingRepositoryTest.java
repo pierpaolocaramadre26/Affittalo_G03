@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -185,9 +186,10 @@ class BookingRepositoryTest {
             setRequestedAt(newest, LocalDateTime.of(2026, 11, 30, 9, 0));
             flushAndClear();
 
-            List<Long> ids = bookings.findByRenterIdOrderByRequestedAtDesc(luigi.getId()).stream()
-                    .map(Booking::getId)
-                    .toList();
+            List<Long> ids = new ArrayList<>();
+            for (Booking booking : bookings.findByRenterIdOrderByRequestedAtDesc(luigi.getId())) {
+                ids.add(booking.getId());
+            }
             assertEquals(List.of(newest.getId(), middle.getId(), oldest.getId()), ids);
         }
 
@@ -201,7 +203,9 @@ class BookingRepositoryTest {
 
             List<Booking> luigiBookings = bookings.findByRenterIdOrderByRequestedAtDesc(luigi.getId());
             assertEquals(2, luigiBookings.size());
-            assertTrue(luigiBookings.stream().allMatch(b -> b.getRenter().getId().equals(luigi.getId())));
+            for (Booking booking : luigiBookings) {
+                assertEquals(luigi.getId(), booking.getRenter().getId());
+            }
 
             assertEquals(1, bookings.findByRenterIdOrderByRequestedAtDesc(anna.getId()).size());
         }
@@ -216,8 +220,9 @@ class BookingRepositoryTest {
             flushAndClear();
 
             Set<BookingStatus> statuses = EnumSet.noneOf(BookingStatus.class);
-            bookings.findByRenterIdOrderByRequestedAtDesc(luigi.getId())
-                    .forEach(b -> statuses.add(b.getStatus()));
+            for (Booking booking : bookings.findByRenterIdOrderByRequestedAtDesc(luigi.getId())) {
+                statuses.add(booking.getStatus());
+            }
             assertEquals(EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED,
                     BookingStatus.REJECTED, BookingStatus.CANCELLED), statuses);
         }

@@ -48,7 +48,7 @@ class TableColumnsFitTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();
@@ -90,7 +90,10 @@ class TableColumnsFitTest {
         TableView<String> table = onFx(() -> table(List.of("Trapano")));
 
         assertFalse(onFx(() -> horizontalBarShown(table, 900)));
-        double columns = table.getColumns().stream().mapToDouble(TableColumn::getWidth).sum();
+        double columns = 0;
+        for (TableColumn<String, ?> column : table.getColumns()) {
+            columns += column.getWidth();
+        }
         assertEquals(900, columns, 30);
     }
 

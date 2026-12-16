@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -236,12 +237,16 @@ class AvailabilityBookingSchemaTest {
     /** The columns of an index, in order, read from H2's catalog. */
     @SuppressWarnings("unchecked")
     private List<String> indexColumns(String indexName) {
-        return ((List<Object>) entityManager.getEntityManager()
+        List<Object> rows = entityManager.getEntityManager()
                 .createNativeQuery("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.INDEX_COLUMNS "
                         + "WHERE UPPER(INDEX_NAME) = ?1 ORDER BY ORDINAL_POSITION")
                 .setParameter(1, indexName.toUpperCase())
-                .getResultList())
-                .stream().map(column -> column.toString().toLowerCase()).toList();
+                .getResultList();
+        List<String> columns = new ArrayList<>();
+        for (Object row : rows) {
+            columns.add(row.toString().toLowerCase());
+        }
+        return columns;
     }
 
     @Test

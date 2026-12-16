@@ -250,16 +250,20 @@ class ItemListScreenTest {
     }
 
     private static Element byId(String fxId) {
-        return allElements(listFxml).stream()
-                .filter(e -> fxId.equals(e.getAttribute("fx:id")))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No node with fx:id " + fxId));
+        for (Element element : allElements(listFxml)) {
+            if (fxId.equals(element.getAttribute("fx:id"))) {
+                return element;
+            }
+        }
+        throw new AssertionError("No node with fx:id " + fxId);
     }
 
     private static Element byText(String tag, String text) {
-        return allElements(listFxml).stream()
-                .filter(e -> e.getTagName().equals(tag) && text.equals(e.getAttribute("text")))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No " + tag + " with text «" + text + "»"));
+        for (Element element : allElements(listFxml)) {
+            if (element.getTagName().equals(tag) && text.equals(element.getAttribute("text"))) {
+                return element;
+            }
+        }
+        throw new AssertionError("No " + tag + " with text «" + text + "»");
     }
 }

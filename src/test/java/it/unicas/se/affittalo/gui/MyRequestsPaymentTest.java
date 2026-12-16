@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -64,7 +65,7 @@ class MyRequestsPaymentTest {
         System.setProperty("java.awt.headless", "true");
         CountDownLatch started = new CountDownLatch(1);
         try {
-            Platform.startup(started::countDown);
+            Platform.startup(() -> started.countDown());
         } catch (IllegalStateException alreadyStarted) {
             // Another test class started JavaFX in this JVM: it can only start once.
             started.countDown();
@@ -102,8 +103,11 @@ class MyRequestsPaymentTest {
         assertTrue(text.contains("Totale da pagare: " + ItemCard.formatEuro(new BigDecimal("210.00"))), text);
         assertTrue(text.contains("L'importo resta trattenuto dalla piattaforma fino alla conclusione del noleggio"),
                 text);
-        assertEquals(List.of("Conferma pagamento", "Annulla"),
-                dialog.getButtonTypes().stream().map(ButtonType::getText).toList());
+        List<String> buttons = new ArrayList<>();
+        for (ButtonType button : dialog.getButtonTypes()) {
+            buttons.add(button.getText());
+        }
+        assertEquals(List.of("Conferma pagamento", "Annulla"), buttons);
     }
 
     @Test
