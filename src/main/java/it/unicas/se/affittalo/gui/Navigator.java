@@ -94,10 +94,29 @@ public class Navigator {
                 bootstrap.service(ListingService.class),
                 bootstrap.service(CatalogService.class),
                 afterPublish);
+        showPublishForm(controller, "Pubblica annuncio");
+    }
+
+    /**
+     * Task #179 (user story #158): the same form of openPublish, filled with
+     * the data of {@code item}. {@code afterSave} runs only if the changes
+     * are saved; «Annulla» closes the window and nothing changes.
+     */
+    public void openEdit(Item item, Runnable afterSave) {
+        PublishController controller = new PublishController(
+                bootstrap.service(ListingService.class),
+                bootstrap.service(CatalogService.class),
+                item,
+                afterSave);
+        showPublishForm(controller, PublishController.EDIT_TITLE);
+    }
+
+    /** The window of pubblica.fxml, shared by openPublish and openEdit. */
+    private void showPublishForm(PublishController controller, String title) {
         Stage form = new Stage();
         form.initOwner(stage);
         form.initModality(Modality.WINDOW_MODAL);
-        form.setTitle("Pubblica annuncio");
+        form.setTitle(title);
         Scene formScene = new Scene(load("pubblica.fxml", controller));
         formScene.getStylesheets().add(styleSheet());
         form.setScene(formScene);
@@ -174,6 +193,8 @@ public class Navigator {
         controller.setOnBack(backToList);
         controller.setOnItemSelected(openItem);
         controller.setOnListingDeleted(listingDeleted);
+        // Task #179: «Modifica» opens the form; after a save the profile shows «Modifiche salvate».
+        controller.setOnEditListing(item -> openEdit(item, controller::listingSaved));
         Parent profile = load(ProfileController.FXML_FILE, controller);
         // Task #171: richieste.fxml is reused as it is, with its own controller,
         // so the column «Pagamento» and the button «Paga» of task #195 come into
