@@ -48,6 +48,8 @@ public final class PersistenceBootstrap {
         try {
             ConfigurableApplicationContext context = new SpringApplicationBuilder(AffittaloApplication.class)
                     .web(WebApplicationType.NONE)
+                    // Spring Boot sets java.awt.headless=true by default: on macOS JavaFX then finds no screen.
+                    .headless(false)
                     .run(args);
             return new PersistenceBootstrap(context);
         } catch (RuntimeException failure) {
