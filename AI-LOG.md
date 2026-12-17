@@ -76,7 +76,7 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 
 ---
 
-## Sprint 3 (dal 10/12/2026)
+## Sprint 3 (09/12/2026 - 16/12/2026)
 
 | Sprint | Data | Membro | Strumento | Storia o task | Cosa è stato chiesto | Cosa si è usato | Come è stato verificato |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -91,6 +91,12 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint 3 | 10/12–11/12/2026 | Andrea Molle | Claude | Storia #164 · Task #193 | Pagamento simulato nel servizio delle prenotazioni: solo prenotazioni confermate e non ancora pagate, solo il noleggiatore, pagamento salvato solo se il salvataggio riesce | `Booking.paidAt`, `pay()` e `isPaid()` (nessun campo booleano in più), `BookingService.canPay()` e `pay()` con `TransactionTemplate` come `request()`, testo «Puoi pagare solo i tuoi noleggi» (criterio 7), colonna `pagata` in prenotazioni.csv (4 prenotazioni demo pagate) | `./mvnw test` eseguito in locale, verde (771 test); funzionamento provato anche a mano nell'app; controllate prima le dipendenze (`confirm()` già su `main`, nessun branch che toccasse `paidAt`); verificato che la colonna nuova non richieda `docker compose down -v`; PR #57 rivista e unita da Pier Paolo |
 | Sprint 3 | 11/12/2026 | Andrea Molle | Claude | Storia #164 · Task #194 | Test JUnit del pagamento: confermata pagata con la data, secondo pagamento rifiutato, stati non confermati, solo il noleggiatore, salvataggio fallito che lascia la prenotazione da pagare | BookingPaymentTest (7 test con Mockito; il repository finto restituisce una copia della prenotazione, come fa JPA, così il caso del salvataggio fallito dimostra davvero qualcosa) | `./mvnw test` eseguito in locale, verde (778 test); funzionamento provato anche a mano nell'app; PR aperta prima sul branch della #193 e poi pulita su `main`; PR #59 rivista e unita da Tommaso |
 | Sprint 3 | 11/12/2026 | Andrea Molle | Claude | Storia #164 · Task #195 | Pulsante «Paga» con riepilogo nella sezione delle richieste inviate (criteri 1, 2, 3, 5, 6) | Colonna «Pagamento» e pulsante «Paga» in richieste.fxml, MyRequestsController (pulsante attivo solo se `canPay`, finestra «Conferma pagamento» / «Annulla» con totale noleggio, cauzione e totale da pagare, «Pagamento registrato» solo dopo il salvataggio, riga «Pagato il gg/mm/aaaa»); MyRequestsPaymentTest (6 test headless) | `./mvnw test` eseguito in locale, verde (786 test); funzionamento provato anche a mano nell'app; provata prima l'unione con le PR dei compagni ancora aperte, senza conflitti; le regole restano nel servizio e la schermata non le ripete; PR #60 rivista e unita da Tommaso |
+| Sprint 3 | 11/12/2026 | Tommaso Zerre | Claude | Storia #159 · Task #180 | Eliminazione dell'annuncio nel servizio annunci (criteri 2, 3, 4, 5, 7) seguendo le indicazioni della task, con stile e struttura del codice esistente: solo il proprietario, rifiuto con noleggi confermati, richieste «In attesa» rifiutate nella stessa transazione, prenotazioni conservate; solo la logica, parte grafica e test compito di altre task; poi chiesto di togliere il messaggio «Accedi per eliminare un annuncio», perché «I miei annunci» si vede solo dopo l'accesso, e di spiegare cosa resta nel database | `Item.delete()` (stato `DELETED`, eliminazione solo logica: nessuna riga cancellata) e `isDeleted()`; `ListingService.delete(Item)` con `TransactionTemplate` (annuncio riletto dal database, testi «Puoi eliminare solo i tuoi annunci» e «Non puoi eliminare un annuncio con noleggi confermati»); `existsByItemIdAndStatusIn` e `findByItemIdAndStatus` in BookingRepository; costruttore di ListingService con BookingRepository, tenuto anche quello vecchio per i test esistenti | `./mvnw test` senza errori, test esistenti compresi (nessun test nuovo in questa task); controllato nel codice che elenco, ricerca, «I miei annunci» e profilo pubblico filtrino già per stato e che «Richieste inviate» non lo faccia; scelto di bloccare l'eliminazione anche con un noleggio «In corso», che la task non nomina, perché non è ancora concluso |
+| Sprint 3 | 12/12/2026 | Tommaso Zerre | Claude | Storia #159 · Task #181 | Test JUnit delle regole di eliminazione con i sei casi della task, con stile e struttura del codice esistente: senza prenotazioni; con prenotazione confermata futura → rifiutata; con prenotazione conclusa → ammessa; richieste «In attesa» → rifiutate; utente diverso dal proprietario → errore; annuncio eliminato assente da SearchService; poi chiesto se gli stessi test vadano riscritti anche per MySQL | ListingDeletionH2Test (15 test su H2 con commit reale: gruppo `@Nested` «Casi della task #181» con i sei casi nell'ordine della task, più noleggio in corso, prenotazioni rifiutate o annullate, prenotazioni di altri annunci, nessun accesso, annuncio già eliminato o mai salvato, errore del database che annulla tutto); nessuna modifica al codice dell'applicazione | `./mvnw test` (860 test, 15 nuovi); H2 e non i mock, perché quali prenotazioni bloccano l'eliminazione e cosa trova la ricerca lo decidono le query; codice rotto per prova in sei punti, in una copia temporanea (confermata che non blocca, conclusa che blocca, richieste non rifiutate, proprietario non controllato, annuncio non eliminato, ricerca che ignora lo stato); test non riscritti per MySQL, perché il servizio è lo stesso; emerso che un database MySQL creato prima di `DELETED` può rifiutare l'eliminazione per il vecchio CHECK sullo stato |
+| Sprint 3 | 13/12/2026 | Tommaso Zerre | Claude | Storia #159 · Task #182 | Pulsante «Elimina» con conferma nella scheda «I miei annunci» (criteri 1, 6) seguendo le indicazioni della task, con stile e struttura del codice esistente: «Annuncio eliminato» solo dopo il salvataggio, annuncio invariato se il salvataggio fallisce; poi chiesto di far sparire subito l'annuncio anche dall'elenco principale e di rendere pulsante e finestre coerenti con lo stile grafico dell'applicazione | Pulsante in profilo.fxml, attivo solo con un annuncio selezionato; ProfileController (`Forms.confirm` con «Eliminare l'annuncio «titolo»? L'operazione non si può annullare.», errori con il testo dell'eccezione, `setOnListingDeleted`); terzo parametro di `Navigator.openProfile`, con cui MainController rilegge l'elenco mantenendo i filtri; `Forms.applyStyle` e regole in stile.css, valide per tutte le finestre di conferma e di avviso, compreso il riepilogo di «Paga»; DeleteListingScreenTest (8 test headless) e un test in più in ProfileScreenTest | `./mvnw test` (884 test, 9 nuovi); codice rotto per prova mostrando «Annuncio eliminato» prima del salvataggio: 4 test falliti, poi codice ripristinato; aspetto di schermata e finestre controllato su immagini generate dal codice, da cui è emerso che i pulsanti della pagina venivano schiacciati in una finestra bassa (corretto); con un filtro non valido l'elenco si aggiorna solo dopo averlo corretto, comportamento che aveva già |
+| Sprint 3 | 14/12/2026 | Tommaso Zerre | Claude | Storia #153 · Task #190 | Elenco delle chat e conteggio dei non letti nel servizio messaggi (criteri 1, 2, 3, 5) seguendo le indicazioni della task, con stile e struttura del codice esistente: una riga per ogni altro utente con ultimo messaggio, data e numero dei non letti, dalla più recente; messaggi ricevuti da un utente segnati come letti; nessuna classe di test, compito della #191 | `MessageService.myChats()` e `markAsRead(User other)`, record ChatSummary (in `service`, come BookingSummary) e UnreadCount (in `repository`, come ItemThumbnail); tre query in MessageRepository: `findLastOfEachChat` (ultimo messaggio di ogni chat nelle due direzioni; a parità di data vale l'ultimo salvato, come in `findChat`), `countUnreadBySender` e `markAsRead` (un solo UPDATE con `@Modifying`); stessi errori di `conversationWith` senza accesso e a database non raggiungibile | `./mvnw test`, test esistenti compresi; ordine, una riga per utente, date uguali, conteggio e `markAsRead` provati su H2 con un test temporaneo, poi cancellato |
+| Sprint 3 | 14/12/2026 | Tommaso Zerre | Claude | Storia #153 · Task #191 | Test JUnit dell'elenco delle chat e dei messaggi letti con i cinque casi della task, con stile e struttura del codice esistente: tre messaggi con lo stesso utente → una sola riga; ordine per ultimo messaggio; non letti solo sui ricevuti; dopo `markAsRead` conteggio 0; testo troncato a 50 caratteri; poi chiesto di aggiungere «…» ai testi tagliati, non previsto dalla task ma utile a chi legge l'elenco | ChatListH2Test (9 test su H2 con commit reale: messaggi salvati apposta in disordine, date uguali, chat di soli messaggi inviati, messaggi inviati che restano non letti per l'altro utente, nuovo messaggio dopo `markAsRead`, chat fra altri utenti escluse) e ChatListTest (7 test con mock: contenuto della riga, 50 e 51 caratteri, emoji, nessun accesso, database non raggiungibile); in MessageService il taglio a 50 caratteri (`PREVIEW_LENGTH`), che la #190 non citava | `./mvnw test` (925 test, 16 nuovi); H2 per i casi che dipendono dalle query, mock per il resto; caratteri contati come in `Message.length`, così un'emoji vale 1 e non viene tagliata a metà; controllato che nella chat il messaggio lungo resti intero |
+| Sprint 3 | 15/12/2026 | Tommaso Zerre | Claude | Storia #153 · Task #192 | Scheda «Messaggi» in «Il mio profilo» (criteri 1-6) seguendo le indicazioni della task, con stile e struttura del codice esistente: una riga per chat con nome, ultimo messaggio e data, in grassetto con «(n)» se ci sono messaggi non letti; doppio clic che apre la chat ed elenco aggiornato alla sua chiusura; «Non hai ancora messaggi» se è vuota; test headless | messaggi.fxml e MyChatsController, inseriti nella nuova scheda di profilo.fxml come le due schede delle richieste; dati da `MessageService.myChats()` (#190), messaggi su più righe mostrati su una sola; `Navigator.openChat` esegue `onClose` anche se la finestra della chat era già aperta (prima andava perso); `Forms.fitColumnsToContent` può misurare le celle in grassetto, così il testo delle righe non lette non viene tagliato; regola per il grassetto in stile.css; MyChatsScreenTest (9 test headless) e test delle schede aggiornato in ProfileScreenTest | `./mvnw test` (957 test, 9 nuovi); funzionamento provato anche a mano nell'app; grassetto e testo non tagliato controllati nei test sulle celle disegnate con stile.css; percorso dal profilo alla chat e ritorno provato con il vero Navigator e i servizi simulati; finché la chat è aperta la sua riga resta in grassetto, perché la task chiede di aggiornare l'elenco alla chiusura |
 
 ---
 
@@ -196,6 +202,58 @@ così l'ordine resta quello del servizio. Senza richieste compare «Non hai anco
 richieste», e a database non raggiungibile il solito riquadro rosso. Il «Totale da pagare»
 comprende la cauzione, come nel riepilogo della schermata di richiesta (#124); se il team lo vuole
 senza cauzione basta cambiare una riga in `MyRequestsController.totalToPay`.
+
+**Sprint 3 (#180).** Per la storia #159 ho chiesto solo la logica dell'eliminazione di un annuncio,
+lasciando parte grafica e test ad altre task. `ListingService.delete` rilegge l'annuncio dentro una
+transazione, lo permette solo al proprietario, lo rifiuta se ci sono noleggi confermati e porta a
+«Rifiutata» le richieste «In attesa». Ho fatto togliere il messaggio «Accedi per eliminare un
+annuncio», perché la scheda «I miei annunci» si vede solo dopo l'accesso. Mi sono fatto spiegare
+cosa resta nel database: l'eliminazione è solo logica (stato `DELETED`), così le prenotazioni
+continuano a funzionare. Ho chiesto se un annuncio senza prenotazioni si potesse cancellare davvero;
+l'AI lo ha sconsigliato e ho lasciato il codice com'era. Il blocco vale anche per i noleggi «In
+corso», che la task non nomina ma che non sono ancora conclusi. In questa task la verifica è stata
+la compilazione, test esistenti compresi (`./mvnw test`).
+
+**Sprint 3 (#181).** Ho chiesto i test JUnit con i sei casi della task. `ListingDeletionH2Test` ha
+15 test su H2: i sei casi nell'ordine della task più i casi limite, tra cui un errore del database
+che deve annullare tutto. Si usa H2 e non i mock perché sono le query a decidere quali prenotazioni
+bloccano e cosa trova la ricerca. I test previsti sono stati superati con successo (860 test) e,
+rompendo per prova il codice in sei punti in una copia temporanea, ogni volta i test sono falliti.
+Ho chiesto se andassero riscritti per MySQL: no, il servizio è lo stesso. È però emerso
+che un database MySQL creato prima dello stato `DELETED` può rifiutare l'eliminazione per il vecchio
+CHECK, da controllare con `SHOW CREATE TABLE items`.
+
+**Sprint 3 (#182).** Ho chiesto il pulsante «Elimina» in «I miei annunci», con conferma, il
+messaggio «Annuncio eliminato» solo dopo il salvataggio e l'annuncio invariato se il salvataggio
+fallisce. L'AI mi ha segnalato che l'annuncio eliminato restava nell'elenco principale fino alla
+rilettura successiva: ho chiesto di farlo sparire subito, mantenendo i filtri. Poi ho chiesto di
+rendere pulsante e finestre coerenti con lo stile dell'app: le regole stanno in `Forms.applyStyle` e
+`stile.css`, quindi valgono anche per le altre finestre di conferma e di avviso. Guardando le
+immagini delle schermate generate dal codice, l'AI ha trovato e corretto i pulsanti schiacciati in
+una finestra bassa. I test previsti sono stati superati con successo (884 test).
+
+**Sprint 3 (#190, #191).** Per la storia #153 ho chiesto prima il servizio (`myChats()` e
+`markAsRead`), senza classi di test, e poi i test con i cinque casi della #191. La #190 non citava
+il taglio dell'ultimo messaggio a 50 caratteri, richiesto invece dalla #191: è stato aggiunto in
+`MessageService`. Ho chiesto anche di aggiungere «…» ai testi tagliati, che la task non prevede ma
+che aiuta chi legge l'elenco. Le classi di test sono due: `ChatListH2Test` per i casi che dipendono
+dalle query e `ChatListTest`, con i mock, per il resto. I test previsti sono stati superati con
+successo (925 test). Le query nuove durante queste task sono state provate solo su H2.
+
+**Sprint 3 (#192).** Ho chiesto la scheda «Messaggi» in «Il mio profilo»: una riga per chat con
+nome, ultimo messaggio e data, in grassetto con il numero dei non letti, doppio clic per aprire la
+chat e rispondere, «Non hai ancora messaggi» se è vuota. Il contenuto sta in `messaggi.fxml` e
+`MyChatsController`. L'AI ha anche corretto `Navigator.openChat`, che con la finestra già aperta
+perdeva l'azione da eseguire alla chiusura. Provando l'app a mano le funzionalità della scheda
+andavano, ma nella finestra della chat l'elenco dei messaggi non scorreva bene. Ho chiesto prima di
+spiegarmi la causa senza toccare il codice: la larghezza del testo era legata a quella della cella,
+che vale 0 quando la `ListView` la misura, e le celle risultavano molto più alte del vero. Il
+difetto veniva dalla #188 e non dalla nuova scheda. Ho poi chiesto la correzione: ora la larghezza
+dipende da quella della lista, e due test nuovi in `ChatScreenTest`, che aprono davvero la finestra,
+falliscono con la vecchia riga. Ho chiesto anche due chiarimenti: i 6 px che possono mancare in
+fondo quando l'ultimo messaggio è molto lungo e gli altri brevi, e la barra che cambia dimensione
+scorrendo, che è il comportamento normale della `ListView`. I test previsti sono stati superati con
+successo (969 test).
 
 ### Giulia Coletta (Claude)
 
