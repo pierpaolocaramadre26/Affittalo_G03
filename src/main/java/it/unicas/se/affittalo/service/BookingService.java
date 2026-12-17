@@ -53,6 +53,19 @@ public class BookingService {
     static final String NOT_PENDING = "Questa richiesta non è più in attesa";
     static final String TOTAL_TOO_HIGH = "Periodo troppo lungo: il totale supera 999999,99 euro";
 
+    /** Criterion 3 of user story #154: the agreed price is 0 or less. */
+    public static final String PRICE_NOT_POSITIVE = "Il prezzo deve essere maggiore di 0";
+
+    /** Criterion 4 of user story #154: the agreed price is higher than the price of the request. */
+    public static final String PRICE_ABOVE_REQUEST = "Il prezzo concordato non può superare quello della richiesta";
+
+    /**
+     * Criterion 5 of user story #154: the amount is badly written. The window
+     * shows it when the text is not a number; the service uses it for an
+     * empty price or for more than two decimals, which a number can still have.
+     */
+    public static final String AMOUNT_NOT_VALID = "Inserisci un importo in euro, per esempio 12,50";
+
     /** Criterion 7 of user story #164: only the renter of a booking can pay it. */
     static final String NOT_YOUR_BOOKING = "Puoi pagare solo i tuoi noleggi";
 
@@ -265,8 +278,50 @@ public class BookingService {
         }
     }
 
+    /**
+     * Accepts the request at the price per day of the request itself, with
+     * no discount: the same as {@code accept(booking, booking.getPricePerDay())}.
+     */
     public Booking accept(Booking booking) throws BookingException {
+        // A null booking is refused by the other accept, with the same message as before task #200.
+        BigDecimal requestedPrice = null;
+        if (booking != null) {
+            requestedPrice = booking.getPricePerDay();
+        }
+        return accept(booking, requestedPrice);
+    }
+
+    /**
+     * The owner accepts a request with an agreed price per day (task #200,
+     * user story #154, criteria 3, 4, 6, 7 and 9).
+     *
+     * <p>The steps:
+     * <ol>
+     *   <li>someone must be logged in, as for every answer to a request;</li>
+     *   <li>the agreed price is checked before the transaction is opened,
+     *       with the messages of the criteria: 0 or less is «Il prezzo deve
+     *       essere maggiore di 0» (criterion 3), higher than the price of
+     *       the request is «Il prezzo concordato non può superare quello
+     *       della richiesta» (criterion 4). Nothing is read from the
+     *       database for a price that is wrong anyway;</li>
+     *   <li>inside the transaction, the same checks as before task #200:
+     *       the request is read again, it must be a pending request of one
+     *       of the owner's listings, not already started, not overlapping a
+     *       confirmed booking; the other pending requests on the same days
+     *       are rejected;</li>
+     *   <li>{@link Booking#confirm(BigDecimal)} changes price, total and
+     *       status together (criterion 7); the deposit stays as it was
+     *       (criterion 6);</li>
+     *   <li>if the save fails the transaction is rolled back and the request
+     *       stays as it was, both in the database and in the object passed
+     *       by the screen, which is never changed here (criterion 9).</li>
+     * </ol>
+     *
+     * @return the booking as saved, CONFIRMED, with the agreed price and the new total
+     */
+    public Booking accept(Booking booking, BigDecimal agreedPricePerDay) throws BookingException {
         User owner = currentOwner(booking);
+        checkAgreedPrice(booking, agreedPricePerDay);
         try {
             return transaction.execute(status -> {
                 Booking current = pendingRequestOf(owner, booking);
@@ -278,7 +333,12 @@ public class BookingService {
                         BLOCKING_STATUSES)) {
                     throw new Refused(null, ALREADY_BOOKED);
                 }
-                current.confirm();
+                // Checked again on the booking just read: same result, unless
+                // the screen passed a booking whose price is not the saved one.
+                if (agreedPricePerDay.compareTo(current.getPricePerDay()) > 0) {
+                    throw new Refused(null, PRICE_ABOVE_REQUEST);
+                }
+                current.confirm(agreedPricePerDay);
                 List<Booking> others = bookings.findPendingOverlapping(itemId, current.getStartDate(),
                         current.getEndDate(), current.getId());
                 for (Booking other : others) {
@@ -293,6 +353,53 @@ public class BookingService {
             throw refused.reason;
         } catch (DataAccessException | TransactionException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
+     * The summary of the «Accetta» window with the agreed price (task #200,
+     * criterion 2 of user story #154): days, agreed price per day, rental
+     * total, deposit and total to pay. The window calls it while the owner
+     * types, so the computation stays here and not in the controller.
+     *
+     * <p>Nothing is read or saved: it uses only the booking in memory. The
+     * deposit is the one of the booking, which does not change (criterion 6).
+     *
+     * @throws BookingException with the message of criterion 3, 4 or 5 if the
+     *         agreed price is not valid: the window shows it under the field
+     */
+    public BookingSummary acceptSummary(Booking booking, BigDecimal agreedPricePerDay) throws BookingException {
+        if (booking == null) {
+            throw new BookingException(null, NOT_PENDING);
+        }
+        checkAgreedPrice(booking, agreedPricePerDay);
+        BigDecimal rental = rentalTotal(agreedPricePerDay, booking.getStartDate(), booking.getEndDate());
+        return new BookingSummary(booking.getItem(), booking.getStartDate(), booking.getEndDate(),
+                booking.getDays(), agreedPricePerDay, rental, booking.getDeposit(),
+                rental.add(booking.getDeposit()));
+    }
+
+    /**
+     * The messages of criteria 3, 4 and 5 of user story #154, in this order.
+     * The final word is {@link Booking#isValidAgreedPrice}: if this method
+     * lets a price through, the entity accepts it too.
+     */
+    private static void checkAgreedPrice(Booking booking, BigDecimal agreedPricePerDay) throws BookingException {
+        // An empty field: the amount is missing, so it is badly written.
+        if (agreedPricePerDay == null) {
+            throw new BookingException(null, AMOUNT_NOT_VALID);
+        }
+        // Criterion 3: 0 or less.
+        if (agreedPricePerDay.signum() <= 0) {
+            throw new BookingException(null, PRICE_NOT_POSITIVE);
+        }
+        // Criterion 4: the owner can lower the price, not raise it.
+        if (agreedPricePerDay.compareTo(booking.getPricePerDay()) > 0) {
+            throw new BookingException(null, PRICE_ABOVE_REQUEST);
+        }
+        // Criterion 5: more than two decimals, which DECIMAL(8,2) cannot keep.
+        if (!Booking.isValidAgreedPrice(agreedPricePerDay, booking.getPricePerDay())) {
+            throw new BookingException(null, AMOUNT_NOT_VALID);
         }
     }
 
