@@ -10,8 +10,10 @@ import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.Review;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -19,7 +21,20 @@ import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.VBox;
 
+/**
+ * The public profile of a user (task #183): name, city, «Iscritto dal» and
+ * the active listings.
+ *
+ * <p>Task #209 (user story #160, criteria 8 and 9) adds the section
+ * «Recensioni»: first the line of {@link ReviewService#ratingLineOf}, for
+ * example «4,5 ★ (12 recensioni)», then one box for every review received,
+ * from the most recent (the order of {@link ReviewService#reviewsOf}). With
+ * no reviews the line is «Nessuna recensione» and no box is shown. The
+ * profile opens from the owner's name in the details of a listing (task
+ * #184).
+ */
 public class PublicProfileController {
 
     static final String FXML_FILE = "profilo-pubblico.fxml";
@@ -50,6 +65,16 @@ public class PublicProfileController {
     @FXML
     private Button contactButton;
 
+    // Task #209: the section «Recensioni».
+    @FXML
+    private Label ratingLabel;
+
+    @FXML
+    private VBox reviewList;
+
+    @FXML
+    private Label reviewError;
+
     // Task #189: what «Contatta» does. Null keeps the button hidden: Navigator
     // leaves it null on the user's own profile (user story #152, criterion 2).
     private Runnable contact;
@@ -57,15 +82,18 @@ public class PublicProfileController {
     private final User owner;
     private final ListingService listings;
     private final SearchService search;
+    private final ReviewService reviews;
 
     private Runnable back = () -> { };
     private Consumer<Item> itemSelected = item -> { };
     private Image placeholder;
 
-    public PublicProfileController(User owner, ListingService listings, SearchService search) {
+    public PublicProfileController(User owner, ListingService listings, SearchService search,
+                                   ReviewService reviews) {
         this.owner = owner;
         this.listings = listings;
         this.search = search;
+        this.reviews = reviews;
     }
 
     public void setOnBack(Runnable handler) {
@@ -105,6 +133,7 @@ public class PublicProfileController {
         Forms.setShown(memberSinceLabel, owner.getRegisteredAt() != null);
         placeholder = loadPlaceholder();
         reload();
+        showReviews();
     }
 
     @FXML
@@ -136,6 +165,62 @@ public class PublicProfileController {
             Forms.setShown(emptyLabel, false);
             Forms.showError(formError, unreachable.getMessage());
         }
+    }
+
+    /**
+     * Task #209: the average and the list of the reviews received (criteria
+     * 8 and 9). It has its own red label: if the database cannot be reached
+     * the message appears here, and the listings above keep their own.
+     */
+    private void showReviews() {
+        Forms.hideError(reviewError);
+        try {
+            ratingLabel.setText(reviews.ratingLineOf(owner));
+            List<VBox> boxes = new ArrayList<>();
+            for (Review review : reviews.reviewsOf(owner)) {
+                boxes.add(reviewBox(review));
+            }
+            reviewList.getChildren().setAll(boxes);
+            Forms.setShown(reviewList, !boxes.isEmpty());
+        } catch (DatabaseUnavailableException unreachable) {
+            ratingLabel.setText("");
+            reviewList.getChildren().clear();
+            Forms.setShown(reviewList, false);
+            Forms.showError(reviewError, unreachable.getMessage());
+        }
+    }
+
+    /** One review: «★★★★☆ · Laura Bianchi · 12/12/2026», then the comment if there is one. */
+    private static VBox reviewBox(Review review) {
+        Label heading = new Label(describeReview(review));
+        heading.getStyleClass().add("etichetta");
+        VBox box = new VBox(4, heading);
+        box.getStyleClass().add("recensione");
+        if (review.getComment() != null) {
+            Label comment = new Label(review.getComment());
+            comment.setWrapText(true);
+            box.getChildren().add(comment);
+        }
+        return box;
+    }
+
+    /** The first line of a review: the stars, the author and the day it was written. */
+    static String describeReview(Review review) {
+        return stars(review.getRating()) + " · " + fullName(review.getAuthor()) + " · "
+                + Forms.DATE_SHOWN.format(review.getCreatedAt());
+    }
+
+    /** The rating as five stars, full ones first: 4 → «★★★★☆». */
+    static String stars(int rating) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 1; i <= Review.MAX_RATING; i++) {
+            if (i <= rating) {
+                text.append(ReviewController.FULL_STAR);
+            } else {
+                text.append(ReviewController.EMPTY_STAR);
+            }
+        }
+        return text.toString();
     }
 
     private ItemCard card(Item item, byte[] cover) {

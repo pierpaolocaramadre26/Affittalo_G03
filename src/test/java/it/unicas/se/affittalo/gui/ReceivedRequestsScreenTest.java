@@ -34,6 +34,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.BookingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
@@ -54,6 +55,9 @@ import javafx.scene.control.TableView;
 class ReceivedRequestsScreenTest {
 
     private static final long TIMEOUT_SECONDS = 10;
+
+    /** Task #202: the price chosen in the «Accetta» window, lower than the 20,00 € of the request. */
+    private static final BigDecimal AGREED = new BigDecimal("15.00");
 
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -107,7 +111,7 @@ class ReceivedRequestsScreenTest {
     @DisplayName("the owner has no «Paga»: only «Accetta» and «Rifiuta» under the table")
     void noPayButton() throws Exception {
         BookingService service = service(List.of());
-        ReceivedRequestsController controller = new ReceivedRequestsController(service);
+        ReceivedRequestsController controller = new ReceivedRequestsController(service, mock(ReviewService.class));
         Parent view = onFx(() -> Navigator.load(ReceivedRequestsController.FXML_FILE, controller));
 
         assertNull(view.lookup("#payButton"));
@@ -145,7 +149,7 @@ class ReceivedRequestsScreenTest {
     }
 
     @Test
-    @DisplayName("criteria 3 and 8: accepted → table read again, then «Richiesta accettata»")
+    @DisplayName("criteria 3 and 8 (and #154 criterion 7): accepted at the agreed price → table read again, then «Richiesta accettata»")
     void accept() throws Exception {
         Booking waiting = pending();
         BookingService service = service(List.of(waiting));
@@ -153,9 +157,9 @@ class ReceivedRequestsScreenTest {
         Booking saved = confirmed();
         when(service.receivedRequests()).thenReturn(List.of(saved));
 
-        assertTrue(onFx(() -> controller.accept(waiting)));
+        assertTrue(onFx(() -> controller.accept(waiting, AGREED)));
 
-        verify(service).accept(waiting);
+        verify(service).accept(waiting, AGREED);
         verify(service, times(2)).receivedRequests();
         assertEquals(List.of(saved), table(controller).getItems());
         assertShown(label(controller, "doneLabel"), "Richiesta accettata");
@@ -167,10 +171,10 @@ class ReceivedRequestsScreenTest {
     void acceptRefused() throws Exception {
         Booking waiting = pending();
         BookingService service = service(List.of(waiting));
-        when(service.accept(waiting)).thenThrow(new BookingException(null, "Date già prenotate"));
+        when(service.accept(waiting, AGREED)).thenThrow(new BookingException(null, "Date già prenotate"));
         ReceivedRequestsController controller = screen(service);
 
-        assertFalse(onFx(() -> controller.accept(waiting)));
+        assertFalse(onFx(() -> controller.accept(waiting, AGREED)));
 
         assertShown(label(controller, "formError"), "Date già prenotate");
         assertFalse(label(controller, "doneLabel").isVisible());
@@ -183,11 +187,11 @@ class ReceivedRequestsScreenTest {
     void acceptDatabaseDown() throws Exception {
         Booking waiting = pending();
         BookingService service = service(List.of(waiting));
-        when(service.accept(waiting))
+        when(service.accept(waiting, AGREED))
                 .thenThrow(new DatabaseUnavailableException(new DataAccessResourceFailureException("down")));
         ReceivedRequestsController controller = screen(service);
 
-        assertFalse(onFx(() -> controller.accept(waiting)));
+        assertFalse(onFx(() -> controller.accept(waiting, AGREED)));
 
         assertShown(label(controller, "formError"), DatabaseUnavailableException.MESSAGE);
         assertFalse(label(controller, "doneLabel").isVisible());
@@ -298,7 +302,7 @@ class ReceivedRequestsScreenTest {
     }
 
     private static ReceivedRequestsController screen(BookingService service) throws Exception {
-        ReceivedRequestsController controller = new ReceivedRequestsController(service);
+        ReceivedRequestsController controller = new ReceivedRequestsController(service, mock(ReviewService.class));
         onFx(() -> Navigator.load(ReceivedRequestsController.FXML_FILE, controller));
         return controller;
     }

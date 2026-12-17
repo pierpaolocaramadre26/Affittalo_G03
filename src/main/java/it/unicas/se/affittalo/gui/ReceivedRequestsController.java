@@ -1,15 +1,22 @@
 package it.unicas.se.affittalo.gui;
 
+import java.math.BigDecimal;
+import java.util.Optional;
+
 import it.unicas.se.affittalo.error.BookingException;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Booking;
 import it.unicas.se.affittalo.service.BookingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
+import javafx.scene.Scene;
 import javafx.scene.control.TableView;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * The tab «Richieste ricevute» of «Il mio profilo» (task #176, user story #151).
@@ -32,6 +39,11 @@ import javafx.scene.control.TableView;
  * window first (criterion 3), «Conferma registrata» only after the service
  * has saved (criterion 8). The texts of the rows come from the static methods
  * of {@link MyRequestsController}, so the two tabs write the same sentences.
+ *
+ * <p>Task #209 (user story #160, criterion 2): «Recensisci», for the owner
+ * to review the renter of a concluded rental. Enabled only when
+ * {@link ReviewService#canReview} says so; it opens the same window of
+ * {@link ReviewController} as the tab «Richieste inviate».
  */
 public class ReceivedRequestsController {
 
@@ -72,15 +84,20 @@ public class ReceivedRequestsController {
     private Button returnedButton;
 
     @FXML
+    private Button reviewButton;
+
+    @FXML
     private Label doneLabel;
 
     @FXML
     private Label formError;
 
     private final BookingService booking;
+    private final ReviewService reviews;
 
-    public ReceivedRequestsController(BookingService booking) {
+    public ReceivedRequestsController(BookingService booking, ReviewService reviews) {
         this.booking = booking;
+        this.reviews = reviews;
     }
 
     @FXML
@@ -108,11 +125,14 @@ public class ReceivedRequestsController {
         acceptButton.setDisable(true);
         rejectButton.setDisable(true);
         returnedButton.setDisable(true);
+        reviewButton.setDisable(true);
         requestTable.getSelectionModel().selectedItemProperty().addListener((observable, before, selected) -> {
             boolean disabled = !booking.canAnswer(selected);
             acceptButton.setDisable(disabled);
             rejectButton.setDisable(disabled);
             returnedButton.setDisable(!booking.canConfirmEnd(selected));
+            // Task #209, criterion 2: «Recensisci» only on a concluded rental.
+            reviewButton.setDisable(!reviews.canReview(selected));
             // Criterion 11: on a booking not paid yet, the reason why
             // «Oggetto restituito» is disabled.
             MyRequestsController.showNotPaid(formError, selected);
@@ -121,12 +141,31 @@ public class ReceivedRequestsController {
         reload();
     }
 
+    /**
+     * Task #202 (user story #154): «Accetta» first asks for the agreed price in
+     * its own window; only after «Conferma» is the request accepted, at that
+     * price. With «Annulla» nothing changes.
+     */
     @FXML
     private void onAccept() {
         Booking selected = requestTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
-            accept(selected);
+            askAgreedPrice(selected).ifPresent(price -> accept(selected, price));
         }
+    }
+
+    /** Opens the window of accetta.fxml in front of the profile and waits for it to close. */
+    private Optional<BigDecimal> askAgreedPrice(Booking selected) {
+        AcceptRequestController window = new AcceptRequestController(booking, selected);
+        Stage stage = new Stage();
+        stage.initOwner(requestTable.getScene().getWindow());
+        stage.initModality(Modality.WINDOW_MODAL);
+        stage.setTitle(AcceptRequestController.WINDOW_TITLE);
+        Scene scene = new Scene(Navigator.load(AcceptRequestController.FXML_FILE, window));
+        scene.getStylesheets().add(Navigator.styleSheet());
+        stage.setScene(scene);
+        stage.showAndWait();
+        return window.agreedPrice();
     }
 
     /** «Rifiuta» asks for a confirmation first (criterion 7); with «Annulla» nothing changes. */
@@ -158,20 +197,30 @@ public class ReceivedRequestsController {
         }
     }
 
+    /** «Recensisci» (task #209): the owner reviews the renter of the selected rental. */
+    @FXML
+    private void onReview() {
+        Booking selected = requestTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            ReviewController.open(requestTable.getScene().getWindow(), reviews, selected, false);
+        }
+    }
+
     /**
      * Accepts the request and reloads the table. «Richiesta accettata» appears
      * only after the service has returned, i.e. after the database has saved
      * the change (criterion 8). Kept apart from {@link #onAccept} so that the
-     * tests can call it without a window.
+     * tests can call it without a window. Since task #202 it accepts at the
+     * agreed price chosen in the window (user story #154, criteria 7 and 9).
      *
      * @return true if the change was saved; false if the service refused it,
      *         and the reason is in the red label under the table
      */
-    boolean accept(Booking selected) {
+    boolean accept(Booking selected, BigDecimal agreedPrice) {
         Forms.hideError(doneLabel);
         Forms.hideError(formError);
         try {
-            booking.accept(selected);
+            booking.accept(selected, agreedPrice);
         } catch (BookingException refused) {
             // «Date già prenotate», «Non puoi accettare un noleggio che doveva
             // già iniziare»... (criteria 4 and 5): the request is still «In attesa».

@@ -1,6 +1,6 @@
 digraph ER {
   graph [rankdir=LR, fontname="Helvetica", nodesep=0.8, ranksep=1.2, bgcolor="white",
-         label="Affittalo – Data model (Sprint III)", labelloc=t, fontsize=18];
+         label="Affittalo – Data model (Sprint IV)", labelloc=t, fontsize=18];
   node  [shape=plain, fontname="Helvetica", fontsize=11];
   edge  [fontname="Helvetica", fontsize=10, color="#444444"];
 
@@ -87,6 +87,9 @@ digraph ER {
    <tr><td align="left">deposit</td><td align="left">DECIMAL(8,2) CHECK &gt;= 0</td></tr>
    <tr><td align="left">total</td><td align="left">DECIMAL(8,2) CHECK &gt; 0</td></tr>
    <tr><td align="left">paid_at</td><td align="left">TIMESTAMP (null = not paid)</td></tr>
+   <tr><td align="left">owner_confirmed_end</td><td align="left">BOOLEAN NOT NULL DEFAULT false</td></tr>
+   <tr><td align="left">renter_confirmed_end</td><td align="left">BOOLEAN NOT NULL DEFAULT false</td></tr>
+   <tr><td align="left">deposit_returned_at</td><td align="left">TIMESTAMP (null = not returned)</td></tr>
    <tr><td align="left" colspan="2"><i>CHECK end_date &gt;= start_date</i></td></tr>
    <tr><td align="left" colspan="2"><i>INDEX (item_id, start_date, end_date)</i></td></tr>
   </table>>];
@@ -105,6 +108,21 @@ digraph ER {
    <tr><td align="left" colspan="2"><i>INDEX (sender_id, recipient_id, sent_at)</i></td></tr>
   </table>>];
 
+  reviews [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#6f4f9f" colspan="2"><font color="white"><b>reviews</b> (Review)</font></td></tr>
+   <tr><td align="left"><b><u>id</u></b></td><td align="left" port="pk">BIGINT PK</td></tr>
+   <tr><td align="left" port="booking_id"><i>booking_id</i></td><td align="left">BIGINT FK → bookings</td></tr>
+   <tr><td align="left" port="author_id"><i>author_id</i></td><td align="left">BIGINT FK → users</td></tr>
+   <tr><td align="left" port="recipient_id"><i>recipient_id</i></td><td align="left">BIGINT FK → users</td></tr>
+   <tr><td align="left">rating</td><td align="left">INT NOT NULL CHECK 1..5</td></tr>
+   <tr><td align="left">comment</td><td align="left">VARCHAR(500) (null = no comment)</td></tr>
+   <tr><td align="left">created_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
+   <tr><td align="left" colspan="2"><i>UNIQUE (booking_id, author_id)</i></td></tr>
+   <tr><td align="left" colspan="2"><i>CHECK author_id &lt;&gt; recipient_id</i></td></tr>
+   <tr><td align="left" colspan="2"><i>INDEX (recipient_id, created_at)</i></td></tr>
+  </table>>];
+
   users:pk:e      -> items:owner_id:w [label="owns\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   categories:pk:e -> items:category_id:w [label="classifies\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   cities:pk:e     -> items:city_id:w [label="is located in\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
@@ -115,4 +133,7 @@ digraph ER {
   users:pk:e      -> bookings:renter_id:w [label="rents\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   users:pk:e      -> messages:sender_id:w [label="sends\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   users:pk:e      -> messages:recipient_id:w [label="receives\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  bookings:pk:e   -> reviews:booking_id:w [label="is reviewed in\n1 — N (0..2)", arrowhead=crow, arrowtail=tee, dir=both];
+  users:pk:e      -> reviews:author_id:w [label="writes\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  users:pk:e      -> reviews:recipient_id:w [label="is reviewed by\n1 — N", arrowhead=crow, arrowtail=tee, dir=both];
 }
