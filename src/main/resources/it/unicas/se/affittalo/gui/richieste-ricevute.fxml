@@ -14,6 +14,8 @@
   the order is the one of BookingService, the most recent request first.
   «Accetta» and «Rifiuta» work on the selected row, like «Paga» of task #195;
   the owner has no «Paga».
+  Task #205: «Oggetto restituito», for the owner to confirm the end of the
+  rental, after «Accetta» and «Rifiuta».
 -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.ReceivedRequestsController"
@@ -36,6 +38,8 @@
     <HBox alignment="CENTER_RIGHT" spacing="8">
         <Button fx:id="rejectButton" text="Rifiuta" styleClass="secondario" disable="true" onAction="#onReject"/>
         <Button fx:id="acceptButton" text="Accetta" styleClass="primario" disable="true" onAction="#onAccept"/>
+        <Button fx:id="returnedButton" text="Oggetto restituito" styleClass="secondario" disable="true"
+                onAction="#onReturned"/>
     </HBox>
 
     <Label fx:id="doneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>

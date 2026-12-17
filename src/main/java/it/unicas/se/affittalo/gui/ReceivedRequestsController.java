@@ -24,12 +24,22 @@ import javafx.scene.control.TableView;
  * {@link BookingService#canAnswer} says so, i.e. for a request «In attesa» of
  * one of the user's listings (criterion 2). The rules themselves stay in the
  * service: this class only calls it and shows what it answers.
+ *
+ * <p>Task #205 (user story #155) adds «Oggetto restituito», the owner's half
+ * of the end of the rental: the renter has «Noleggio senza problemi» in
+ * «Richieste inviate». Same pattern again: enabled only when
+ * {@link BookingService#canConfirmEnd} says so (criterion 1), a confirmation
+ * window first (criterion 3), «Conferma registrata» only after the service
+ * has saved (criterion 8). The texts of the rows come from the static methods
+ * of {@link MyRequestsController}, so the two tabs write the same sentences.
  */
 public class ReceivedRequestsController {
 
     static final String FXML_FILE = "richieste-ricevute.fxml";
 
     static final String NO_REQUESTS = "Non hai ricevuto richieste";
+
+    static final String RETURNED_BUTTON = "Oggetto restituito";
 
     @FXML
     private TableView<Booking> requestTable;
@@ -59,6 +69,9 @@ public class ReceivedRequestsController {
     private Button rejectButton;
 
     @FXML
+    private Button returnedButton;
+
+    @FXML
     private Label doneLabel;
 
     @FXML
@@ -82,7 +95,7 @@ public class ReceivedRequestsController {
         totalColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
                 ItemCard.formatEuro(row.getValue().getTotal())));
         statusColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
-                MyRequestsController.describeStatus(row.getValue().getStatus())));
+                MyRequestsController.describeRowStatus(row.getValue())));
         // Criterion 6 of user story #164: the sentence written for the owner by
         // task #195, not the one of the renter.
         paymentColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
@@ -94,10 +107,15 @@ public class ReceivedRequestsController {
         // selected, so they are disabled again until the user picks a row.
         acceptButton.setDisable(true);
         rejectButton.setDisable(true);
+        returnedButton.setDisable(true);
         requestTable.getSelectionModel().selectedItemProperty().addListener((observable, before, selected) -> {
             boolean disabled = !booking.canAnswer(selected);
             acceptButton.setDisable(disabled);
             rejectButton.setDisable(disabled);
+            returnedButton.setDisable(!booking.canConfirmEnd(selected));
+            // Criterion 11: on a booking not paid yet, the reason why
+            // «Oggetto restituito» is disabled.
+            MyRequestsController.showNotPaid(formError, selected);
         });
 
         reload();
@@ -121,6 +139,22 @@ public class ReceivedRequestsController {
         if (Forms.confirm(requestTable.getScene().getWindow(), confirmReject(selected),
                 "La richiesta passerà a «Rifiutata».")) {
             reject(selected);
+        }
+    }
+
+    /**
+     * «Oggetto restituito» (task #205) asks for a confirmation first with the
+     * question of criterion 3; with «Annulla» nothing changes.
+     */
+    @FXML
+    private void onReturned() {
+        Booking selected = requestTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        if (Forms.confirm(requestTable.getScene().getWindow(), confirmReturned(selected),
+                MyRequestsController.BOTH_MUST_CONFIRM)) {
+            confirmEnd(selected);
         }
     }
 
@@ -170,6 +204,36 @@ public class ReceivedRequestsController {
         return true;
     }
 
+    /**
+     * As {@link #accept}, for «Oggetto restituito», after the confirmation.
+     * The reload shows «Confermato dal proprietario» in the row (or
+     * «Conclusa» if the renter had already confirmed) and, with no row
+     * selected, the button is disabled again (criterion 5).
+     */
+    boolean confirmEnd(Booking selected) {
+        Forms.hideError(doneLabel);
+        Forms.hideError(formError);
+        try {
+            booking.confirmEnd(selected);
+        } catch (BookingException refused) {
+            // «Puoi confermare solo i tuoi noleggi» or «Il noleggio non è
+            // stato ancora pagato» (criteria 7 and 11).
+            Forms.showError(formError, refused.getMessage());
+            return false;
+        } catch (DatabaseUnavailableException unreachable) {
+            // The service rolled back: nothing has changed (criterion 8).
+            Forms.showError(formError, unreachable.getMessage());
+            return false;
+        } catch (IllegalStateException outOfDate) {
+            // The row was out of date: the reload shows the saved state.
+            reload();
+            return false;
+        }
+        reload();
+        Forms.showError(doneLabel, BookingService.END_CONFIRMED);
+        return true;
+    }
+
     private void reload() {
         try {
             requestTable.getItems().setAll(booking.receivedRequests());
@@ -183,5 +247,10 @@ public class ReceivedRequestsController {
     static String confirmReject(Booking request) {
         return "Rifiutare la richiesta di " + PublicProfileController.fullName(request.getRenter())
                 + " per «" + request.getItem().getTitle() + "»?";
+    }
+
+    /** The question of the confirmation window of «Oggetto restituito» (criterion 3). */
+    static String confirmReturned(Booking request) {
+        return "Confermi che «" + request.getItem().getTitle() + "» ti è stato restituito?";
     }
 }

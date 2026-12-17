@@ -51,8 +51,15 @@ import javafx.scene.control.TableView;
  * tested in BookingPaymentTest (task #194), here we only check that the
  * screen follows what the service answers. The summary window is built but
  * never shown: showAndWait() would wait for a click that never comes.
+ *
+ * <p>Task #205 (user story #155, end of the rental) adds here the tests of
+ * «Noleggio senza problemi», of the texts «Confermato dal proprietario» /
+ * «Confermato dal noleggiatore» and of the sentences written once the rental
+ * is concluded: «Cauzione restituita il gg/mm/aaaa» for the renter and
+ * «Pagamento versato il gg/mm/aaaa» for the owner (criterion 12). They are
+ * the last point of task #204, which had to wait for these methods.
  */
-@DisplayName("«Paga» in the sent requests (task #195)")
+@DisplayName("«Paga» and «Noleggio senza problemi» in the sent requests (tasks #195 and #205)")
 class MyRequestsPaymentTest {
 
     private static final long TIMEOUT_SECONDS = 10;
@@ -179,6 +186,145 @@ class MyRequestsPaymentTest {
         verify(service, times(1)).myBookings();
     }
 
+    // ============================================== end of the rental (task #205)
+
+    @Test
+    @DisplayName("criterion 12: paid and concluded → «Pagamento versato il gg/mm/aaaa» for the owner")
+    void concludedForTheOwner() {
+        Booking concluded = concludedOn(LocalDateTime.of(2026, 12, 24, 10, 15));
+
+        assertEquals("Pagamento versato il 24/12/2026", MyRequestsController.describePaymentToOwner(concluded));
+    }
+
+    @Test
+    @DisplayName("criterion 12: the same booking → «Cauzione restituita il gg/mm/aaaa» for the renter, same date")
+    void concludedForTheRenter() {
+        Booking concluded = concludedOn(LocalDateTime.of(2026, 12, 24, 10, 15));
+
+        assertEquals("Cauzione restituita il 24/12/2026", MyRequestsController.describePayment(concluded));
+    }
+
+    @Test
+    @DisplayName("criterion 12: paid but not concluded → neither of the two sentences, the money is still held")
+    void paidNotConcludedYet() {
+        // Only the owner has confirmed: the booking is still «Confermata».
+        Booking paid = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        paid.confirmEndByOwner(LocalDate.of(2026, 12, 23));
+
+        String renter = MyRequestsController.describePayment(paid);
+        String owner = MyRequestsController.describePaymentToOwner(paid);
+        assertFalse(renter.contains("Cauzione restituita"), renter);
+        assertFalse(owner.contains("Pagamento versato"), owner);
+        assertEquals("Pagato il 11/12/2026 · trattenuto fino alla conclusione", renter);
+        assertEquals("Pagato il 11/12/2026 · ti sarà versato alla conclusione del noleggio", owner);
+    }
+
+    @Test
+    @DisplayName("criterion 5: the column «Stato» says who has already confirmed the end")
+    void whoHasConfirmed() {
+        Booking byOwner = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        byOwner.confirmEndByOwner(LocalDate.of(2026, 12, 23));
+        Booking byRenter = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        byRenter.confirmEndByRenter(LocalDate.of(2026, 12, 23));
+
+        assertEquals("Confermata", MyRequestsController.describeRowStatus(confirmed()));
+        assertEquals("Confermata · Confermato dal proprietario", MyRequestsController.describeRowStatus(byOwner));
+        assertEquals("Confermata · Confermato dal noleggiatore", MyRequestsController.describeRowStatus(byRenter));
+        // Criterion 6: with both confirmations only «Conclusa».
+        assertEquals("Conclusa", MyRequestsController.describeRowStatus(concludedOn(LocalDateTime.now())));
+    }
+
+    @Test
+    @DisplayName("criterion 4: the question of the confirmation names the item")
+    void noProblemsQuestion() {
+        assertEquals("Confermi che il noleggio di «Karaoke completo con schermo» si è concluso senza problemi?",
+                MyRequestsController.confirmNoProblems(confirmed()));
+    }
+
+    @Test
+    @DisplayName("criterion 2: «Noleggio senza problemi» disabled with no row, enabled only where canConfirmEnd says yes")
+    void noProblemsFollowsCanConfirmEnd() throws Exception {
+        Booking started = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        Booking pending = pending();
+        BookingService service = service(List.of(started, pending));
+        when(service.canConfirmEnd(started)).thenReturn(true);
+        MyRequestsController controller = screen(service);
+        Button noProblems = noProblemsButton(controller);
+
+        assertEquals("Noleggio senza problemi", noProblems.getText());
+        assertTrue(noProblems.isDisable(), "no row selected yet");
+
+        assertFalse(onFx(() -> selectForEnd(controller, started).isDisable()), "paid and started");
+        assertTrue(onFx(() -> selectForEnd(controller, pending).isDisable()), "still «In attesa»");
+    }
+
+    @Test
+    @DisplayName("criterion 11: a «Confermata» booking not paid yet → «Il noleggio non è stato ancora pagato»")
+    void notPaidMessage() throws Exception {
+        Booking notPaid = confirmed();
+        Booking paid = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        MyRequestsController controller = screen(service(List.of(notPaid, paid)));
+        Label error = (Label) ReflectionTestUtils.getField(controller, "formError");
+
+        onFx(() -> selectForEnd(controller, notPaid));
+        assertTrue(noProblemsButton(controller).isDisable());
+        assertTrue(error.isVisible());
+        assertEquals("Il noleggio non è stato ancora pagato", error.getText());
+
+        // On a paid row the message goes away.
+        onFx(() -> selectForEnd(controller, paid));
+        assertFalse(error.isVisible());
+    }
+
+    @Test
+    @DisplayName("criteria 5 and 8: confirmed → table read again, then «Conferma registrata»")
+    void confirmEndSaved() throws Exception {
+        Booking row = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        BookingService service = service(List.of(row));
+        MyRequestsController controller = screen(service);
+
+        assertTrue(onFx(() -> controller.confirmEnd(row)));
+
+        verify(service).confirmEnd(row);
+        verify(service, times(2)).myBookings();
+        Label done = (Label) ReflectionTestUtils.getField(controller, "doneLabel");
+        assertTrue(done.isVisible());
+        assertEquals("Conferma registrata", done.getText());
+        assertTrue(noProblemsButton(controller).isDisable(), "the reload clears the selection");
+    }
+
+    @Test
+    @DisplayName("criteria 7 and 8: refused by the service → its message in red, no «Conferma registrata»")
+    void confirmEndRefused() throws Exception {
+        Booking row = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        BookingService service = service(List.of(row));
+        when(service.confirmEnd(row)).thenThrow(new BookingException(null, "Puoi confermare solo i tuoi noleggi"));
+        MyRequestsController controller = screen(service);
+
+        assertFalse(onFx(() -> controller.confirmEnd(row)));
+
+        Label error = (Label) ReflectionTestUtils.getField(controller, "formError");
+        assertTrue(error.isVisible());
+        assertEquals("Puoi confermare solo i tuoi noleggi", error.getText());
+        assertFalse(((Label) ReflectionTestUtils.getField(controller, "doneLabel")).isVisible());
+        verify(service, times(1)).myBookings();
+    }
+
+    @Test
+    @DisplayName("criterion 8: database down → the error in red, no «Conferma registrata»")
+    void confirmEndDatabaseDown() throws Exception {
+        Booking row = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        BookingService service = service(List.of(row));
+        when(service.confirmEnd(any())).thenThrow(new DatabaseUnavailableException(new RuntimeException()));
+        MyRequestsController controller = screen(service);
+
+        assertFalse(onFx(() -> controller.confirmEnd(row)));
+
+        assertTrue(((Label) ReflectionTestUtils.getField(controller, "formError")).isVisible());
+        assertFalse(((Label) ReflectionTestUtils.getField(controller, "doneLabel")).isVisible());
+        verify(service, times(1)).myBookings();
+    }
+
     // =================================================================== helpers
 
     private static BookingService service(List<Booking> rows) {
@@ -216,6 +362,20 @@ class MyRequestsPaymentTest {
         return booking;
     }
 
+    /**
+     * A paid booking concluded by both confirmations, as BookingService does
+     * (task #203), then with depositReturnedAt set to a fixed moment, so the
+     * expected text does not depend on today.
+     */
+    private static Booking concludedOn(LocalDateTime when) {
+        Booking booking = paidOn(confirmed(), LocalDateTime.of(2026, 12, 11, 16, 30));
+        LocalDate afterTheStart = LocalDate.of(2026, 12, 23);
+        booking.confirmEndByOwner(afterTheStart);
+        booking.confirmEndByRenter(afterTheStart);
+        ReflectionTestUtils.setField(booking, "depositReturnedAt", when);
+        return booking;
+    }
+
     @SuppressWarnings("unchecked")
     private static TableView<Booking> table(MyRequestsController controller) {
         return (TableView<Booking>) ReflectionTestUtils.getField(controller, "requestTable");
@@ -234,6 +394,16 @@ class MyRequestsPaymentTest {
     private static Button select(MyRequestsController controller, Booking row) {
         table(controller).getSelectionModel().select(row);
         return button(controller);
+    }
+
+    private static Button noProblemsButton(MyRequestsController controller) {
+        return (Button) ReflectionTestUtils.getField(controller, "noProblemsButton");
+    }
+
+    /** Selects the row as a click would, and returns «Noleggio senza problemi». */
+    private static Button selectForEnd(MyRequestsController controller, Booking row) {
+        table(controller).getSelectionModel().select(row);
+        return noProblemsButton(controller);
     }
 
     /** Runs the code on the JavaFX thread, as the app does, and returns its result. */

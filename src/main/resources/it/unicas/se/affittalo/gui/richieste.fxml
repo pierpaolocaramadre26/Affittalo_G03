@@ -16,6 +16,8 @@
   the most recent request first.
   Task #195: the column «Pagamento» and, under the table, the button «Paga»
   for the selected row (disabled until MyRequestsController enables it).
+  Task #205: «Noleggio senza problemi» next to «Paga», for the renter to
+  confirm the end of the rental, and «Conferma registrata» in green.
 -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.MyRequestsController"
@@ -36,10 +38,13 @@
             </columns>
         </TableView>
 
-        <HBox alignment="CENTER_RIGHT">
+        <HBox alignment="CENTER_RIGHT" spacing="8">
+            <Button fx:id="noProblemsButton" text="Noleggio senza problemi" styleClass="secondario" disable="true"
+                    onAction="#onNoProblems"/>
             <Button fx:id="payButton" text="Paga" styleClass="primario" disable="true" onAction="#onPay"/>
         </HBox>
 
+        <Label fx:id="doneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>
         <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
     </VBox>
 </VBox>
