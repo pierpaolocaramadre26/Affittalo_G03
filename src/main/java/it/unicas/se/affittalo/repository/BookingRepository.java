@@ -16,6 +16,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     long countByStatus(BookingStatus status);
 
+    /**
+     * The bookings in a status whose end date comes before the given day
+     * (task #203). Spring Data writes the query from the name of the method:
+     * {@code where status = ? and end_date < ?}. BookingService uses it to
+     * find the CONFIRMED rentals ended more than 14 days ago.
+     */
+    List<Booking> findByStatusAndEndDateBefore(BookingStatus status, LocalDate day);
+
     @EntityGraph(attributePaths = {"item", "item.city", "item.owner"})
     List<Booking> findByRenterIdOrderByRequestedAtDesc(Long renterId);
 

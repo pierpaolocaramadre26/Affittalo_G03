@@ -69,6 +69,28 @@ public class BookingService {
     /** Criterion 7 of user story #164: only the renter of a booking can pay it. */
     static final String NOT_YOUR_BOOKING = "Puoi pagare solo i tuoi noleggi";
 
+    /**
+     * Criterion 8 of user story #155: shown by the screens after
+     * {@link #confirmEnd}, only once the confirmation is saved.
+     */
+    public static final String END_CONFIRMED = "Conferma registrata";
+
+    /** Criterion 7 of user story #155: only the owner and the renter can confirm the end. */
+    public static final String NOT_YOUR_RENTAL = "Puoi confermare solo i tuoi noleggi";
+
+    /**
+     * Criterion 11 of user story #155: the end of a rental not paid yet
+     * cannot be confirmed. Public because the screens show it next to the
+     * two disabled buttons.
+     */
+    public static final String NOT_PAID = "Il noleggio non è stato ancora pagato";
+
+    /**
+     * Criterion 9 of user story #155: a CONFIRMED booking is concluded by
+     * itself when more than this many days have passed since its end date.
+     */
+    public static final int AUTO_COMPLETE_DAYS = 14;
+
     private static final BigDecimal MAX_TOTAL = new BigDecimal("999999.99");
 
     private final BookingRepository bookings;
@@ -208,6 +230,163 @@ public class BookingService {
     }
 
     /**
+     * True if the logged-in user can confirm the end of this rental now
+     * (task #203, criteria 1, 2, 5 and 11 of user story #155). The buttons
+     * «Oggetto restituito» and «Noleggio senza problemi» are enabled only
+     * when this returns true, that is when:
+     * <ul>
+     *   <li>the booking is CONFIRMED («Confermata») and paid;</li>
+     *   <li>the rental has started: its start date is today or earlier;</li>
+     *   <li>the logged-in user is the owner of the item and has not
+     *       confirmed yet, or is the renter and has not confirmed yet
+     *       (criterion 5: after the confirmation the button is disabled).</li>
+     * </ul>
+     *
+     * <p>Like {@link #canPay} it reads only the booking in memory, with no
+     * query, because the screen calls it for the selected row:
+     * {@link #confirmEnd} checks everything again against the database.
+     */
+    public boolean canConfirmEnd(Booking booking) {
+        if (booking == null) {
+            return false;
+        }
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            return false;
+        }
+        // Criterion 11: a rental not paid yet cannot be concluded.
+        if (!booking.isPaid()) {
+            return false;
+        }
+        // A rental that starts after today has not even begun.
+        if (booking.getStartDate().isAfter(LocalDate.now(clock))) {
+            return false;
+        }
+        Optional<User> user = auth.currentUser();
+        if (user.isEmpty()) {
+            return false;
+        }
+        // The owner can confirm only once, and so can the renter.
+        if (isOwner(user.get(), booking.getItem())) {
+            return !booking.isOwnerConfirmedEnd();
+        }
+        if (isRenter(user, booking)) {
+            return !booking.isRenterConfirmedEnd();
+        }
+        // Somebody else's rental.
+        return false;
+    }
+
+    /**
+     * Confirms the end of a rental for the logged-in user (task #203, user
+     * story #155): «Oggetto restituito» if they are the owner of the item,
+     * «Noleggio senza problemi» if they are the renter.
+     *
+     * <p>The steps, in the same transaction as {@link #pay} and {@link #accept}:
+     * <ol>
+     *   <li>the booking is read again from the database with findById, so
+     *       the checks use its current state and not the copy on the screen
+     *       (the other side may have confirmed in the meantime);</li>
+     *   <li>the logged-in user must be its owner or its renter, otherwise
+     *       «Puoi confermare solo i tuoi noleggi» (criterion 7);</li>
+     *   <li>it must be paid, otherwise «Il noleggio non è stato ancora
+     *       pagato» (criterion 11);</li>
+     *   <li>{@link Booking#confirmEndByOwner} or
+     *       {@link Booking#confirmEndByRenter} records the confirmation: with
+     *       both confirmations the booking becomes COMPLETED and, being paid,
+     *       gets the date in depositReturnedAt (criteria 5, 6 and 12);</li>
+     *   <li>saveAndFlush writes the change. If the save fails the transaction
+     *       is rolled back and DatabaseUnavailableException is thrown: nothing
+     *       changes, and the screen does not show «Conferma registrata»
+     *       (criterion 8).</li>
+     * </ol>
+     *
+     * @return the booking as saved
+     * @throws BookingException with «Puoi confermare solo i tuoi noleggi» or
+     *         «Il noleggio non è stato ancora pagato»
+     * @throws IllegalStateException if the booking is not CONFIRMED, has not
+     *         started yet, or this side has already confirmed
+     */
+    public Booking confirmEnd(Booking booking) throws BookingException {
+        Optional<User> user = auth.currentUser();
+        if (user.isEmpty() || booking == null || booking.getId() == null) {
+            throw new BookingException(null, NOT_YOUR_RENTAL);
+        }
+        LocalDate today = LocalDate.now(clock);
+        try {
+            return transaction.execute(status -> {
+                Booking current = bookings.findById(booking.getId()).orElse(null);
+                if (current == null) {
+                    throw new Refused(null, NOT_YOUR_RENTAL);
+                }
+                // Who is confirming? Decided on the booking just read from the database.
+                boolean owner = isOwner(user.get(), current.getItem());
+                boolean renter = isRenter(user, current);
+                if (!owner && !renter) {
+                    throw new Refused(null, NOT_YOUR_RENTAL);
+                }
+                if (!current.isPaid()) {
+                    throw new Refused(null, NOT_PAID);
+                }
+                if (owner) {
+                    current.confirmEndByOwner(today);
+                } else {
+                    current.confirmEndByRenter(today);
+                }
+                return bookings.saveAndFlush(current);
+            });
+        } catch (Refused refused) {
+            throw refused.reason;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
+     * Concludes by itself every rental left without one or both confirmations
+     * (task #203, criteria 9 and 10 of user story #155): a CONFIRMED booking
+     * whose end date plus {@value #AUTO_COMPLETE_DAYS} days comes before
+     * today becomes COMPLETED («Conclusa»). If it was paid,
+     * {@link Booking#complete()} also sets depositReturnedAt (criterion 12).
+     *
+     * <p>«More than 14 days» means: with today = 20 December, a rental ended
+     * on 5 December (15 days before) is concluded, one ended on 6 December
+     * (exactly 14 days before) is not yet. In the query this is
+     * {@code endDate < today - 14}, the same as {@code endDate + 14 < today}.
+     *
+     * <p>There is no timer: the method is called when the app starts
+     * ({@link OverdueRentalsRunner}) and every time «Richieste inviate» or
+     * «Richieste ricevute» is opened ({@link #myBookings},
+     * {@link #receivedRequests}). A booking that should have been concluded
+     * while the app was closed is concluded at the next of these moments.
+     *
+     * @param today the current day; the tests pass a fixed one
+     * @return how many bookings were concluded
+     * @throws DatabaseUnavailableException if the database cannot be reached
+     */
+    public int completeOverdue(LocalDate today) {
+        LocalDate lastEndToKeep = today.minusDays(AUTO_COMPLETE_DAYS);
+        try {
+            Integer completed = transaction.execute(status -> {
+                List<Booking> overdue = bookings.findByStatusAndEndDateBefore(BookingStatus.CONFIRMED,
+                        lastEndToKeep);
+                for (Booking booking : overdue) {
+                    booking.complete();
+                }
+                bookings.saveAll(overdue);
+                bookings.flush();
+                return overdue.size();
+            });
+            // A TransactionTemplate may return null; here it means nothing was done.
+            if (completed == null) {
+                return 0;
+            }
+            return completed;
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
      * Simulated payment of a confirmed booking (task #193, user story #164).
      *
      * <p>The steps:
@@ -259,6 +438,9 @@ public class BookingService {
         if (renter.isEmpty() || renter.get().getId() == null) {
             return List.of();
         }
+        // Criterion 10 of user story #155: opening «Richieste inviate»
+        // concludes the rentals left without confirmations (task #203).
+        completeOverdue(LocalDate.now(clock));
         try {
             return bookings.findByRenterIdOrderByRequestedAtDesc(renter.get().getId());
         } catch (DataAccessException unreachable) {
@@ -271,6 +453,9 @@ public class BookingService {
         if (owner.isEmpty() || owner.get().getId() == null) {
             return List.of();
         }
+        // Criterion 10 of user story #155: opening «Richieste ricevute»
+        // concludes the rentals left without confirmations (task #203).
+        completeOverdue(LocalDate.now(clock));
         try {
             return bookings.findByItemOwnerIdOrderByRequestedAtDesc(owner.get().getId());
         } catch (DataAccessException unreachable) {

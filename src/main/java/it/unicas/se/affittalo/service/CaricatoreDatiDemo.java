@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -129,6 +130,7 @@ import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
  * real registration, so only the hash reaches the database (criterion 4 of #90).
  */
 @Component
+@Order(1) // First the demo data, then OverdueRentalsRunner (@Order(2)) on the loaded bookings.
 public class CaricatoreDatiDemo implements ApplicationRunner {
 
     /** The password of every demo user, documented in the README. */
