@@ -55,6 +55,9 @@ class ReceivedRequestsScreenTest {
 
     private static final long TIMEOUT_SECONDS = 10;
 
+    /** Task #202: the price chosen in the «Accetta» window, lower than the 20,00 € of the request. */
+    private static final BigDecimal AGREED = new BigDecimal("15.00");
+
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
         System.setProperty("glass.platform", "Monocle");
@@ -145,7 +148,7 @@ class ReceivedRequestsScreenTest {
     }
 
     @Test
-    @DisplayName("criteria 3 and 8: accepted → table read again, then «Richiesta accettata»")
+    @DisplayName("criteria 3 and 8 (and #154 criterion 7): accepted at the agreed price → table read again, then «Richiesta accettata»")
     void accept() throws Exception {
         Booking waiting = pending();
         BookingService service = service(List.of(waiting));
@@ -153,9 +156,9 @@ class ReceivedRequestsScreenTest {
         Booking saved = confirmed();
         when(service.receivedRequests()).thenReturn(List.of(saved));
 
-        assertTrue(onFx(() -> controller.accept(waiting)));
+        assertTrue(onFx(() -> controller.accept(waiting, AGREED)));
 
-        verify(service).accept(waiting);
+        verify(service).accept(waiting, AGREED);
         verify(service, times(2)).receivedRequests();
         assertEquals(List.of(saved), table(controller).getItems());
         assertShown(label(controller, "doneLabel"), "Richiesta accettata");
@@ -167,10 +170,10 @@ class ReceivedRequestsScreenTest {
     void acceptRefused() throws Exception {
         Booking waiting = pending();
         BookingService service = service(List.of(waiting));
-        when(service.accept(waiting)).thenThrow(new BookingException(null, "Date già prenotate"));
+        when(service.accept(waiting, AGREED)).thenThrow(new BookingException(null, "Date già prenotate"));
         ReceivedRequestsController controller = screen(service);
 
-        assertFalse(onFx(() -> controller.accept(waiting)));
+        assertFalse(onFx(() -> controller.accept(waiting, AGREED)));
 
         assertShown(label(controller, "formError"), "Date già prenotate");
         assertFalse(label(controller, "doneLabel").isVisible());
@@ -183,11 +186,11 @@ class ReceivedRequestsScreenTest {
     void acceptDatabaseDown() throws Exception {
         Booking waiting = pending();
         BookingService service = service(List.of(waiting));
-        when(service.accept(waiting))
+        when(service.accept(waiting, AGREED))
                 .thenThrow(new DatabaseUnavailableException(new DataAccessResourceFailureException("down")));
         ReceivedRequestsController controller = screen(service);
 
-        assertFalse(onFx(() -> controller.accept(waiting)));
+        assertFalse(onFx(() -> controller.accept(waiting, AGREED)));
 
         assertShown(label(controller, "formError"), DatabaseUnavailableException.MESSAGE);
         assertFalse(label(controller, "doneLabel").isVisible());
