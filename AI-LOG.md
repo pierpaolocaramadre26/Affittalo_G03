@@ -105,6 +105,14 @@ si mette il tag «AI». Chi consegna codice scritto con l'aiuto dell'AI deve sap
 | Sprint 3 | 14/12/2026 | Tommaso Zerre | Claude | Storia #153 · Task #191 | Test JUnit dell'elenco delle chat e dei messaggi letti con i cinque casi della task, con stile e struttura del codice esistente: tre messaggi con lo stesso utente → una sola riga; ordine per ultimo messaggio; non letti solo sui ricevuti; dopo `markAsRead` conteggio 0; testo troncato a 50 caratteri; poi chiesto di aggiungere «…» ai testi tagliati, non previsto dalla task ma utile a chi legge l'elenco | ChatListH2Test (9 test su H2 con commit reale: messaggi salvati apposta in disordine, date uguali, chat di soli messaggi inviati, messaggi inviati che restano non letti per l'altro utente, nuovo messaggio dopo `markAsRead`, chat fra altri utenti escluse) e ChatListTest (7 test con mock: contenuto della riga, 50 e 51 caratteri, emoji, nessun accesso, database non raggiungibile); in MessageService il taglio a 50 caratteri (`PREVIEW_LENGTH`), che la #190 non citava | `./mvnw test` (925 test, 16 nuovi); H2 per i casi che dipendono dalle query, mock per il resto; caratteri contati come in `Message.length`, così un'emoji vale 1 e non viene tagliata a metà; controllato che nella chat il messaggio lungo resti intero |
 | Sprint 3 | 15/12/2026 | Tommaso Zerre | Claude | Storia #153 · Task #192 | Scheda «Messaggi» in «Il mio profilo» (criteri 1-6) seguendo le indicazioni della task, con stile e struttura del codice esistente: una riga per chat con nome, ultimo messaggio e data, in grassetto con «(n)» se ci sono messaggi non letti; doppio clic che apre la chat ed elenco aggiornato alla sua chiusura; «Non hai ancora messaggi» se è vuota; test headless | messaggi.fxml e MyChatsController, inseriti nella nuova scheda di profilo.fxml come le due schede delle richieste; dati da `MessageService.myChats()` (#190), messaggi su più righe mostrati su una sola; `Navigator.openChat` esegue `onClose` anche se la finestra della chat era già aperta (prima andava perso); `Forms.fitColumnsToContent` può misurare le celle in grassetto, così il testo delle righe non lette non viene tagliato; regola per il grassetto in stile.css; MyChatsScreenTest (9 test headless) e test delle schede aggiornato in ProfileScreenTest | `./mvnw test` (957 test, 9 nuovi); funzionamento provato anche a mano nell'app; grassetto e testo non tagliato controllati nei test sulle celle disegnate con stile.css; percorso dal profilo alla chat e ritorno provato con il vero Navigator e i servizi simulati; finché la chat è aperta la sua riga resta in grassetto, perché la task chiede di aggiornare l'elenco alla chiusura |
 
+## Sprint 4 (16/12/2026 - 23/12/2026)
+
+| Sprint | Data | Membro | Strumento | Storia o task | Cosa è stato chiesto | Cosa si è usato | Come è stato verificato |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sprint 4 | 17/12/2026 | Andrea Molle | Claude | Storia #155 · Task #203 | Doppia conferma della fine del noleggio e conclusione automatica nel servizio delle prenotazioni, rispettando i criteri aggiornati della storia (1, 2, 5, 6, 7, 8, 9, 10, 11, 12): pulsanti possibili solo su una prenotazione «Confermata», pagata e già iniziata; ogni parte conferma una sola volta; con due conferme la prenotazione diventa «Conclusa»; dopo più di 14 giorni dalla fine si conclude da sola; data di restituzione della cauzione e di versamento al proprietario; codice leggibile con commenti nello stile delle esercitazioni del professore, solo if/else | Booking (colonne `owner_confirmed_end` e `renter_confirmed_end` con `@ColumnDefault("false")`, `deposit_returned_at`; `confirmEndByOwner(today)` e `confirmEndByRenter(today)`; `complete()` che valorizza `depositReturnedAt` se la prenotazione è pagata); BookingService (`canConfirmEnd` senza query come `canPay`, `confirmEnd` con `TransactionTemplate` come `pay()` e prenotazione riletta dal database, `completeOverdue(today)` con `AUTO_COMPLETE_DAYS = 14`, chiamato in `myBookings()` e `receivedRequests()`; costanti «Conferma registrata», «Puoi confermare solo i tuoi noleggi», «Il noleggio non è stato ancora pagato»); `BookingRepository.findByStatusAndEndDateBefore` (query derivata dal nome); OverdueRentalsRunner nuovo con `@Order(2)` e `@Order(1)` su CaricatoreDatiDemo | `./mvnw test` eseguito in locale sul Mac, verde (969 test, nessuno rotto dalle colonne nuove); funzionamento provato anche a mano nell'app con le prenotazioni demo pagate e già iniziate; tre test dello schema con INSERT scritti a mano (SchemaConstraintsTest, AvailabilityBookingSchemaTest) fallivano per le colonne NOT NULL: da lì il valore predefinito `false`, che tiene valide anche le prenotazioni già salvate in MySQL; criteri confrontati uno per uno con la storia aggiornata su Taiga; test JUnit lasciati alla #204; PR #89 in revisione |
+| Sprint 4 | 17/12/2026 | Andrea Molle | Claude | Storia #155 · Task #204 | Test JUnit della fine del noleggio con tutti i casi della task: conferma del proprietario e poi del noleggiatore e nell'ordine inverso, prenotazione futura, stati diversi da «Confermata», terzo utente, seconda conferma della stessa parte, salvataggio fallito, prenotazione non pagata, data della cauzione, conclusione automatica dopo 15 giorni e non dopo 14, richieste «In attesa» vecchie non toccate | BookingEndOfRentalTest (12 test con Mockito e orologio fisso al 20/12/2026; il repository finto restituisce una copia della prenotazione, come `findById` di JPA, con lo schema di BookingPaymentTest; stati PENDING, REJECTED e COMPLETED con `@EnumSource`) e CompleteOverdueH2Test (4 test su H2 con il giorno passato a `completeOverdue`); due casi limite in più presi dai criteri (noleggio che inizia oggi già confermabile; conclusione automatica con una sola conferma); nessun file di `src/main` toccato | `./mvnw test` eseguito in locale sul Mac, verde (985 test, 16 nuovi); funzionamento provato anche a mano nell'app; mock per le regole del servizio, dove il salvataggio fallito si simula facilmente, e H2 per il limite dei 14 giorni, che lo decide la query; confine controllato con fine noleggio il 5/12 (conclusa) e il 6/12 (resta confermata); le scritte del criterio 12 non esistevano ancora nel codice: test non inventati, spostati nella #205; PR #90 in revisione |
+| Sprint 4 | 17/12/2026 | Andrea Molle | Claude | Storia #155 · Task #205 | Pulsanti «Oggetto restituito» in «Richieste ricevute» e «Noleggio senza problemi» in «Richieste inviate» (criteri 1-5, 8, 11, 12): attivi solo quando il servizio lo permette, finestra di conferma con le domande esatte dei criteri, «Conferma registrata» solo dopo il salvataggio, chi ha già confermato nella colonna dello stato, messaggio se il noleggio non è pagato, date di cauzione e versamento a noleggio concluso; più i 3 test del criterio 12 rimasti dalla #204 | MyRequestsController (`noProblemsButton`, etichetta verde `doneLabel`, `confirmEnd()` separato da `onNoProblems()` per poterlo testare senza finestre, metodi statici `describeRowStatus`, `showNotPaid`, `confirmNoProblems` e `describePayment` a tre casi: vuoto, «Pagato il … · trattenuto fino alla conclusione», «Cauzione restituita il …» / «Pagamento versato il …»), ReceivedRequestsController (`returnedButton`, `confirmReturned`, stessi testi richiamati da MyRequestsController), richieste.fxml e richieste-ricevute.fxml; MyRequestsPaymentTest (+10 test headless) e ReceivedRequestsScreenTest (+4); servizio non toccato | `./mvnw test` eseguito in locale sul Mac, verde (983 test con la #203, 999 insieme ai test della #204, quindi i due branch non si ostacolano); funzionamento provato anche a mano nell'app con la Xbox Series X dei dati demo: Mario Rossi conferma «Oggetto restituito» e la riga diventa «Confermata · Confermato dal proprietario», poi Luca Colombo conferma «Noleggio senza problemi» e la riga diventa «Conclusa» con «Cauzione restituita il …» per lui e «Pagamento versato il …» per Mario; data fissata nei test con `ReflectionTestUtils`, così il testo atteso non dipende dal giorno; PR #91 in revisione |
+
 ---
 
 ## Dettaglio per membro
@@ -469,6 +477,87 @@ dei compagni non ancora unito.
   `main` dopo l'unione, così la PR mostrava solo il file di test.
 - Nella #195 le regole («Paga» attivo solo per una prenotazione confermata, non pagata e mia)
   restano nel servizio: la schermata chiede solo `canPay`.
+
+**Sprint 4: cosa ho chiesto.** Nello Sprint 4 ho usato Claude sulle tre task di codice della storia
+#155, la fine del noleggio confermata da proprietario e noleggiatore: la logica nel modello e nel
+servizio (#203), i test JUnit (#204) e i due pulsanti con le scritte nelle tabelle delle richieste
+(#205). Per ogni task ho dato come riferimento i criteri di accettazione aggiornati della storia e la
+descrizione della task su Taiga, e ho chiesto codice leggibile, con commenti che spiegano il
+funzionamento sul modello delle esercitazioni del professore, solo if/else e niente costrutti
+compatti, così da saper spiegare ogni riga all'orale. Per ogni task ho chiesto anche una spiegazione
+scritta delle scelte, i comandi git per branch, commit e push e il testo della PR in inglese. Prima di
+iniziare ho fatto controllare lo stato di `main` (aggiornato alla PR #87) e quali file della mia
+cartella avevano modifiche mie non committate, che non dovevano essere toccate né finire nei commit.
+
+**Sprint 4: come ho verificato.**
+- A ogni task ho eseguito io `./mvnw test` in locale sul mio Mac prima del commit: 969 test verdi con
+  la #203 (nessun test esistente rotto dalle colonne nuove), 985 con i 16 test della #204, 983 con la
+  #205 sul branch della #203 e 999 mettendo insieme #204 e #205, per essere sicuro che le due PR non si
+  ostacolassero.
+- Ogni funzionalità l'ho provata anche a mano nell'app avviata con il profilo h2, usando una
+  prenotazione dei dati demo già pagata e iniziata (la Xbox Series X di Mario Rossi noleggiata da Luca
+  Colombo): accesso come Mario, «Oggetto restituito» e conferma, riga «Confermata · Confermato dal
+  proprietario» con il pulsante ormai disattivato; poi accesso come Luca, «Noleggio senza problemi» e
+  conferma, riga «Conclusa» con «Cauzione restituita il …», e di nuovo come Mario con «Pagamento
+  versato il …». Ho controllato anche che su una prenotazione confermata ma non pagata i pulsanti
+  restino disattivati e compaia «Il noleggio non è stato ancora pagato».
+- I testi dei messaggi e delle domande di conferma li ho confrontati parola per parola con i criteri
+  aggiornati su Taiga; nel servizio stanno in costanti pubbliche, che le schermate usano senza
+  ricopiarle, e nei test sono scritti a mano, così un testo cambiato per sbaglio fa fallire il test.
+- Nella #203 tre test dello schema che inseriscono prenotazioni con SQL scritto a mano
+  (SchemaConstraintsTest e AvailabilityBookingSchemaTest) fallivano, perché le due colonne nuove delle
+  conferme erano NOT NULL. Mi sono fatto spiegare il perché e ho scelto `@ColumnDefault("false")`: lo
+  stesso problema l'avrebbero avuto le prenotazioni già salvate nel database MySQL quando Hibernate
+  aggiunge la colonna. Le tabelle restano create solo da Hibernate, senza script SQL.
+- Per la #204 ho voluto due tecniche diverse e ho chiesto il motivo di ciascuna: i mock per la doppia
+  conferma, perché le regole stanno nel servizio e un salvataggio fallito si simula solo con un
+  repository finto; H2 per la conclusione automatica, perché quali prenotazioni hanno «più di 14
+  giorni» lo decide la query, e un mock darebbe la risposta scritta nel test. Il confine l'ho
+  verificato con una prenotazione finita 15 giorni prima (conclusa) e una finita esattamente 14 giorni
+  prima (resta confermata).
+- Nei test con i mock il repository finto restituisce una copia della prenotazione, come fa
+  `findById` con JPA, lo stesso schema che avevo già usato per il pagamento nella #194: così il caso
+  del salvataggio fallito dimostra davvero che la riga mostrata a schermo resta invariata e il
+  pulsante resta attivo.
+- L'orologio è fisso nei test (20/12/2026 nel servizio, data della cauzione fissata con
+  `ReflectionTestUtils` nelle schermate), così i risultati non cambiano a seconda del giorno in cui si
+  lanciano i test.
+- I test delle schermate sono headless con Monocle, come quelli dell'elenco a schede della #144, e non
+  aprono finestre.
+- Le tre PR (#89, #90 e #91) sono aperte per la revisione di un compagno; non le unisco io, come
+  chiede la Definition of Done.
+
+**Sprint 4: cosa ho cambiato rispetto alla proposta dell'AI.**
+- Come negli sprint precedenti non ho applicato patch: i file li ho ricevuti completi nella cartella
+  del progetto, li ho letti e controllati, e branch, commit e push li ho fatti io, uno per task. Ho
+  aggiunto ai commit solo i file della task, lasciando fuori le mie modifiche non committate ad altri
+  file e i file di istruzioni.
+- In `Booking` ho voluto che le conferme ricevessero la data di oggi come parametro invece di leggere
+  l'orologio: l'entità non dipende dal giorno in cui gira il programma, la data la passa il servizio
+  con il suo `Clock` e nei test si usa un giorno fisso.
+- La data della cauzione (`depositReturnedAt`) viene scritta in un solo punto, `complete()`, così le
+  tre strade per arrivare a «Conclusa» (due conferme, 14 giorni passati, dati demo) rispettano il
+  criterio 12 senza ripetere il codice. Non ho aggiunto un campo booleano «concluso»: come per
+  `paidAt` nella #193, basta la data.
+- Per la conclusione automatica non ho voluto un timer in background: viene eseguita all'avvio e
+  all'apertura delle due schede delle richieste, come chiede il criterio 10. La parte dell'avvio l'ho
+  messa in una classe a parte, OverdueRentalsRunner, invece che in `AffittaloApplication`, e con
+  `@Order` mi sono fatto spiegare perché deve girare dopo il caricamento dei dati demo.
+- Nella #203 non ho modificato `prenotazioni.csv`: ho fatto controllare che contenesse già prenotazioni
+  pagate e iniziate (dalla #168) con cui provare i pulsanti. I test li ho lasciati alla #204, che è
+  la task apposita.
+- Nella #204 l'ultimo punto della task chiedeva di testare le scritte «Pagamento versato il …» e
+  «Cauzione restituita il …», che nel codice ancora non esistevano perché arrivano con la #205. Invece
+  di far scrivere test su metodi inventati ho annotato il punto in sospeso e ho fatto aggiungere quei 3
+  test nella #205, quando le scritte c'erano.
+- Nella #205 il servizio non è stato toccato: le regole restano tutte in `canConfirmEnd` e
+  `confirmEnd` della #203, e le schermate chiedono solo al servizio se il pulsante va attivato. Ho
+  seguito lo stesso schema di «Paga» (#195) e di «Accetta» e «Rifiuta», così all'orale si spiega una
+  volta sola. I testi comuni alle due schede stanno una volta sola, in metodi statici di
+  MyRequestsController richiamati da ReceivedRequestsController.
+- Ho fatto partire il branch della #205 da quello della #203 e non da quello della #204, che contiene
+  solo test: così #204 e #205 dipendono solo dalla #203 e non l'una dall'altra, e i compagni possono
+  rivederle in parallelo.
 
 ### Valdis Seghesio (Claude)
 
