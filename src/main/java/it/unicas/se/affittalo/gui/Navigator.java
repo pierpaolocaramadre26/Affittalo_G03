@@ -19,6 +19,7 @@ import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.MessageService;
+import it.unicas.se.affittalo.service.ReviewService;
 import it.unicas.se.affittalo.service.SearchService;
 import it.unicas.se.affittalo.service.UserRegistrationService;
 import javafx.fxml.FXMLLoader;
@@ -200,11 +201,14 @@ public class Navigator {
         // so the column «Pagamento» and the button «Paga» of task #195 come into
         // the tab «Richieste inviate» unchanged. It is loaded at every opening of
         // the profile, so a request just sent is already there.
+        // Task #209: both tabs get ReviewService too, for «Recensisci».
         controller.showSentRequests(load(MyRequestsController.FXML_FILE,
-                new MyRequestsController(bootstrap.service(BookingService.class))));
+                new MyRequestsController(bootstrap.service(BookingService.class),
+                        bootstrap.service(ReviewService.class))));
         // Task #176: the requests received go in their own tab in the same way.
         controller.showReceivedRequests(load(ReceivedRequestsController.FXML_FILE,
-                new ReceivedRequestsController(bootstrap.service(BookingService.class))));
+                new ReceivedRequestsController(bootstrap.service(BookingService.class),
+                        bootstrap.service(ReviewService.class))));
         // Task #192: the list of chats. A double click opens the chat; when its
         // window is closed the list is read again, with the new unread counts.
         MyChatsController chats = new MyChatsController(bootstrap.service(MessageService.class));
@@ -214,8 +218,10 @@ public class Navigator {
     }
 
     public Parent openPublicProfile(User owner, Runnable back, Consumer<Item> openItem) {
+        // Task #209: ReviewService for the section «Recensioni».
         PublicProfileController controller = new PublicProfileController(owner,
-                bootstrap.service(ListingService.class), bootstrap.service(SearchService.class));
+                bootstrap.service(ListingService.class), bootstrap.service(SearchService.class),
+                bootstrap.service(ReviewService.class));
         controller.setOnBack(back);
         controller.setOnItemSelected(openItem);
         // Task #189: «Contatta» on someone else's profile only (criterion 2).

@@ -34,6 +34,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.BookingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
@@ -107,7 +108,7 @@ class ReceivedRequestsScreenTest {
     @DisplayName("the owner has no «Paga»: only «Accetta» and «Rifiuta» under the table")
     void noPayButton() throws Exception {
         BookingService service = service(List.of());
-        ReceivedRequestsController controller = new ReceivedRequestsController(service);
+        ReceivedRequestsController controller = new ReceivedRequestsController(service, mock(ReviewService.class));
         Parent view = onFx(() -> Navigator.load(ReceivedRequestsController.FXML_FILE, controller));
 
         assertNull(view.lookup("#payButton"));
@@ -298,7 +299,7 @@ class ReceivedRequestsScreenTest {
     }
 
     private static ReceivedRequestsController screen(BookingService service) throws Exception {
-        ReceivedRequestsController controller = new ReceivedRequestsController(service);
+        ReceivedRequestsController controller = new ReceivedRequestsController(service, mock(ReviewService.class));
         onFx(() -> Navigator.load(ReceivedRequestsController.FXML_FILE, controller));
         return controller;
     }

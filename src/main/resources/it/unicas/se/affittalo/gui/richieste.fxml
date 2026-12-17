@@ -18,6 +18,8 @@
   for the selected row (disabled until MyRequestsController enables it).
   Task #205: «Noleggio senza problemi» next to «Paga», for the renter to
   confirm the end of the rental, and «Conferma registrata» in green.
+  Task #209: «Recensisci», enabled only on a concluded rental; it opens
+  recensione.fxml, where the renter reviews the owner.
 -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.MyRequestsController"
@@ -42,6 +44,8 @@
             <Button fx:id="noProblemsButton" text="Noleggio senza problemi" styleClass="secondario" disable="true"
                     onAction="#onNoProblems"/>
             <Button fx:id="payButton" text="Paga" styleClass="primario" disable="true" onAction="#onPay"/>
+            <Button fx:id="reviewButton" text="Recensisci" styleClass="secondario" disable="true"
+                    onAction="#onReview"/>
         </HBox>
 
         <Label fx:id="doneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>

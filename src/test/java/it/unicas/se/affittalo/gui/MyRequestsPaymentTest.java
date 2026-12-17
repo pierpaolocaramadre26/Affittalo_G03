@@ -32,6 +32,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.BookingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -334,7 +335,7 @@ class MyRequestsPaymentTest {
     }
 
     private static MyRequestsController screen(BookingService service) throws Exception {
-        MyRequestsController controller = new MyRequestsController(service);
+        MyRequestsController controller = new MyRequestsController(service, mock(ReviewService.class));
         onFx(() -> Navigator.load(MyRequestsController.FXML_FILE, controller));
         return controller;
     }

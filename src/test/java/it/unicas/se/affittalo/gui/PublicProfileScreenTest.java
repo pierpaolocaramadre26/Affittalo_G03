@@ -35,6 +35,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -216,7 +217,8 @@ class PublicProfileScreenTest {
 
     private static Parent open(User owner, ListingService listings, SearchService search,
                                Runnable back, Consumer<Item> openItem) throws Exception {
-        PublicProfileController controller = new PublicProfileController(owner, listings, search);
+        PublicProfileController controller = new PublicProfileController(owner, listings, search,
+                mock(ReviewService.class));
         controller.setOnBack(back);
         controller.setOnItemSelected(openItem);
         return onFx(() -> Navigator.load(PublicProfileController.FXML_FILE, controller));
