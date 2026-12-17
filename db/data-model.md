@@ -1,10 +1,11 @@
-# Data model – Sprint III
+# Data model – Sprint IV
 
 ![ER diagram](er-diagram.png)
 
 The image is generated from `er.dot` with Graphviz: `dot -Tpng er.dot -o er-diagram.png`.
-Blue tables come from Sprint I, green tables from Sprint II, the orange table is new in Sprint III.
+Blue tables come from Sprint I, green tables from Sprint II, the orange table from Sprint III, the purple table is new in Sprint IV.
 In Sprint III `items.status` also takes the value DELETED and `bookings` gets the column `paid_at`.
+In Sprint IV `bookings` gets the columns of the end of the rental (`owner_confirmed_end`, `renter_confirmed_end`, `deposit_returned_at`, task #203) and the table `reviews` is added (task #206).
 
 Table and column names are in English, like the Java classes (`User` → `users`).
 The user table is called `users` and not `user` because `USER` is a reserved
@@ -22,6 +23,7 @@ word in H2 and in standard SQL (a choice already made in `User.java`).
 | **availabilities** (`Availability`) | A period in which the owner makes the item available. | `end_date >= start_date`; the periods of the same item do not overlap (checked by `AvailabilityService`). |
 | **bookings** (`Booking`) | A rental request of a user for an item in a period. | `end_date >= start_date`; `price_per_day > 0`, `deposit >= 0`, `total > 0`; `status` ∈ {PENDING, CONFIRMED, REJECTED, IN_PROGRESS, COMPLETED, CANCELLED}; `paid_at` is null until the renter pays. |
 | **messages** (`Message`) | A message written by one user to another: a chat is all the messages between two users. | `text` at most 1000 characters and not blank (CHECK); `sender_id <> recipient_id` (CHECK); `is_read` false for a new message. |
+| **reviews** (`Review`) | A review that one side of a concluded rental writes about the other: the renter about the owner, or the owner about the renter. | `rating` from 1 to 5 (CHECK); `comment` optional, at most 500 characters; `(booking_id, author_id)` UNIQUE, so each side reviews a booking at most once; `author_id <> recipient_id` (CHECK). |
 
 ## Relationships
 
@@ -35,6 +37,9 @@ word in H2 and in standard SQL (a choice already made in `User.java`).
 - users **1 — N** bookings (*rents*): the user who asks for the booking (`renter_id`).
 - users **1 — N** messages (*sends*): the author of the message (`sender_id`).
 - users **1 — N** messages (*receives*): the user the message is written to (`recipient_id`).
+- bookings **1 — N** reviews (*is reviewed in*): at most two reviews per booking, one by the renter and one by the owner.
+- users **1 — N** reviews (*writes*): the author of the review (`author_id`).
+- users **1 — N** reviews (*is reviewed by*): the user the review is about (`recipient_id`), shown on their public profile.
 
 ## Booking states
 
@@ -47,7 +52,7 @@ Only CONFIRMED and IN_PROGRESS bookings block the dates (`BookingService.BLOCKIN
 | IN_PROGRESS | The item is with the renter. | yes |
 | REJECTED | Refused by the owner. | no |
 | CANCELLED | Cancelled before the start. | no |
-| COMPLETED | The item has been returned. | no |
+| COMPLETED | The item has been returned: both sides confirmed the end, or 14 days passed after the end date. Only now can the two sides review each other. | no |
 
 ## Design choices
 
@@ -58,6 +63,7 @@ Only CONFIRMED and IN_PROGRESS bookings block the dates (`BookingService.BLOCKIN
 - **Amounts** are `DECIMAL(8,2)`: exact values, unlike `DOUBLE`.
 - **Logical deletion**: an item deleted by its owner is not removed; its `status` becomes DELETED, so the bookings that point to it keep working, and it is no longer shown anywhere.
 - **Messages**: a message does not point to an item, so two users have a single chat whatever listing it was opened from. The column is `is_read` and not `read` because `READ` is a reserved word in MySQL. The index `(sender_id, recipient_id, sent_at)` follows the query of the chat.
+- **Reviews**: `recipient_id` could be worked out from the booking and the author, but it is stored because the public profile asks for "the reviews received by this user": with the column it is a simple query with the index `(recipient_id, created_at)`. The constructor of `Review` accepts only the renter and the owner of the booking as author and recipient, so the two never disagree. The rule "only a concluded booking can be reviewed" and the texts for the user are in the service (task #207), because they depend on the status of the booking when the review is written. The average rating is not stored: it is computed with `avg(rating)` when the profile is opened.
 - **Photos** are stored in the database as `LONGBLOB`, with a small thumbnail so the list does not load the full images.
 - **Hibernate creates the schema** from the annotations of the classes; the SQL script for MySQL is in this same `db/` folder.
-- **Out of this sprint**: reviews, reports.
+- **Out of this sprint**: reports.
