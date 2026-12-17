@@ -1,6 +1,7 @@
 package it.unicas.se.affittalo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -112,5 +113,13 @@ class UserRegistrationServiceH2Test {
         assertThrows(EmailAlreadyRegisteredException.class, () -> service.register(
                 new RegistrationRequest("Other", "Person", "MARIO@EXAMPLE.COM", "Another123!", cassino)));
         assertEquals(1, users.count());
+    }
+
+    @Test
+    @DisplayName("task #210: a new registered user is not an administrator")
+    void newUserIsNotAdministrator() throws RegistrationException {
+        service.register(new RegistrationRequest("Anna", "Neri", "anna.neri@example.com", "Secret123!", cassino));
+
+        assertFalse(users.findByEmail("anna.neri@example.com").orElseThrow().isAdministrator());
     }
 }

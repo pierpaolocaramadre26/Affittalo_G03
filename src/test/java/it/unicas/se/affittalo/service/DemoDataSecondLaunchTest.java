@@ -81,7 +81,7 @@ class DemoDataSecondLaunchTest {
         // The first launch really loaded the data: otherwise the comparison
         // below would pass trivially with 0 = 0.
         assertTrue(first.items() >= 200, "items after the first launch: " + first.items());
-        assertEquals(10, first.users());
+        assertEquals(11, first.users());
         assertTrue(first.availabilities() > 0, "no periods after the first launch");
         assertTrue(first.bookings() >= 5, "bookings after the first launch: " + first.bookings());
         // Every item has at least one photo (task #140).
@@ -134,7 +134,7 @@ class DemoDataSecondLaunchTest {
 
         // The rule of task #92: users present means "not a new database".
         assertEquals(0, app.service(ItemRepository.class).count());
-        assertEquals(10, app.service(UserRepository.class).count());
+        assertEquals(11, app.service(UserRepository.class).count());
     }
 
     private static Set<Long> itemIds(PersistenceBootstrap app) {

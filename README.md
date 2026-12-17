@@ -145,6 +145,10 @@ Periods and bookings use dates relative to the day of the load: `+0` is today, `
 
 Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`: he has requests waiting for an answer in «Richieste ricevute», a rental of his already started and one concluded, and chats with Sara Ricci, Laura Bianchi and Luca Colombo. The other accounts are listed in `utenti.csv`.
 
+The administrator (user story #161) is **`admin@example.com`**, with the same password `Demo2026!`: after the login it can see and delete every listing. It is the only account with `si` in the column `amministratore` of `utenti.csv`; whoever registers from the application is never an administrator.
+
+> **Updating to the administrator column (task #210)?** `ddl-auto=update` adds the column `administrator` by itself. If MySQL refuses it on the users already in the database (a NOT NULL column without a value), run `docker compose down -v` once, then `docker compose up -d` and launch the application again.
+
 ## Useful commands
 
 | Task | Command |
