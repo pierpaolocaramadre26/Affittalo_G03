@@ -203,6 +203,58 @@ richieste», e a database non raggiungibile il solito riquadro rosso. Il «Total
 comprende la cauzione, come nel riepilogo della schermata di richiesta (#124); se il team lo vuole
 senza cauzione basta cambiare una riga in `MyRequestsController.totalToPay`.
 
+**Sprint 3 (#180).** Per la storia #159 ho chiesto solo la logica dell'eliminazione di un annuncio,
+lasciando parte grafica e test ad altre task. `ListingService.delete` rilegge l'annuncio dentro una
+transazione, lo permette solo al proprietario, lo rifiuta se ci sono noleggi confermati e porta a
+«Rifiutata» le richieste «In attesa». Ho fatto togliere il messaggio «Accedi per eliminare un
+annuncio», perché la scheda «I miei annunci» si vede solo dopo l'accesso. Mi sono fatto spiegare
+cosa resta nel database: l'eliminazione è solo logica (stato `DELETED`), così le prenotazioni
+continuano a funzionare. Ho chiesto se un annuncio senza prenotazioni si potesse cancellare davvero;
+l'AI lo ha sconsigliato e ho lasciato il codice com'era. Il blocco vale anche per i noleggi «In
+corso», che la task non nomina ma che non sono ancora conclusi. In questa task la verifica è stata
+la compilazione, test esistenti compresi (`./mvnw test`).
+
+**Sprint 3 (#181).** Ho chiesto i test JUnit con i sei casi della task. `ListingDeletionH2Test` ha
+15 test su H2: i sei casi nell'ordine della task più i casi limite, tra cui un errore del database
+che deve annullare tutto. Si usa H2 e non i mock perché sono le query a decidere quali prenotazioni
+bloccano e cosa trova la ricerca. I test previsti sono stati superati con successo (860 test) e,
+rompendo per prova il codice in sei punti in una copia temporanea, ogni volta i test sono falliti.
+Ho chiesto se andassero riscritti per MySQL: no, il servizio è lo stesso. È però emerso
+che un database MySQL creato prima dello stato `DELETED` può rifiutare l'eliminazione per il vecchio
+CHECK, da controllare con `SHOW CREATE TABLE items`.
+
+**Sprint 3 (#182).** Ho chiesto il pulsante «Elimina» in «I miei annunci», con conferma, il
+messaggio «Annuncio eliminato» solo dopo il salvataggio e l'annuncio invariato se il salvataggio
+fallisce. L'AI mi ha segnalato che l'annuncio eliminato restava nell'elenco principale fino alla
+rilettura successiva: ho chiesto di farlo sparire subito, mantenendo i filtri. Poi ho chiesto di
+rendere pulsante e finestre coerenti con lo stile dell'app: le regole stanno in `Forms.applyStyle` e
+`stile.css`, quindi valgono anche per le altre finestre di conferma e di avviso. Guardando le
+immagini delle schermate generate dal codice, l'AI ha trovato e corretto i pulsanti schiacciati in
+una finestra bassa. I test previsti sono stati superati con successo (884 test).
+
+**Sprint 3 (#190, #191).** Per la storia #153 ho chiesto prima il servizio (`myChats()` e
+`markAsRead`), senza classi di test, e poi i test con i cinque casi della #191. La #190 non citava
+il taglio dell'ultimo messaggio a 50 caratteri, richiesto invece dalla #191: è stato aggiunto in
+`MessageService`. Ho chiesto anche di aggiungere «…» ai testi tagliati, che la task non prevede ma
+che aiuta chi legge l'elenco. Le classi di test sono due: `ChatListH2Test` per i casi che dipendono
+dalle query e `ChatListTest`, con i mock, per il resto. I test previsti sono stati superati con
+successo (925 test). Le query nuove durante queste task sono state provate solo su H2.
+
+**Sprint 3 (#192).** Ho chiesto la scheda «Messaggi» in «Il mio profilo»: una riga per chat con
+nome, ultimo messaggio e data, in grassetto con il numero dei non letti, doppio clic per aprire la
+chat e rispondere, «Non hai ancora messaggi» se è vuota. Il contenuto sta in `messaggi.fxml` e
+`MyChatsController`. L'AI ha anche corretto `Navigator.openChat`, che con la finestra già aperta
+perdeva l'azione da eseguire alla chiusura. Provando l'app a mano le funzionalità della scheda
+andavano, ma nella finestra della chat l'elenco dei messaggi non scorreva bene. Ho chiesto prima di
+spiegarmi la causa senza toccare il codice: la larghezza del testo era legata a quella della cella,
+che vale 0 quando la `ListView` la misura, e le celle risultavano molto più alte del vero. Il
+difetto veniva dalla #188 e non dalla nuova scheda. Ho poi chiesto la correzione: ora la larghezza
+dipende da quella della lista, e due test nuovi in `ChatScreenTest`, che aprono davvero la finestra,
+falliscono con la vecchia riga. Ho chiesto anche due chiarimenti: i 6 px che possono mancare in
+fondo quando l'ultimo messaggio è molto lungo e gli altri brevi, e la barra che cambia dimensione
+scorrendo, che è il comportamento normale della `ListView`. I test previsti sono stati superati con
+successo (969 test).
+
 ### Giulia Coletta (Claude)
 
 **Cosa ho chiesto.** Il diagramma ER e il modello dei dati (#81), le entità City, Item e
