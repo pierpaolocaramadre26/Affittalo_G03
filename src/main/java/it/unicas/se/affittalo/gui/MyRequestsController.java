@@ -42,6 +42,22 @@ import javafx.scene.control.TableView;
  * until the rental is concluded. The summary says so before the payment
  * (criterion 2) and the column «Pagamento» says it after, with a different
  * sentence for the renter (criterion 5) and for the owner (criterion 6).
+ *
+ * <p>Task #205 (user story #155, end of the rental) adds «Noleggio senza
+ * problemi» next to «Paga». It follows the same pattern: it works on the
+ * selected row and is enabled only when {@link BookingService#canConfirmEnd}
+ * says so (criterion 2). The tab «Richieste ricevute» has the twin button
+ * «Oggetto restituito» for the owner, and it reuses the static methods of
+ * this class, so the two tabs write the same sentences:
+ * <ul>
+ *   <li>{@link #describeRowStatus}: «Confermato dal proprietario» or
+ *       «Confermato dal noleggiatore» after the status (criterion 5);</li>
+ *   <li>{@link #showNotPaid}: «Il noleggio non è stato ancora pagato» under
+ *       the table (criterion 11);</li>
+ *   <li>{@link #describePayment} and {@link #describePaymentToOwner}:
+ *       «Cauzione restituita il gg/mm/aaaa» and «Pagamento versato il
+ *       gg/mm/aaaa» once the rental is concluded (criterion 12).</li>
+ * </ul>
  */
 public class MyRequestsController {
 
@@ -60,6 +76,19 @@ public class MyRequestsController {
     // fact, the money is held, told from the side of who reads the row.
     static final String HELD_FOR_RENTER = " · trattenuto fino alla conclusione";
     static final String HELD_FOR_OWNER = " · ti sarà versato alla conclusione del noleggio";
+
+    // Texts of the end of the rental (task #205, user story #155). Also used
+    // by ReceivedRequestsController, so each sentence exists only once.
+    static final String NO_PROBLEMS_BUTTON = "Noleggio senza problemi";
+    static final String CONFIRMED_BY_OWNER = " · Confermato dal proprietario";
+    static final String CONFIRMED_BY_RENTER = " · Confermato dal noleggiatore";
+    static final String BOTH_MUST_CONFIRM =
+            "Il noleggio si conclude quando hanno confermato sia il proprietario sia il noleggiatore.";
+
+    // Criterion 12: what the column «Pagamento» says once the rental is
+    // concluded. The renter gets the deposit back, the owner gets the money.
+    static final String DEPOSIT_RETURNED_ON = "Cauzione restituita il ";
+    static final String PAID_OUT_ON = "Pagamento versato il ";
 
     // The two buttons of the summary window. ButtonData tells JavaFX which is
     // the "yes" and which the "no", so they are placed as the operating system
@@ -89,6 +118,12 @@ public class MyRequestsController {
     private Button payButton;
 
     @FXML
+    private Button noProblemsButton;
+
+    @FXML
+    private Label doneLabel;
+
+    @FXML
     private Label formError;
 
     private final BookingService booking;
@@ -103,18 +138,25 @@ public class MyRequestsController {
         datesColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
                 AvailabilityController.describePeriod(row.getValue().getStartDate(), row.getValue().getEndDate())));
         totalColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(ItemCard.formatEuro(totalToPay(row.getValue()))));
-        statusColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describeStatus(row.getValue().getStatus())));
+        statusColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describeRowStatus(row.getValue())));
         paymentColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describePayment(row.getValue())));
         requestTable.setPlaceholder(new Label(NO_REQUESTS));
         // Columns as wide as their text, horizontal scroll bar if they do not fit.
         Forms.fitColumnsToContent(requestTable);
 
-        // «Paga» follows the selected row: every time the selection changes
-        // the service decides again. With no row selected (also right after a
-        // reload, which replaces all the rows) the button is disabled.
+        // «Paga» and «Noleggio senza problemi» follow the selected row: every
+        // time the selection changes the service decides again. With no row
+        // selected (also right after a reload, which replaces all the rows)
+        // both buttons are disabled.
         payButton.setDisable(true);
-        requestTable.getSelectionModel().selectedItemProperty().addListener(
-                (observable, before, selected) -> payButton.setDisable(!booking.canPay(selected)));
+        noProblemsButton.setDisable(true);
+        requestTable.getSelectionModel().selectedItemProperty().addListener((observable, before, selected) -> {
+            payButton.setDisable(!booking.canPay(selected));
+            noProblemsButton.setDisable(!booking.canConfirmEnd(selected));
+            // Criterion 11: on a booking not paid yet, the reason why the
+            // button of the end of the rental is disabled.
+            showNotPaid(formError, selected);
+        });
 
         reload();
     }
@@ -173,7 +215,60 @@ public class MyRequestsController {
         return false;
     }
 
+    /**
+     * «Noleggio senza problemi» (task #205): asks for a confirmation with the
+     * question of criterion 4 and, only with «OK», asks the service to save
+     * it. With «Annulla» or the X nothing changes.
+     */
+    @FXML
+    private void onNoProblems() {
+        Booking selected = requestTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        if (Forms.confirm(requestTable.getScene().getWindow(), confirmNoProblems(selected), BOTH_MUST_CONFIRM)) {
+            confirmEnd(selected);
+        }
+    }
+
+    /**
+     * Saves the confirmation of the renter and reloads the table, so the row
+     * shows «Confermato dal noleggiatore» (or «Conclusa» if the owner had
+     * already confirmed) and the button is disabled again (criterion 5).
+     * «Conferma registrata» appears only after the service has returned, i.e.
+     * after the database has saved the change (criterion 8). Kept apart from
+     * {@link #onNoProblems} so that the tests can call it without a window.
+     *
+     * @return true if the confirmation was saved; false if the service
+     *         refused it, and the reason is in the red label under the table
+     */
+    boolean confirmEnd(Booking selected) {
+        Forms.hideError(doneLabel);
+        Forms.hideError(formError);
+        try {
+            booking.confirmEnd(selected);
+        } catch (BookingException refused) {
+            // «Puoi confermare solo i tuoi noleggi» or «Il noleggio non è
+            // stato ancora pagato» (criteria 7 and 11).
+            Forms.showError(formError, refused.getMessage());
+            return false;
+        } catch (DatabaseUnavailableException unreachable) {
+            // The service rolled back: nothing has changed (criterion 8).
+            Forms.showError(formError, unreachable.getMessage());
+            return false;
+        } catch (IllegalStateException outOfDate) {
+            // The row was out of date (e.g. already confirmed from another
+            // session): the reload shows the state saved in the database.
+            reload();
+            return false;
+        }
+        reload();
+        Forms.showError(doneLabel, BookingService.END_CONFIRMED);
+        return true;
+    }
+
     private void reload() {
+        Forms.hideError(doneLabel);
         Forms.hideError(formError);
         try {
             requestTable.getItems().setAll(booking.myBookings());
@@ -196,33 +291,90 @@ public class MyRequestsController {
     /**
      * The text of the column «Pagamento» for the renter (criterion 5):
      * «Pagato il gg/mm/aaaa · trattenuto fino alla conclusione» once the
-     * booking is paid, empty before.
+     * booking is paid, empty before. Once the rental is concluded, «Cauzione
+     * restituita il gg/mm/aaaa» (task #205, criterion 12 of user story #155).
      */
     static String describePayment(Booking request) {
-        return describePayment(request, HELD_FOR_RENTER);
+        return describePayment(request, HELD_FOR_RENTER, DEPOSIT_RETURNED_ON);
     }
 
     /**
      * The same column in the tab «Richieste ricevute», for the owner
      * (criterion 6): «Pagato il gg/mm/aaaa · ti sarà versato alla conclusione
-     * del noleggio». It is static and package-private so that the controller
-     * of that tab uses it instead of writing the sentence a second time.
+     * del noleggio», and «Pagamento versato il gg/mm/aaaa» once the rental is
+     * concluded (task #205). It is static and package-private so that the
+     * controller of that tab uses it instead of writing the sentence a
+     * second time.
      */
     static String describePaymentToOwner(Booking request) {
-        return describePayment(request, HELD_FOR_OWNER);
+        return describePayment(request, HELD_FOR_OWNER, PAID_OUT_ON);
     }
 
     /**
-     * The part the two sentences share: the date of the payment, in the same
-     * gg/mm/aaaa format as every other date of the app, then the ending of
-     * the reader. Not paid yet: empty cell.
+     * The part the two readers share. Three cases:
+     * <ol>
+     *   <li>not paid yet: empty cell;</li>
+     *   <li>paid and concluded: the money has been handed out, so the
+     *       sentence of the end (for example «Cauzione restituita il») with
+     *       the date of depositReturnedAt, saved by Booking when the booking
+     *       became COMPLETED (task #203);</li>
+     *   <li>paid, not concluded yet: the date of the payment, then the
+     *       ending of the reader (the money is still held).</li>
+     * </ol>
+     * Every date in the same gg/mm/aaaa format as the rest of the app.
      */
-    private static String describePayment(Booking request, String ending) {
+    private static String describePayment(Booking request, String ending, String concludedText) {
         // Not paid yet: empty cell.
         if (!request.isPaid()) {
             return "";
         }
+        // Concluded: the amount held by the platform has been handed out.
+        if (request.getStatus() == BookingStatus.COMPLETED && request.getDepositReturnedAt() != null) {
+            return concludedText + Forms.DATE_SHOWN.format(request.getDepositReturnedAt());
+        }
         return PAID_ON + Forms.DATE_SHOWN.format(request.getPaidAt()) + ending;
+    }
+
+    /**
+     * The text of the column «Stato» (task #205, criterion 5): the Italian
+     * label of the status and, while the booking is still «Confermata», who
+     * has already confirmed the end of the rental, for example «Confermata ·
+     * Confermato dal proprietario». Used by both tabs, so the owner and the
+     * renter read the same row in the same way.
+     */
+    static String describeRowStatus(Booking request) {
+        String text = describeStatus(request.getStatus());
+        // Once both have confirmed the booking is «Conclusa»: nothing to add.
+        if (request.getStatus() != BookingStatus.CONFIRMED) {
+            return text;
+        }
+        if (request.isOwnerConfirmedEnd()) {
+            text = text + CONFIRMED_BY_OWNER;
+        }
+        if (request.isRenterConfirmedEnd()) {
+            text = text + CONFIRMED_BY_RENTER;
+        }
+        return text;
+    }
+
+    /**
+     * Criterion 11: when the selected row is a «Confermata» booking not paid
+     * yet, the red label under the table says «Il noleggio non è stato
+     * ancora pagato», the reason why «Oggetto restituito» and «Noleggio senza
+     * problemi» are disabled. On any other row (or with no row) the label is
+     * hidden. Static so that both tabs call it with their own label.
+     */
+    static void showNotPaid(Label formError, Booking selected) {
+        if (selected != null && selected.getStatus() == BookingStatus.CONFIRMED && !selected.isPaid()) {
+            Forms.showError(formError, BookingService.NOT_PAID);
+        } else {
+            Forms.hideError(formError);
+        }
+    }
+
+    /** The question of the confirmation window of «Noleggio senza problemi» (criterion 4). */
+    static String confirmNoProblems(Booking request) {
+        return "Confermi che il noleggio di «" + request.getItem().getTitle() + "» si è concluso senza problemi?";
     }
 
     /**

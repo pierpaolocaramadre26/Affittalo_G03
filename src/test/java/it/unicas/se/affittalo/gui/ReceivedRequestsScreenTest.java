@@ -45,6 +45,10 @@ import javafx.scene.control.TableView;
  * The tab «Richieste ricevute» (task #176, user story #151), loaded from
  * richieste-ricevute.fxml as the app does, with JavaFX started without windows
  * (Monocle) and BookingService replaced by a Mockito mock.
+ *
+ * <p>Task #205 (user story #155) adds the tests of «Oggetto restituito», the
+ * owner's button for the end of the rental. The texts shared with
+ * «Richieste inviate» are tested in MyRequestsPaymentTest.
  */
 @DisplayName("«Richieste ricevute» (task #176)")
 class ReceivedRequestsScreenTest {
@@ -212,6 +216,73 @@ class ReceivedRequestsScreenTest {
     }
 
     @Test
+    @DisplayName("user story #155, criterion 1: «Oggetto restituito» enabled only where canConfirmEnd says yes")
+    void returnedFollowsCanConfirmEnd() throws Exception {
+        Booking started = paid(confirmed());
+        Booking waiting = pending();
+        BookingService service = service(List.of(started, waiting));
+        when(service.canConfirmEnd(started)).thenReturn(true);
+        ReceivedRequestsController controller = screen(service);
+        Button returned = button(controller, "returnedButton");
+
+        assertEquals("Oggetto restituito", returned.getText());
+        assertTrue(returned.isDisable(), "no row selected yet");
+
+        onFx(() -> {
+            table(controller).getSelectionModel().select(started);
+            return null;
+        });
+        assertFalse(returned.isDisable());
+
+        onFx(() -> {
+            table(controller).getSelectionModel().select(waiting);
+            return null;
+        });
+        assertTrue(returned.isDisable());
+    }
+
+    @Test
+    @DisplayName("user story #155, criterion 3: the question of the confirmation names the item")
+    void returnedQuestion() {
+        assertEquals("Confermi che «Karaoke completo con schermo» ti è stato restituito?",
+                ReceivedRequestsController.confirmReturned(pending()));
+    }
+
+    @Test
+    @DisplayName("user story #155, criteria 5 and 8: confirmed → «Confermato dal proprietario», then «Conferma registrata»")
+    void returnedSaved() throws Exception {
+        Booking row = paid(confirmed());
+        BookingService service = service(List.of(row));
+        ReceivedRequestsController controller = screen(service);
+        Booking saved = paid(confirmed());
+        saved.confirmEndByOwner(LocalDate.of(2026, 12, 23));
+        when(service.receivedRequests()).thenReturn(List.of(saved));
+
+        assertTrue(onFx(() -> controller.confirmEnd(row)));
+
+        verify(service).confirmEnd(row);
+        assertEquals("Confermata · Confermato dal proprietario", cell(controller, "statusColumn", 0));
+        assertShown(label(controller, "doneLabel"), "Conferma registrata");
+        assertTrue(button(controller, "returnedButton").isDisable(), "the reload clears the selection");
+    }
+
+    @Test
+    @DisplayName("user story #155, criterion 8: database down → nothing changes, no «Conferma registrata»")
+    void returnedDatabaseDown() throws Exception {
+        Booking row = paid(confirmed());
+        BookingService service = service(List.of(row));
+        when(service.confirmEnd(row))
+                .thenThrow(new DatabaseUnavailableException(new DataAccessResourceFailureException("down")));
+        ReceivedRequestsController controller = screen(service);
+
+        assertFalse(onFx(() -> controller.confirmEnd(row)));
+
+        assertShown(label(controller, "formError"), DatabaseUnavailableException.MESSAGE);
+        assertFalse(label(controller, "doneLabel").isVisible());
+        assertEquals("Confermata", cell(controller, "statusColumn", 0));
+    }
+
+    @Test
     @DisplayName("criterion 10: no request received → «Non hai ricevuto richieste»")
     void emptyTable() throws Exception {
         ReceivedRequestsController controller = screen(service(List.of()));
@@ -246,6 +317,12 @@ class ReceivedRequestsScreenTest {
     private static Booking confirmed() {
         Booking booking = pending();
         booking.confirm();
+        return booking;
+    }
+
+    /** Sets the payment date directly, as in MyRequestsPaymentTest. */
+    private static Booking paid(Booking booking) {
+        ReflectionTestUtils.setField(booking, "paidAt", LocalDateTime.of(2026, 12, 11, 16, 30));
         return booking;
     }
 
