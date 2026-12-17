@@ -159,6 +159,62 @@ public class Booking {
         this.status = BookingStatus.CONFIRMED;
     }
 
+    /**
+     * The owner accepts the request with an agreed price per day (task #200,
+     * user story #154): the booking goes from PENDING to CONFIRMED, as in
+     * {@link #confirm()}, and the agreed price replaces the price per day
+     * of the request.
+     *
+     * <p>The owner can only lower the price, never raise it: the agreed price
+     * must be greater than zero and not greater than the price of the
+     * request. The total is computed again as agreed price × days, with
+     * {@link #getDays()}; the deposit does not change, because it is not
+     * part of the rental price.
+     *
+     * <p>Like {@link #confirm()}, a wrong value is a programming error:
+     * the service checks the price first and shows the messages of the
+     * criteria, so here an exception means that the check was skipped.
+     *
+     * @throws IllegalStateException if the booking is not PENDING
+     * @throws IllegalArgumentException if the agreed price is null, not greater
+     *         than zero, greater than the price of the request, or has more
+     *         than two decimals
+     */
+    public void confirm(BigDecimal agreedPricePerDay) {
+        if (status != BookingStatus.PENDING) {
+            throw new IllegalStateException("only a PENDING booking can be confirmed, this one is " + status);
+        }
+        if (!isValidAgreedPrice(agreedPricePerDay, pricePerDay)) {
+            throw new IllegalArgumentException("the agreed price must be greater than 0 and not greater than "
+                    + pricePerDay + ", with at most two decimals: " + agreedPricePerDay);
+        }
+        // Both checks passed: first the new values, then the status.
+        this.pricePerDay = agreedPricePerDay;
+        this.total = agreedPricePerDay.multiply(BigDecimal.valueOf(getDays()));
+        this.status = BookingStatus.CONFIRMED;
+    }
+
+    /**
+     * Rule of the agreed price (user story #154): greater than zero, not
+     * greater than the price of the request, and with at most two decimals,
+     * the cents of DECIMAL(8,2). Without the last rule the database would
+     * round the price but not the total computed in Java (7.555 × 2 = 15.11,
+     * while 7.56 × 2 = 15.12), and the two would disagree.
+     */
+    public static boolean isValidAgreedPrice(BigDecimal agreedPricePerDay, BigDecimal requestedPricePerDay) {
+        if (agreedPricePerDay == null || requestedPricePerDay == null) {
+            return false;
+        }
+        if (agreedPricePerDay.signum() <= 0) {
+            return false;
+        }
+        if (agreedPricePerDay.compareTo(requestedPricePerDay) > 0) {
+            return false;
+        }
+        // 8.50, 8.5 and 8.5000 are all fine: only the digits that are not zero count.
+        return agreedPricePerDay.stripTrailingZeros().scale() <= 2;
+    }
+
     public void reject() {
         if (status != BookingStatus.PENDING) {
             throw new IllegalStateException("only a PENDING booking can be rejected, this one is " + status);

@@ -153,4 +153,66 @@ class BookingTest {
     void sixStatuses() {
         assertEquals(6, BookingStatus.values().length);
     }
+
+    // ---------------------------------------------------------------------
+    // confirm(BigDecimal): the agreed price (task #200, user story #154)
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("confirm(prezzo) con un prezzo più basso: CONFIRMED, prezzo concordato, totale ricalcolato, cauzione uguale")
+    void confirmWithLowerPrice() {
+        // From 5 to 7 May: 3 days at 8.50, total 25.50.
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+
+        booking.confirm(new BigDecimal("6.00"));
+
+        assertEquals(BookingStatus.CONFIRMED, booking.getStatus());
+        assertEquals(new BigDecimal("6.00"), booking.getPricePerDay());
+        assertEquals(new BigDecimal("18.00"), booking.getTotal());
+        assertEquals(new BigDecimal("30.00"), booking.getDeposit());
+    }
+
+    @Test
+    @DisplayName("confirm(prezzo) con lo stesso prezzo della richiesta: il totale non cambia")
+    void confirmWithSamePrice() {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+
+        booking.confirm(new BigDecimal("8.5"));
+
+        assertEquals(BookingStatus.CONFIRMED, booking.getStatus());
+        assertEquals(0, new BigDecimal("25.50").compareTo(booking.getTotal()));
+    }
+
+    @ParameterizedTest(name = "agreed price {0} is refused")
+    @CsvSource({ "0", "-1", "8.51", "100", "6.005" })
+    @DisplayName("confirm(prezzo): zero, negativo, sopra la richiesta o con più di due decimali → nulla cambia")
+    void confirmWithWrongPriceIsRefused(String price) {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+
+        assertThrows(IllegalArgumentException.class, () -> booking.confirm(new BigDecimal(price)));
+
+        // The request is still as it was.
+        assertEquals(BookingStatus.PENDING, booking.getStatus());
+        assertEquals(new BigDecimal("8.50"), booking.getPricePerDay());
+        assertEquals(new BigDecimal("25.50"), booking.getTotal());
+    }
+
+    @Test
+    @DisplayName("confirm(null) is refused")
+    void confirmWithNullPriceIsRefused() {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+
+        assertThrows(IllegalArgumentException.class, () -> booking.confirm(null));
+        assertEquals(BookingStatus.PENDING, booking.getStatus());
+    }
+
+    @Test
+    @DisplayName("confirm(prezzo) on a booking no longer PENDING is refused and the price does not change")
+    void confirmWithPriceTwiceIsRefused() {
+        Booking booking = new Booking(drill("8.50"), LUCIA, MAY_5, MAY_7);
+        booking.confirm();
+
+        assertThrows(IllegalStateException.class, () -> booking.confirm(new BigDecimal("6.00")));
+        assertEquals(new BigDecimal("8.50"), booking.getPricePerDay());
+    }
 }
