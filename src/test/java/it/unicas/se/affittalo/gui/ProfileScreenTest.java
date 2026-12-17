@@ -53,6 +53,7 @@ import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -367,7 +368,8 @@ class ProfileScreenTest {
         BookingService bookings = mock(BookingService.class);
         when(bookings.myBookings()).thenReturn(List.of(sent));
         Parent requests = onFx(() -> {
-            Parent view = Navigator.load(MyRequestsController.FXML_FILE, new MyRequestsController(bookings));
+            Parent view = Navigator.load(MyRequestsController.FXML_FILE,
+                    new MyRequestsController(bookings, mock(ReviewService.class)));
             profileController.showSentRequests(view);
             return view;
         });

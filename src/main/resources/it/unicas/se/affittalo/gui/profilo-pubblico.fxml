@@ -28,6 +28,16 @@
             </HBox>
         </VBox>
 
+        <!-- Task #209 (user story #160, criteria 8 and 9): «4,5 ★ (12 recensioni)»
+             or «Nessuna recensione», then the reviews from the most recent.
+             PublicProfileController fills reviewList with one box per review. -->
+        <VBox styleClass="scheda" spacing="12" maxWidth="960">
+            <Label text="Recensioni" styleClass="etichetta"/>
+            <Label fx:id="ratingLabel" styleClass="voto-medio"/>
+            <VBox fx:id="reviewList" spacing="10" visible="false" managed="false"/>
+            <Label fx:id="reviewError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+        </VBox>
+
         <VBox styleClass="scheda" spacing="12" maxWidth="960">
             <Label text="Annunci attivi" styleClass="etichetta"/>
 

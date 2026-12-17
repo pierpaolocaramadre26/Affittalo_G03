@@ -8,6 +8,7 @@ import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Booking;
 import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.service.BookingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -58,6 +59,13 @@ import javafx.scene.control.TableView;
  *       «Cauzione restituita il gg/mm/aaaa» and «Pagamento versato il
  *       gg/mm/aaaa» once the rental is concluded (criterion 12).</li>
  * </ul>
+ *
+ * <p>Task #209 (user story #160, criterion 2) adds «Recensisci», the third
+ * button under the table, with the same pattern again: it works on the
+ * selected row and is enabled only when {@link ReviewService#canReview}
+ * says so, i.e. for a «Conclusa» rental of the user. It opens the window of
+ * {@link ReviewController}, where the renter reviews the owner. The tab
+ * «Richieste ricevute» has the same button for the owner.
  */
 public class MyRequestsController {
 
@@ -90,6 +98,9 @@ public class MyRequestsController {
     static final String DEPOSIT_RETURNED_ON = "Cauzione restituita il ";
     static final String PAID_OUT_ON = "Pagamento versato il ";
 
+    // Task #209: the button of the review, the same text in both tabs.
+    static final String REVIEW_BUTTON = "Recensisci";
+
     // The two buttons of the summary window. ButtonData tells JavaFX which is
     // the "yes" and which the "no", so they are placed as the operating system
     // expects and the Esc key means «Annulla».
@@ -121,15 +132,20 @@ public class MyRequestsController {
     private Button noProblemsButton;
 
     @FXML
+    private Button reviewButton;
+
+    @FXML
     private Label doneLabel;
 
     @FXML
     private Label formError;
 
     private final BookingService booking;
+    private final ReviewService reviews;
 
-    public MyRequestsController(BookingService booking) {
+    public MyRequestsController(BookingService booking, ReviewService reviews) {
         this.booking = booking;
+        this.reviews = reviews;
     }
 
     @FXML
@@ -150,9 +166,12 @@ public class MyRequestsController {
         // both buttons are disabled.
         payButton.setDisable(true);
         noProblemsButton.setDisable(true);
+        reviewButton.setDisable(true);
         requestTable.getSelectionModel().selectedItemProperty().addListener((observable, before, selected) -> {
             payButton.setDisable(!booking.canPay(selected));
             noProblemsButton.setDisable(!booking.canConfirmEnd(selected));
+            // Task #209, criterion 2: «Recensisci» only on a concluded rental.
+            reviewButton.setDisable(!reviews.canReview(selected));
             // Criterion 11: on a booking not paid yet, the reason why the
             // button of the end of the rental is disabled.
             showNotPaid(formError, selected);
@@ -265,6 +284,20 @@ public class MyRequestsController {
         reload();
         Forms.showError(doneLabel, BookingService.END_CONFIRMED);
         return true;
+    }
+
+    /**
+     * «Recensisci» (task #209): opens the review window for the selected
+     * rental, where the renter reviews the owner. The window shows
+     * «Recensione pubblicata» itself; the table does not change, so it is
+     * not read again.
+     */
+    @FXML
+    private void onReview() {
+        Booking selected = requestTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            ReviewController.open(requestTable.getScene().getWindow(), reviews, selected, true);
+        }
     }
 
     private void reload() {

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+  The review window (task #209, user story #160, criteria 2, 3 and 10).
+  Opened by «Recensisci» in «Richieste inviate» (the renter reviews the
+  owner) and in «Richieste ricevute» (the owner reviews the renter).
+  Five ToggleButtons in one ToggleGroup are the stars: at most one is
+  selected, and ReviewController colours it and the ones before it. With no
+  star selected the rating is missing, and the service answers «Scegli un
+  voto da 1 a 5» (criterion 4). The comment is optional; the counter under
+  it turns red past 500 characters, but the text of criterion 5 comes from
+  the service, as all the other messages.
+-->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unicas.se.affittalo.gui.ReviewController"
+      styleClass="modulo" spacing="10" prefWidth="460">
+
+    <fx:define>
+        <ToggleGroup fx:id="stars"/>
+    </fx:define>
+
+    <Label fx:id="titleLabel" styleClass="titolo-pagina" wrapText="true"/>
+    <Label fx:id="itemLabel" styleClass="sottotitolo" wrapText="true"/>
+
+    <Label text="Voto" styleClass="etichetta"/>
+    <HBox spacing="4">
+        <ToggleButton fx:id="star1" text="☆" toggleGroup="$stars" styleClass="stella"/>
+        <ToggleButton fx:id="star2" text="☆" toggleGroup="$stars" styleClass="stella"/>
+        <ToggleButton fx:id="star3" text="☆" toggleGroup="$stars" styleClass="stella"/>
+        <ToggleButton fx:id="star4" text="☆" toggleGroup="$stars" styleClass="stella"/>
+        <ToggleButton fx:id="star5" text="☆" toggleGroup="$stars" styleClass="stella"/>
+    </HBox>
+
+    <Label text="Commento (facoltativo)" styleClass="etichetta"/>
+    <TextArea fx:id="commentArea" wrapText="true" promptText="Com'è andato il noleggio?"/>
+    <HBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="counterLabel" styleClass="suggerimento"/>
+    </HBox>
+
+    <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+    <Label fx:id="doneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Chiudi" styleClass="secondario" cancelButton="true" onAction="#onClose"/>
+        <Button fx:id="publishButton" text="Pubblica" styleClass="primario" defaultButton="true"
+                onAction="#onPublish"/>
+    </HBox>
+</VBox>

@@ -28,6 +28,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
@@ -143,7 +144,8 @@ class ContactButtonTest {
         when(listings.activeListingsOf(LAURA)).thenReturn(List.of());
         SearchService search = mock(SearchService.class);
         when(search.coverThumbnails(any())).thenReturn(Map.of());
-        PublicProfileController controller = new PublicProfileController(LAURA, listings, search);
+        PublicProfileController controller = new PublicProfileController(LAURA, listings, search,
+                mock(ReviewService.class));
         controller.setOnContact(contact);
         onFx(() -> Navigator.load(PublicProfileController.FXML_FILE, controller));
         return controller;
