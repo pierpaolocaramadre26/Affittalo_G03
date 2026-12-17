@@ -111,7 +111,7 @@ class CaricatoreDatiDemoTest {
     }
 
     @Test
-    @DisplayName("an empty database gets at least 200 items, 8 categories, 10 users, 50 cities, in under 10 s")
+    @DisplayName("an empty database gets at least 200 items, 8 categories, 11 users (10 + the administrator), 50 cities, in under 10 s")
     void loadsTheRequiredQuantities() {
         long start = System.nanoTime();
         assertTrue(loader.load());
@@ -119,7 +119,7 @@ class CaricatoreDatiDemoTest {
 
         assertTrue(items.count() >= 200, "items: " + items.count());
         assertEquals(8, categories.count());
-        assertEquals(10, users.count());
+        assertEquals(11, users.count());
         assertEquals(50, cities.count());
         assertTrue(elapsed.toSeconds() < 10, "load took " + elapsed.toMillis() + " ms");
     }
@@ -142,8 +142,20 @@ class CaricatoreDatiDemoTest {
         assertEquals(periodCount, availabilities.count());
         assertEquals(bookingCount, bookings.count());
         assertEquals(8, categories.count());
-        assertEquals(10, users.count());
+        assertEquals(11, users.count());
         assertEquals(50, cities.count());
+    }
+
+    @Test
+    @DisplayName("task #210: admin@example.com is the only administrator of the demo data")
+    void onlyAdministrator() {
+        loader.load();
+
+        List<String> administrators = users.findAll().stream()
+                .filter(User::isAdministrator)
+                .map(User::getEmail)
+                .toList();
+        assertEquals(List.of("admin@example.com"), administrators);
     }
 
     @Test

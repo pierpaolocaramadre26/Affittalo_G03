@@ -70,6 +70,15 @@ public class User {
     @Column(name = "registered_at", nullable = false)
     private LocalDateTime registeredAt;
 
+    /**
+     * Task #210 (user story #161, criterion 1): an administrator can see and
+     * delete every listing. The constructor leaves it false, so whoever
+     * registers is never an administrator; the only administrator of the
+     * demo data is written in utenti.csv (criterion 2).
+     */
+    @Column(name = "administrator", nullable = false)
+    private boolean administrator;
+
     /** Required by JPA: Hibernate creates the object empty, then fills the fields. */
     protected User() {
     }
@@ -81,6 +90,7 @@ public class User {
         this.passwordHash = passwordHash;
         this.city = city;
         this.registeredAt = LocalDateTime.now();
+        this.administrator = false;
     }
 
     public Long getId() {
@@ -109,6 +119,15 @@ public class User {
 
     public LocalDateTime getRegisteredAt() {
         return registeredAt;
+    }
+
+    public boolean isAdministrator() {
+        return administrator;
+    }
+
+    /** Used only by the demo data loader (CaricatoreDatiDemo): there is no screen that makes a user an administrator. */
+    public void setAdministrator(boolean administrator) {
+        this.administrator = administrator;
     }
 
     /** The hash is left out on purpose, so it never ends up in a log. */

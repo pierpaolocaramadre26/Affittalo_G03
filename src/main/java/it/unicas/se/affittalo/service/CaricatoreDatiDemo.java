@@ -279,15 +279,21 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         return byName;
     }
 
-    /** utenti.csv: nome;cognome;email;comune;provincia. */
+    /**
+     * utenti.csv: nome;cognome;email;comune;provincia;amministratore. The last
+     * column is "si" or "no", like «pagata» in prenotazioni.csv (task #210): it
+     * marks admin@example.com, the administrator of user story #161.
+     */
     private Map<String, User> loadUsers(Map<String, City> cityByKey) {
         Map<String, User> byEmail = new HashMap<>();
-        for (Row row : read("utenti.csv", 5)) {
+        for (Row row : read("utenti.csv", 6)) {
             String email = row.get(2).toLowerCase(Locale.ROOT);
             City city = row.lookup(cityByKey, cityKey(row.get(3), row.get(4)), "comune");
-            // One hash per user: BCrypt adds a random salt, so the ten hashes are all different.
+            // One hash per user: BCrypt adds a random salt, so the hashes are all different.
             String hash = passwordEncoder.encode(DEMO_PASSWORD);
-            byEmail.put(email, new User(row.get(0), row.get(1), email, hash, city));
+            User user = new User(row.get(0), row.get(1), email, hash, city);
+            user.setAdministrator(row.yesNo(5));
+            byEmail.put(email, user);
         }
         users.saveAll(byEmail.values());
         return byEmail;

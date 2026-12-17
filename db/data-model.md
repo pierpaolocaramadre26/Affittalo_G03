@@ -14,7 +14,7 @@ word in H2 and in standard SQL (a choice already made in `User.java`).
 
 | Table (class) | What it represents | Main constraints |
 |---|---|---|
-| **users** (`User`) | A registered person: publishes items and rents them. | `email` UNIQUE; only the BCrypt hash of the password is stored (`password_hash`). |
+| **users** (`User`) | A registered person: publishes items and rents them. | `email` UNIQUE; only the BCrypt hash of the password is stored (`password_hash`); `administrator` false for every registered user (task #210). |
 | **items** (`Item`) | A listing: an item offered for rent. | `price_per_day > 0`, `deposit >= 0` (CHECK constraints in the database); `status` ∈ {ACTIVE, SUSPENDED, DELETED}. |
 | **categories** (`Category`) | A kind of item (e.g. DIY, Camping). | `name` UNIQUE. |
 | **cities** (`City`) | A municipality with its coordinates, for users and items and for the distance search. | `(name, province)` UNIQUE. |
