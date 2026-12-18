@@ -47,6 +47,8 @@ public class BookingService {
     static final String ITEM_NOT_ACTIVE = "Questo annuncio non è più disponibile";
     static final String NOT_AVAILABLE = "L'oggetto non è disponibile in queste date";
     static final String ALREADY_BOOKED = "Date già prenotate";
+    //Messaggio quando lo stesso utente rimanda una richiesta con le stesse date per lo stesso oggetto
+    static final String ALREADY_REQUESTED = "Hai già inviato una richiesta per queste date";
     static final String ALREADY_STARTED = "Non puoi accettare un noleggio che doveva già iniziare";
     static final String NOT_LOGGED_IN_OWNER = "Accedi per gestire le richieste ricevute";
     static final String NOT_YOUR_REQUEST = "Puoi gestire solo le richieste dei tuoi annunci";
@@ -145,6 +147,13 @@ public class BookingService {
         try {
             return transaction.execute(status -> {
                 Item current = checkBookable(item, startDate, endDate);
+                //Se l'utente ha già una richiesta in attesa con le stesse date per questo oggetto, la nuova viene rifiutata.
+                //Con date diverse invece la richiesta passa normalmente
+                boolean alreadyRequested = bookings.existsByItemIdAndRenterIdAndStartDateAndEndDateAndStatus(
+                        current.getId(), renter.getId(), startDate, endDate, BookingStatus.PENDING);
+                if (alreadyRequested) {
+                    throw new Refused(null, ALREADY_REQUESTED);
+                }
                 return bookings.saveAndFlush(new Booking(current, renter, startDate, endDate));
             });
         } catch (Refused refused) {

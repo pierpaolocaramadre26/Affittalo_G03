@@ -33,14 +33,17 @@ import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
+//Test delle regole delle richieste di noleggio su H2, con servizi e repository veri
 @DataJpaTest
 @Import({ BookingService.class, AvailabilityService.class, AuthService.class, PasswordConfig.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("Booking rules on H2")
 class BookingRulesH2Test {
 
+    //Un hash di password finto, valido nel formato
     private static final String HASH = "$2a$10$abcdefghijklmnopqrstuuJ8yGd6vO9u2mZ3Wq1yQ0z8h2nGq4eXy";
 
+    //Servizi e repository veri, iniettati da Spring
     @Autowired
     private BookingService bookingService;
 
@@ -68,11 +71,13 @@ class BookingRulesH2Test {
     @Autowired
     private CityRepository cities;
 
+    //Il giorno di oggi, due utenti e l'oggetto di prova
     private LocalDate today;
     private User mario;
     private User laura;
     private Item drill;
 
+    //Prima di ogni test: salva utenti, trapano e un periodo di disponibilità
     @BeforeEach
     void setUp() throws AvailabilityException {
         today = LocalDate.now();
@@ -87,6 +92,7 @@ class BookingRulesH2Test {
         auth.signIn(laura);
     }
 
+    //Dopo ogni test: cancella i dati salvati
     @AfterEach
     void cleanUp() {
         auth.logout();
@@ -98,6 +104,7 @@ class BookingRulesH2Test {
         cities.deleteAll();
     }
 
+    //Una richiesta valida viene salvata in attesa con il suo totale
     @Test
     @DisplayName("a valid request is saved as pending with its total")
     void requestIsSaved() throws BookingException {
@@ -110,6 +117,7 @@ class BookingRulesH2Test {
         assertEquals(1, bookingService.myBookings().size());
     }
 
+    //Un giorno in comune con una prenotazione confermata viene rifiutato
     @Test
     @DisplayName("one day in common with a confirmed booking is refused")
     void overlapWithConfirmedRefused() throws BookingException {
@@ -125,6 +133,7 @@ class BookingRulesH2Test {
         assertEquals(1, bookingService.bookedPeriods(drill).size());
     }
 
+    //Sovrapporsi solo a una richiesta in attesa è accettato
     @Test
     @DisplayName("overlapping only a pending booking is accepted")
     void overlapWithPendingAccepted() throws BookingException {
@@ -135,6 +144,43 @@ class BookingRulesH2Test {
         assertEquals(0, bookingService.bookedPeriods(drill).size());
     }
 
+    //Lo stesso utente non può mandare due richieste con le stesse date per lo stesso oggetto
+    @Test
+    @DisplayName("a second pending request with the same dates is refused")
+    void sameDatesTwiceRefused() throws BookingException {
+        bookingService.request(drill, today.plusDays(2), today.plusDays(4));
+
+        BookingException error = assertThrows(BookingException.class,
+                () -> bookingService.request(drill, today.plusDays(2), today.plusDays(4)));
+
+        assertEquals("Hai già inviato una richiesta per queste date", error.getMessage());
+        assertEquals(1, bookings.count());
+    }
+
+    //Con date diverse lo stesso utente può mandare un'altra richiesta
+    @Test
+    @DisplayName("a request with different dates is still accepted")
+    void differentDatesAccepted() throws BookingException {
+        bookingService.request(drill, today.plusDays(2), today.plusDays(4));
+        bookingService.request(drill, today.plusDays(5), today.plusDays(7));
+
+        assertEquals(2, bookings.count());
+    }
+
+    //Se la prima richiesta è stata rifiutata, si può rifare con le stesse date
+    @Test
+    @DisplayName("the same dates can be requested again after a rejection")
+    void sameDatesAfterRejectionAccepted() throws BookingException {
+        Booking first = bookingService.request(drill, today.plusDays(2), today.plusDays(4));
+        first.reject();
+        bookings.save(first);
+
+        bookingService.request(drill, today.plusDays(2), today.plusDays(4));
+
+        assertEquals(2, bookings.count());
+    }
+
+    //Il riepilogo di 3 giorni somma la cauzione al noleggio
     @Test
     @DisplayName("the summary of 3 days adds the deposit to the rental")
     void summaryOnH2() throws BookingException {
@@ -146,6 +192,7 @@ class BookingRulesH2Test {
         assertEquals(0, bookings.count());
     }
 
+    //Date fuori dalla disponibilità vengono rifiutate
     @Test
     @DisplayName("dates outside the availability are refused")
     void outsideAvailabilityRefused() {
@@ -156,6 +203,7 @@ class BookingRulesH2Test {
         assertEquals(0, bookings.count());
     }
 
+    //Un periodo di disponibilità sovrapposto viene rifiutato
     @Test
     @DisplayName("an overlapping availability period is refused")
     void overlappingAvailabilityRefused() {
