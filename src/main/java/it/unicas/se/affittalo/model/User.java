@@ -2,6 +2,8 @@ package it.unicas.se.affittalo.model;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.Length;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.ForeignKey;
@@ -9,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -79,6 +82,18 @@ public class User {
     @Column(name = "administrator", nullable = false)
     private boolean administrator;
 
+    /**
+     * Task #220 (user story #219, criteria 3 and 8): the photo shown in the
+     * profile. Same column as ItemPhoto.data (@Lob, length = Length.LONG32, so
+     * MySQL creates a LONGBLOB and not a 255-byte TINYBLOB), but nullable: the
+     * constructor leaves it null, so whoever registers has no photo and the
+     * profile shows the placeholder. Being nullable, ddl-auto=update adds the
+     * column to the existing MySQL table without touching the rows.
+     */
+    @Lob
+    @Column(name = "profile_photo", length = Length.LONG32)
+    private byte[] profilePhoto;
+
     /** Required by JPA: Hibernate creates the object empty, then fills the fields. */
     protected User() {
     }
@@ -128,6 +143,16 @@ public class User {
     /** Used only by the demo data loader (CaricatoreDatiDemo): there is no screen that makes a user an administrator. */
     public void setAdministrator(boolean administrator) {
         this.administrator = administrator;
+    }
+
+    /** The bytes of the profile photo, or null if the user has not chosen one yet. */
+    public byte[] getProfilePhoto() {
+        return profilePhoto;
+    }
+
+    /** Replaces the previous photo, if any: a user has only one profile photo. */
+    public void setProfilePhoto(byte[] profilePhoto) {
+        this.profilePhoto = profilePhoto;
     }
 
     /** The hash is left out on purpose, so it never ends up in a log. */
