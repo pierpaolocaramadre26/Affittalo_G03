@@ -6,6 +6,7 @@ The image is generated from `er.dot` with Graphviz: `dot -Tpng er.dot -o er-diag
 Blue tables come from Sprint I, green tables from Sprint II, the orange table from Sprint III, the purple table is new in Sprint IV.
 In Sprint III `items.status` also takes the value DELETED and `bookings` gets the column `paid_at`.
 In Sprint IV `bookings` gets the columns of the end of the rental (`owner_confirmed_end`, `renter_confirmed_end`, `deposit_returned_at`, task #203) and the table `reviews` is added (task #206).
+Also in Sprint IV `users` gets the column `profile_photo` (task #220).
 
 Table and column names are in English, like the Java classes (`User` → `users`).
 The user table is called `users` and not `user` because `USER` is a reserved
@@ -15,7 +16,7 @@ word in H2 and in standard SQL (a choice already made in `User.java`).
 
 | Table (class) | What it represents | Main constraints |
 |---|---|---|
-| **users** (`User`) | A registered person: publishes items and rents them. | `email` UNIQUE; only the BCrypt hash of the password is stored (`password_hash`); `administrator` false for every registered user (task #210). |
+| **users** (`User`) | A registered person: publishes items and rents them. | `email` UNIQUE; only the BCrypt hash of the password is stored (`password_hash`); `administrator` false for every registered user (task #210); `profile_photo` optional, null for a newly registered user, who sees the placeholder (task #220). |
 | **items** (`Item`) | A listing: an item offered for rent. | `price_per_day > 0`, `deposit >= 0` (CHECK constraints in the database); `status` ∈ {ACTIVE, SUSPENDED, DELETED}. |
 | **categories** (`Category`) | A kind of item (e.g. DIY, Camping). | `name` UNIQUE. |
 | **cities** (`City`) | A municipality with its coordinates, for users and items and for the distance search. | `(name, province)` UNIQUE. |
@@ -65,5 +66,6 @@ Only CONFIRMED and IN_PROGRESS bookings block the dates (`BookingService.BLOCKIN
 - **Messages**: a message does not point to an item, so two users have a single chat whatever listing it was opened from. The column is `is_read` and not `read` because `READ` is a reserved word in MySQL. The index `(sender_id, recipient_id, sent_at)` follows the query of the chat.
 - **Reviews**: `recipient_id` could be worked out from the booking and the author, but it is stored because the public profile asks for "the reviews received by this user": with the column it is a simple query with the index `(recipient_id, created_at)`. The constructor of `Review` accepts only the renter and the owner of the booking as author and recipient, so the two never disagree. The rule "only a concluded booking can be reviewed" and the texts for the user are in the service (task #207), because they depend on the status of the booking when the review is written. The average rating is not stored: it is computed with `avg(rating)` when the profile is opened.
 - **Photos** are stored in the database as `LONGBLOB`, with a small thumbnail so the list does not load the full images.
+  The profile photo is a nullable `LONGBLOB` column of `users` and not a table of its own: a user has at most one photo, and a new one simply overwrites the previous one.
 - **Hibernate creates the schema** from the annotations of the classes; the SQL script for MySQL is in this same `db/` folder.
 - **Out of this sprint**: reports.

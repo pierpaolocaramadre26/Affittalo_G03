@@ -15,6 +15,7 @@ digraph ER {
    <tr><td align="left" port="city_id"><i>city_id</i></td><td align="left">BIGINT FK → cities</td></tr>
    <tr><td align="left">registered_at</td><td align="left">TIMESTAMP NOT NULL</td></tr>
    <tr><td align="left">administrator</td><td align="left">BOOLEAN NOT NULL</td></tr>
+   <tr><td align="left">profile_photo</td><td align="left">LONGBLOB (null = no photo)</td></tr>
   </table>>];
 
   items [label=<
