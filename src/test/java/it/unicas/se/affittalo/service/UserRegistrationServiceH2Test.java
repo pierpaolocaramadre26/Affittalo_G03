@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -121,5 +122,13 @@ class UserRegistrationServiceH2Test {
         service.register(new RegistrationRequest("Anna", "Neri", "anna.neri@example.com", "Secret123!", cassino));
 
         assertFalse(users.findByEmail("anna.neri@example.com").orElseThrow().isAdministrator());
+    }
+
+    @Test
+    @DisplayName("task #222: a new registered user has no profile photo")
+    void newUserHasNoProfilePhoto() throws RegistrationException {
+        service.register(new RegistrationRequest("Anna", "Neri", "anna.neri@example.com", "Secret123!", cassino));
+
+        assertNull(users.findByEmail("anna.neri@example.com").orElseThrow().getProfilePhoto());
     }
 }

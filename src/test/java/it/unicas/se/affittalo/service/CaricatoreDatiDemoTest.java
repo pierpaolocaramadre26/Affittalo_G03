@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
@@ -61,6 +62,8 @@ import it.unicas.se.affittalo.repository.UserRepository;
  * <p>The tests marked #140 check the photos: every item has at least one,
  * five items have a gallery, and the items shown first in the list have
  * photos of their own.
+ *
+ * <p>The test marked #222 checks the profile photos of the demo users.
  *
  * <p>The tests marked #168 (user story #162, criterion 7) check the requests
  * in waiting, the rentals already started or concluded and the chats between
@@ -581,6 +584,26 @@ class CaricatoreDatiDemoTest {
             BufferedImage thumbnail = ImageIO.read(new ByteArrayInputStream(photo.getThumbnail()));
             assertEquals(ItemPhoto.THUMBNAIL_WIDTH, thumbnail.getWidth(), photo.toString());
         }
+    }
+
+    @Test
+    @DisplayName("#222: the 10 users have a profile photo " + ItemPhoto.THUMBNAIL_WIDTH + " px wide, the administrator none")
+    void usersHaveAProfilePhoto() throws IOException {
+        loader.load();
+        int withPhoto = 0;
+        for (User user : users.findAll()) {
+            if (user.isAdministrator()) {
+                assertNull(user.getProfilePhoto(), "the administrator has no photo");
+            } else {
+                assertNotNull(user.getProfilePhoto(), user.toString());
+                // Only the reduced copy, as AuthService.changeProfilePhoto saves it.
+                BufferedImage photo = ImageIO.read(new ByteArrayInputStream(user.getProfilePhoto()));
+                assertNotNull(photo, user + ": not a readable image");
+                assertEquals(ItemPhoto.THUMBNAIL_WIDTH, photo.getWidth(), user.toString());
+                withPhoto++;
+            }
+        }
+        assertEquals(10, withPhoto);
     }
 
     /** The photos grouped by the id of their item, each list sorted by position. */
