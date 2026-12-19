@@ -75,6 +75,12 @@ import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
  * {@code foto/categorie/}. Each photo goes through the same checks as a real
  * one and gets its thumbnail in the same way ({@link PhotoFiles}).
  *
+ * <p>The users have a profile photo too (task #221, user story #219): the
+ * column «foto» of {@code utenti.csv} names a file of {@code foto/utenti/},
+ * or is empty for a user without photo (the administrator), who then sees the
+ * placeholder. As in {@link AuthService#changeProfilePhoto}, only the copy
+ * {@value ItemPhoto#THUMBNAIL_WIDTH} px wide is saved.
+ *
  * <h2>When it loads, and when it does nothing</h2>
  * <p>If the {@code users} table already has a row, the database is not new and
  * nothing happens: this is what keeps the data from being duplicated at the
@@ -280,19 +286,25 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     }
 
     /**
-     * utenti.csv: nome;cognome;email;comune;provincia;amministratore. The last
-     * column is "si" or "no", like «pagata» in prenotazioni.csv (task #210): it
-     * marks admin@example.com, the administrator of user story #161.
+     * utenti.csv: nome;cognome;email;comune;provincia;amministratore;foto. The
+     * column «amministratore» is "si" or "no", like «pagata» in
+     * prenotazioni.csv (task #210): it marks admin@example.com, the
+     * administrator of user story #161. The column «foto» (task #221) is the
+     * name of the profile photo in {@code foto/utenti/}, or empty for no photo.
      */
     private Map<String, User> loadUsers(Map<String, City> cityByKey) {
         Map<String, User> byEmail = new HashMap<>();
-        for (Row row : read("utenti.csv", 6)) {
+        for (Row row : read("utenti.csv", 7)) {
             String email = row.get(2).toLowerCase(Locale.ROOT);
             City city = row.lookup(cityByKey, cityKey(row.get(3), row.get(4)), "comune");
             // One hash per user: BCrypt adds a random salt, so the hashes are all different.
             String hash = passwordEncoder.encode(DEMO_PASSWORD);
             User user = new User(row.get(0), row.get(1), email, hash, city);
             user.setAdministrator(row.yesNo(5));
+            if (!row.get(6).isEmpty()) {
+                // Checked like a photo chosen in the app; only the reduced copy is kept.
+                user.setProfilePhoto(readPhoto("utenti/" + row.get(6)).thumbnail());
+            }
             byEmail.put(email, user);
         }
         users.saveAll(byEmail.values());
@@ -375,6 +387,7 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
      * which also makes the thumbnail.
      *
      * @param path the path inside {@code foto/}, for example {@code annunci/castello-gonfiabile-1.jpg}
+     *             or {@code utenti/mario-rossi.jpg}
      */
     private static CheckedPhoto readPhoto(String path) {
         try (InputStream in = CaricatoreDatiDemo.class.getResourceAsStream(FOLDER + "foto/" + path)) {

@@ -1,6 +1,7 @@
 package it.unicas.se.affittalo.service;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -11,8 +12,11 @@ import org.springframework.transaction.TransactionException;
 
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.error.InvalidCredentialsException;
+import it.unicas.se.affittalo.error.InvalidListingDataException;
+import it.unicas.se.affittalo.error.NotLoggedInException;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.UserRepository;
+import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
 
 /**
  * Logs users in and out, and remembers who is logged in (Taiga task #77,
@@ -28,6 +32,12 @@ import it.unicas.se.affittalo.repository.UserRepository;
  */
 @Service
 public class AuthService {
+
+    /** The confirmation the GUI shows after {@link #changeProfilePhoto} returns (user story #219). */
+    public static final String PHOTO_UPDATED = "Foto aggiornata";
+
+    /** The text of {@link NotLoggedInException} if nobody is logged in when the photo is changed. */
+    public static final String LOGIN_TO_CHANGE_PHOTO = "Accedi per cambiare la foto del profilo";
 
     /** A password nobody uses, hashed once, for the unknown-email case (see {@link #login}). */
     private static final String DUMMY_PASSWORD = "not-a-real-password";
@@ -109,6 +119,63 @@ public class AuthService {
             throw new IllegalArgumentException("user must not be null");
         }
         this.currentUser = registeredUser;
+    }
+
+    /**
+     * Changes the profile photo of the logged-in user (Taiga task #221, user
+     * story #219, criteria 4-9 and 11).
+     *
+     * <h2>The checks</h2>
+     * <p>The same as the photos of the listings, done by
+     * {@link PhotoFiles#check(Path)}: JPG or PNG, at most 5 MB, a file that can
+     * be opened, with the same messages ({@link ListingService#PHOTO_FORMAT_NOT_SUPPORTED},
+     * {@link ListingService#PHOTO_TOO_BIG}, {@link ListingService#PHOTO_UNREADABLE}).
+     * Only the copy {@value it.unicas.se.affittalo.model.ItemPhoto#THUMBNAIL_WIDTH}
+     * px wide is saved: the profile never shows the photo larger than that, and
+     * the original could be 5 MB.
+     *
+     * <h2>The logged-in user changes only after the save</h2>
+     * <p>The user is read again from the database and the photo is set on that
+     * copy, which is saved with {@code saveAndFlush}: the UPDATE is sent now,
+     * inside the try. Only when it has succeeded does the photo go into
+     * {@link #currentUser}, the same object the screens already hold. If the
+     * database does not answer, {@link #currentUser} has never been touched:
+     * the previous photo stays, in memory as in the database.
+     *
+     * <p>No {@code @Transactional}, for the same reason as {@link #login}: one
+     * write only, and the repository opens its own transaction.
+     *
+     * @param file the path chosen by the user
+     * @return the logged-in user, with the new photo
+     * @throws NotLoggedInException if nobody is logged in, or the account no longer exists
+     * @throws InvalidListingDataException with the exact message of criterion 5, 6 or 7
+     *         (the same as the listings, hence the same exception)
+     * @throws DatabaseUnavailableException if the database does not answer; the previous photo stays
+     */
+    public User changeProfilePhoto(Path file) throws NotLoggedInException, InvalidListingDataException {
+        if (currentUser == null) {
+            throw new NotLoggedInException(LOGIN_TO_CHANGE_PHOTO);
+        }
+
+        // 1. The file, before touching the database.
+        CheckedPhoto photo = PhotoFiles.check(file);
+        byte[] reduced = photo.thumbnail();
+
+        // 2. The save, on a copy read again from the database.
+        try {
+            User stored = users.findById(currentUser.getId()).orElse(null);
+            if (stored == null) {
+                throw new NotLoggedInException(LOGIN_TO_CHANGE_PHOTO);
+            }
+            stored.setProfilePhoto(reduced);
+            users.saveAndFlush(stored);
+        } catch (DataAccessException | TransactionException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+
+        // 3. Here the photo is in the database: only now does the logged-in user change.
+        currentUser.setProfilePhoto(reduced);
+        return currentUser;
     }
 
     /** The «Esci» button. */
