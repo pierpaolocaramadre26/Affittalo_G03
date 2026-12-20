@@ -40,6 +40,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.Message;
+import it.unicas.se.affittalo.model.Review;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
@@ -48,6 +49,7 @@ import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.MessageRepository;
+import it.unicas.se.affittalo.repository.ReviewRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -97,12 +99,15 @@ class CaricatoreDatiDemoTest {
     @Autowired private BookingRepository bookings;
     @Autowired private ItemPhotoRepository photos;
     @Autowired private MessageRepository messages;
+    @Autowired private ReviewRepository reviews;
     @Autowired private PasswordEncoder encoder;
 
     @BeforeEach
     void emptyDatabase() {
         // Messages first: they point to the users (task #168).
         // Then bookings, periods and photos: they point to the items (foreign keys).
+        //Prima le recensioni: puntano alle prenotazioni e agli utenti
+        reviews.deleteAllInBatch();
         messages.deleteAllInBatch();
         bookings.deleteAllInBatch();
         photos.deleteAllInBatch();
@@ -604,6 +609,44 @@ class CaricatoreDatiDemoTest {
             }
         }
         assertEquals(10, withPhoto);
+    }
+
+    //Le recensioni dei dati dimostrativi rispettano le regole di ReviewService
+    @Test
+    @DisplayName("recensioni: su noleggi conclusi, tra le due parti, e alcuni profili ne hanno già varie")
+    void reviewsOnConcludedRentals() {
+        loader.load(NOW);
+        List<Review> all = reviews.findAll();
+        assertTrue(all.size() >= 10, "reviews: " + all.size());
+
+        //Una recensione per autore e noleggio
+        Set<String> pairs = new HashSet<>();
+        for (Review review : all) {
+            Booking booking = review.getBooking();
+            assertEquals(BookingStatus.COMPLETED, booking.getStatus(), review.toString());
+            assertTrue(review.getCreatedAt().isBefore(NOW), review.toString());
+            Long renter = booking.getRenter().getId();
+            Long owner = booking.getItem().getOwner().getId();
+            Long author = review.getAuthor().getId();
+            Long recipient = review.getRecipient().getId();
+            //Autore e destinatario sono le due parti del noleggio
+            boolean renterToOwner = author.equals(renter) && recipient.equals(owner);
+            boolean ownerToRenter = author.equals(owner) && recipient.equals(renter);
+            assertTrue(renterToOwner || ownerToRenter, review.toString());
+            assertTrue(pairs.add(booking.getId() + "|" + author), review.toString());
+        }
+
+        //Aprendo il profilo di Laura si vedono già varie recensioni e il voto medio
+        User laura = users.findByEmail("laura.bianchi@example.com").orElseThrow();
+        assertTrue(reviews.countByRecipientId(laura.getId()) >= 3);
+        assertNotNull(reviews.averageRating(laura.getId()));
+
+        //I tre noleggi conclusi da recensire in demo restano senza recensioni
+        for (Review review : all) {
+            String title = review.getBooking().getItem().getTitle();
+            assertFalse(title.equals("E-reader Kindle Paperwhite") || title.equals("Drone DJI Mini 3")
+                    || title.equals("Avvitatore a batteria Makita 18V"), review.toString());
+        }
     }
 
     /** The photos grouped by the id of their item, each list sorted by position. */

@@ -135,6 +135,8 @@ class ReviewDemoRentalTest {
         Booking rental = concludedDemoRental();
         User renter = rental.getRenter();
         User owner = rental.getItem().getOwner();
+        //Recensioni già presenti nei dati dimostrativi
+        long demoReviews = reviews.count();
 
         // The renter, from «Richieste inviate»: 5 stars and a comment.
         auth.signIn(renter);
@@ -150,7 +152,7 @@ class ReviewDemoRentalTest {
         assertTrue(onFx(() -> publish(ownerWindow, 4, "")));
         assertShown(label(ownerWindow, "doneLabel"), "Recensione pubblicata");
 
-        assertEquals(2, reviews.count());
+        assertEquals(demoReviews + 2, reviews.count());
 
         // The public profile of the owner: the renter's review.
         PublicProfileController ownerProfile = profile(owner);
@@ -170,6 +172,8 @@ class ReviewDemoRentalTest {
     void secondReviewRefused() throws Exception {
         loader.load(NOW);
         Booking rental = concludedDemoRental();
+        //Recensioni già presenti nei dati dimostrativi
+        long demoReviews = reviews.count();
         auth.signIn(rental.getRenter());
 
         ReviewController first = window(rental, true);
@@ -178,7 +182,7 @@ class ReviewDemoRentalTest {
         assertFalse(onFx(() -> publish(second, 3, null)));
 
         assertShown(label(second, "formError"), "Hai già recensito questo noleggio");
-        assertEquals(1, reviews.count());
+        assertEquals(demoReviews + 1, reviews.count());
     }
 
     // =================================================================== helpers
