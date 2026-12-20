@@ -55,3 +55,20 @@ Tutte le foto vengono da [Wikimedia Commons](https://commons.wikimedia.org) e so
 | `categorie/giardinaggio.jpg` | Shixart1985 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Close up of the lawn mower with grass and flowers in background.jpg](https://commons.wikimedia.org/wiki/File:Close_up_of_the_lawn_mower_with_grass_and_flowers_in_background.jpg) |
 | `categorie/mobilita.jpg` | Asheranderson1202 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [E-scooter with Pneumatic Tires.jpg](https://commons.wikimedia.org/wiki/File:E-scooter_with_Pneumatic_Tires.jpg) |
 | `categorie/sport.jpg` | cogdogblog | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [2013-365-246 Biking Out (9670600346).jpg](https://commons.wikimedia.org/wiki/File:2013-365-246_Biking_Out_(9670600346).jpg) |
+
+## Foto profilo degli utenti
+
+Le 10 foto profilo in `utenti/` (task #221) non vengono da Wikimedia Commons: sono immagini generate con l'intelligenza artificiale da [Google Gemini](https://gemini.google.com), tramite il modello di generazione delle immagini Nano Banana 3. Le persone ritratte non esistono, quindi nessuna persona reale è associata ai nomi inventati degli utenti dimostrativi. Le immagini sono JPG di 512×512 px, rinominate con il nome dell'utente e per il resto lasciate come le ha prodotte Gemini, senza ritagli né altre modifiche; l'applicazione ne salva la copia larga 480 px, come per ogni foto profilo. Google inserisce nelle immagini generate da Gemini un watermark invisibile (SynthID) che le identifica come generate dall'intelligenza artificiale. L'amministratore non ha una foto, così si vede il segnaposto.
+
+| File | Utente |
+|:--|:--|
+| `utenti/mario-rossi.jpg` | mario.rossi@example.com |
+| `utenti/laura-bianchi.jpg` | laura.bianchi@example.com |
+| `utenti/giuseppe-russo.jpg` | giuseppe.russo@example.com |
+| `utenti/francesca-ferrari.jpg` | francesca.ferrari@example.com |
+| `utenti/antonio-esposito.jpg` | antonio.esposito@example.com |
+| `utenti/chiara-romano.jpg` | chiara.romano@example.com |
+| `utenti/luca-colombo.jpg` | luca.colombo@example.com |
+| `utenti/sara-ricci.jpg` | sara.ricci@example.com |
+| `utenti/marco-marino.jpg` | marco.marino@example.com |
+| `utenti/elena-greco.jpg` | elena.greco@example.com |

@@ -25,7 +25,9 @@ import it.unicas.se.affittalo.model.ItemPhoto;
  * <p>Used by {@link ListingService#publish}: a class of its own so that
  * the service keeps the order of the steps, and the details of the files stay
  * here. Since task #140 also by {@link CaricatoreDatiDemo}, for the photos of
- * the demo items. Package-private: nobody else needs it.
+ * the demo items, and since task #221 by {@link AuthService#changeProfilePhoto}
+ * for the profile photo, which keeps only the thumbnail. Package-private:
+ * nobody else needs it.
  *
  * <h2>The checks, in order</h2>
  * <ol>
