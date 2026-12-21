@@ -186,6 +186,21 @@
     -fx-padding: 4 2 16 2;
 }
 
+/* Task #215 (user story #163, criterion 7): forms with labels in one column and fields in the other. */
+.griglia-modulo .etichetta {
+    -fx-min-width: 80;
+}
+
+/* Task #215: the photo of the details and its arrows (scheda.fxml). */
+.galleria {
+    -fx-padding: 4 0 4 0;
+}
+
+/* Task #215: the previews of the photos chosen in pubblica.fxml. */
+.riga-anteprime {
+    -fx-padding: 4 0 4 0;
+}
+
 .scheda-annuncio {
     -fx-background-color: white;
     -fx-background-radius: 12;

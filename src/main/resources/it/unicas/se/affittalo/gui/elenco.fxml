@@ -65,7 +65,7 @@
 
     <StackPane VBox.vgrow="ALWAYS">
         <ScrollPane fx:id="cardScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="sfondo-trasparente">
-            <FlowPane fx:id="cardPane" styleClass="griglia-annunci" hgap="16" vgap="16"/>
+            <FlowPane fx:id="cardPane" styleClass="griglia-annunci" hgap="16" vgap="16" alignment="TOP_CENTER"/>
         </ScrollPane>
 
         <Label fx:id="emptyLabel" text="Nessun annuncio trovato" styleClass="segnaposto"

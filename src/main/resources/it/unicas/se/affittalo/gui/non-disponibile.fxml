@@ -18,6 +18,8 @@
 
     <VBox styleClass="scheda" spacing="12" maxWidth="440" prefWidth="440">
         <Label text="Affittalo" styleClass="logo"/>
+        <!-- Task #215 (user story #163, criterion 2): every screen has its title. -->
+        <Label text="Database non raggiungibile" styleClass="titolo-pagina"/>
 
         <!-- The exact text of the acceptance criterion, from DatabaseUnavailableException.MESSAGE. -->
         <Label fx:id="messageLabel" styleClass="messaggio-errore" wrapText="true"/>
