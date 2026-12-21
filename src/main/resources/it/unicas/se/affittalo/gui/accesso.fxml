@@ -7,39 +7,54 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="it.unicas.se.affittalo.gui.LoginController"
-      styleClass="pagina-centrata" alignment="CENTER">
+<!--
+  Task #215: two columns. On the left the brand panel with the logo
+  (task #224), on the right the same login form as before, so the window
+  has no empty space around a small box. The fx:id are unchanged.
+-->
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unicas.se.affittalo.gui.LoginController">
 
-    <VBox styleClass="scheda" spacing="10" maxWidth="400" prefWidth="400">
-        <Label text="Affittalo" styleClass="logo"/>
-        <Label text="Accedi al tuo account" styleClass="titolo-pagina"/>
-
-        <!-- Task #215 (user story #163, criterion 7): labels in one column, fields in the other. -->
-        <GridPane styleClass="griglia-modulo" hgap="12" vgap="10">
-            <columnConstraints>
-                <ColumnConstraints minWidth="90"/>
-                <ColumnConstraints hgrow="ALWAYS"/>
-            </columnConstraints>
-            <Label text="Email" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-            <TextField fx:id="emailField" promptText="nome@esempio.it" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-            <Label text="Password" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-            <PasswordField fx:id="passwordField" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-        </GridPane>
-
-        <Label fx:id="errorLabel" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
-
-        <Button text="Accedi" styleClass="primario" defaultButton="true" maxWidth="Infinity" onAction="#onLogin"/>
-
-        <HBox alignment="CENTER" spacing="4">
-            <Label text="Non hai un account?" styleClass="suggerimento"/>
-            <Hyperlink text="Registrati" onAction="#onRegister"/>
+    <VBox styleClass="pannello-marchio" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="360">
+        <ImageView fitHeight="84" preserveRatio="true" smooth="true">
+            <Image url="@immagini/icona-256.png"/>
+        </ImageView>
+        <HBox>
+            <Label text="Affitta" styleClass="logo-grande"/>
+            <Label text="lo" styleClass="logo-grande,logo-accento"/>
         </HBox>
-        <HBox alignment="CENTER">
-            <Hyperlink text="Sfoglia gli annunci senza accedere" onAction="#onBrowse"/>
-        </HBox>
+        <Label text="Usa. Condividi. Restituisci." styleClass="slogan"/>
+        <Label text="Il noleggio di oggetti tra privati, vicino a te." styleClass="slogan-dettaglio" wrapText="true"/>
     </VBox>
-</VBox>
+
+    <VBox styleClass="colonna-modulo" alignment="CENTER" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="420">
+        <VBox styleClass="scheda" spacing="12" maxWidth="400" prefWidth="400">
+            <Label text="Accedi al tuo account" styleClass="titolo-pagina"/>
+            <!-- Task #215 (user story #163, criterion 7): labels in one column, fields in the other. -->
+            <GridPane styleClass="griglia-modulo" hgap="12" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="90"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="Email" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                <TextField fx:id="emailField" promptText="nome@esempio.it" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                <Label text="Password" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                <PasswordField fx:id="passwordField" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            </GridPane>
+            <Label fx:id="errorLabel" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+            <Button text="Accedi" styleClass="primario" defaultButton="true" maxWidth="Infinity" onAction="#onLogin"/>
+            <HBox alignment="CENTER" spacing="4">
+                <Label text="Non hai un account?" styleClass="suggerimento"/>
+                <Hyperlink text="Registrati" onAction="#onRegister"/>
+            </HBox>
+            <HBox alignment="CENTER">
+                <Hyperlink text="Sfoglia gli annunci senza accedere" onAction="#onBrowse"/>
+            </HBox>
+        </VBox>
+    </VBox>
+</HBox>

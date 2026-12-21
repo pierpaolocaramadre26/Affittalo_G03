@@ -1,11 +1,23 @@
+/*
+  Task #215 (user story #163): the colours of the logo (task #224).
+  Navy for the structure and the main buttons, a lighter blue for links,
+  focus and selections, raspberry only as an accent (logo, «Pubblica
+  annuncio», prices, stars), so the screens stay calm and readable.
+*/
 .root {
-    -colore-primario: #1f6f5c;
-    -colore-primario-scuro: #17584a;
-    -colore-sfondo: #f4f6f5;
-    -colore-testo: #1d2622;
-    -colore-testo-tenue: #5f6b66;
+    -colore-primario: #1c2b4a;
+    -colore-primario-scuro: #121d33;
+    -colore-blu: #3a5ba0;
+    -colore-blu-chiaro: #e8edf7;
+    -colore-accento: #e4477a;
+    -colore-accento-scuro: #c7356a;
+    -colore-accento-chiaro: #fdebf1;
+    -colore-sfondo: #f4f6fa;
+    -colore-testo: #1a2133;
+    -colore-testo-tenue: #5b6680;
     -colore-errore: #b3261e;
-    -colore-bordo: #cfd8d4;
+    -colore-ok: #1d6b4f;
+    -colore-bordo: #dde2ec;
 
     -fx-font-family: "Segoe UI", "Helvetica Neue", "Arial", sans-serif;
     -fx-font-size: 14px;
@@ -19,11 +31,12 @@
 
 .scheda {
     -fx-background-color: white;
-    -fx-background-radius: 12;
+    -fx-background-radius: 14;
     -fx-border-color: -colore-bordo;
-    -fx-border-radius: 12;
+    -fx-border-radius: 14;
+    /* Keep 28 32: the cards of «Annunci attivi» are sized to fill this width exactly (PublicProfileScreenTest). */
     -fx-padding: 28 32 28 32;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 16, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, rgba(28, 43, 74, 0.08), 18, 0, 0, 4);
 }
 
 .logo {
@@ -33,8 +46,9 @@
 }
 
 .titolo-pagina {
-    -fx-font-size: 20px;
+    -fx-font-size: 21px;
     -fx-font-weight: bold;
+    -fx-text-fill: -colore-primario;
 }
 
 .sottotitolo {
@@ -44,6 +58,7 @@
 .etichetta {
     -fx-font-weight: bold;
     -fx-font-size: 13px;
+    -fx-text-fill: -colore-primario;
 }
 
 .suggerimento {
@@ -51,11 +66,19 @@
     -fx-font-size: 12px;
 }
 
-.text-field, .password-field, .text-area, .combo-box {
-    -fx-background-radius: 6;
-    -fx-border-radius: 6;
+/* ---- Fields: taller and rounder, blue when active ---- */
+
+.text-field, .password-field, .text-area, .combo-box, .date-picker {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
     -fx-border-color: -colore-bordo;
     -fx-background-color: white;
+    -fx-pref-height: 38;
+    -fx-prompt-text-fill: #98a1b5;
+}
+
+.date-picker > .text-field {
+    -fx-border-color: transparent;
     -fx-pref-height: 36;
 }
 
@@ -63,8 +86,13 @@
     -fx-pref-height: 90;
 }
 
-.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused {
-    -fx-border-color: -colore-primario;
+.text-area .content {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+}
+
+.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused, .date-picker:focused {
+    -fx-border-color: -colore-blu;
 }
 
 .campo-errore, .campo-errore:focused {
@@ -75,16 +103,22 @@
 .messaggio-errore {
     -fx-text-fill: -colore-errore;
     -fx-background-color: #fdecea;
-    -fx-background-radius: 6;
-    -fx-padding: 8 10 8 10;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent transparent transparent -colore-errore;
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 9 12 9 12;
     -fx-max-width: Infinity;
 }
 
+/* ---- Buttons ---- */
+
 .button {
-    -fx-background-radius: 6;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
     -fx-cursor: hand;
-    -fx-pref-height: 36;
-    -fx-padding: 0 16 0 16;
+    -fx-pref-height: 38;
+    -fx-padding: 0 18 0 18;
+    -fx-font-size: 13px;
 }
 
 .button.primario {
@@ -94,14 +128,29 @@
 }
 
 .button.primario:hover {
-    -fx-background-color: -colore-primario-scuro;
+    -fx-background-color: -colore-blu;
+}
+
+/* The one action that must stand out on a screen, such as «Pubblica annuncio». */
+.button.accento {
+    -fx-background-color: -colore-accento;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.button.accento:hover {
+    -fx-background-color: -colore-accento-scuro;
 }
 
 .button.secondario {
     -fx-background-color: white;
     -fx-border-color: -colore-bordo;
-    -fx-border-radius: 6;
-    -fx-text-fill: -colore-testo;
+    -fx-text-fill: -colore-primario;
+}
+
+.button.secondario:hover {
+    -fx-background-color: -colore-blu-chiaro;
+    -fx-border-color: -colore-blu;
 }
 
 .button:disabled {
@@ -109,23 +158,31 @@
 }
 
 .hyperlink {
-    -fx-text-fill: -colore-primario;
+    -fx-text-fill: -colore-blu;
     -fx-border-color: transparent;
+}
+
+.hyperlink:visited {
+    -fx-text-fill: -colore-blu;
 }
 
 /* Task #184: the owner's name in the details, a link aligned like the other values. */
 .hyperlink.link-proprietario {
     -fx-padding: 0;
+    -fx-font-weight: bold;
 }
+
+/* ---- Top bar ---- */
 
 .barra-superiore {
     -fx-background-color: white;
     -fx-border-color: transparent transparent -colore-bordo transparent;
-    -fx-padding: 10 20 10 20;
+    -fx-padding: 10 22 10 22;
+    -fx-effect: dropshadow(gaussian, rgba(28, 43, 74, 0.06), 8, 0, 0, 2);
 }
 
 .barra-superiore .logo {
-    -fx-font-size: 22px;
+    -fx-font-size: 21px;
 }
 
 .nome-utente {
@@ -134,8 +191,8 @@
 
 .hyperlink.nome-utente,
 .hyperlink.nome-utente:visited {
-    -fx-text-fill: -colore-testo;
-    -fx-padding: 0;
+    -fx-text-fill: -colore-primario;
+    -fx-padding: 0 6 0 6;
     -fx-border-color: transparent;
     -fx-underline: false;
 }
@@ -149,9 +206,47 @@
     -fx-font-size: 15px;
 }
 
+/* ---- Login and registration: the brand panel on the left (task #215) ---- */
+
+.pannello-marchio {
+    -fx-background-color: -colore-primario;
+    -fx-padding: 48;
+    -fx-spacing: 14;
+}
+
+.logo-grande {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.logo-grande.logo-accento {
+    -fx-text-fill: -colore-accento;
+}
+
+.slogan {
+    -fx-text-fill: #c9d2e6;
+    -fx-font-size: 16px;
+}
+
+.slogan-dettaglio {
+    -fx-text-fill: #9eabc6;
+    -fx-font-size: 13px;
+}
+
+.colonna-modulo {
+    -fx-padding: 32;
+}
+
+/* The buttons at the bottom of a form, kept apart by a thin line. */
+.piede-modulo {
+    -fx-border-color: -colore-bordo transparent transparent transparent;
+    -fx-padding: 14 0 0 0;
+}
+
 .modulo {
     -fx-background-color: white;
-    -fx-padding: 24;
+    -fx-padding: 26 28 22 28;
 }
 
 .valuta {
@@ -173,13 +268,18 @@
     -fx-padding: 20 24 24 24;
 }
 
-/* The filter bar looks like the cards of the login and registration screens. */
+.conteggio {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-font-size: 13px;
+}
+
 .barra-filtri {
     -fx-background-color: white;
-    -fx-background-radius: 12;
+    -fx-background-radius: 14;
     -fx-border-color: -colore-bordo;
-    -fx-border-radius: 12;
+    -fx-border-radius: 14;
     -fx-padding: 14 18 14 18;
+    -fx-effect: dropshadow(gaussian, rgba(28, 43, 74, 0.05), 10, 0, 0, 2);
 }
 
 .griglia-annunci {
@@ -203,20 +303,20 @@
 
 .scheda-annuncio {
     -fx-background-color: white;
-    -fx-background-radius: 12;
+    -fx-background-radius: 14;
     -fx-border-color: -colore-bordo;
-    -fx-border-radius: 12;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 10, 0, 0, 2);
+    -fx-border-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(28, 43, 74, 0.07), 12, 0, 0, 3);
 }
 
 .scheda-annuncio.scheda-selezionata {
-    -fx-border-color: -colore-primario;
+    -fx-border-color: -colore-blu;
     -fx-border-width: 3;
 }
 
 .scheda-annuncio:hover {
-    -fx-border-color: -colore-primario;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 18, 0, 0, 6);
+    -fx-border-color: -colore-blu;
+    -fx-effect: dropshadow(gaussian, rgba(28, 43, 74, 0.20), 20, 0, 0, 6);
 }
 
 .testo-scheda {
@@ -226,10 +326,11 @@
 .titolo-scheda {
     -fx-font-weight: bold;
     -fx-font-size: 14px;
+    -fx-text-fill: -colore-primario;
 }
 
 .prezzo-scheda {
-    -fx-text-fill: -colore-primario;
+    -fx-text-fill: -colore-accento;
     -fx-font-weight: bold;
 }
 
@@ -244,37 +345,52 @@
 }
 
 .messaggio-ok {
-    -fx-text-fill: -colore-primario-scuro;
-    -fx-background-color: #e6f2ee;
-    -fx-background-radius: 6;
-    -fx-padding: 8 10 8 10;
+    -fx-text-fill: -colore-ok;
+    -fx-background-color: #e6f4ee;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent transparent transparent -colore-ok;
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 9 12 9 12;
     -fx-max-width: Infinity;
 }
 
 .date-cell.giorno-disponibile {
-    -fx-background-color: #cfe8df;
-    -fx-text-fill: -colore-primario-scuro;
+    -fx-background-color: -colore-blu-chiaro;
+    -fx-text-fill: -colore-primario;
     -fx-font-weight: bold;
 }
 
 .date-cell.giorno-disponibile:hover {
-    -fx-background-color: -colore-primario;
+    -fx-background-color: -colore-blu;
     -fx-text-fill: white;
 }
 
 /* ---- Details of a listing (task #102) ---- */
 
 .etichetta-categoria {
-    -fx-background-color: #e6f2ee;
-    -fx-background-radius: 10;
-    -fx-text-fill: -colore-primario-scuro;
+    -fx-background-color: -colore-blu-chiaro;
+    -fx-background-radius: 20;
+    -fx-text-fill: -colore-blu;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-padding: 2 10 2 10;
+    -fx-padding: 3 11 3 11;
 }
 
 .descrizione-annuncio {
-    -fx-line-spacing: 2;
+    -fx-line-spacing: 3;
+}
+
+/* Price, deposit, owner and date in one grey band, instead of two rows with separators. */
+.fascia-dati {
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 10;
+    -fx-padding: 12 14 12 14;
+}
+
+.fascia-dati .etichetta {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-font-weight: normal;
+    -fx-font-size: 12px;
 }
 
 .importo-scheda {
@@ -283,49 +399,55 @@
     -fx-font-size: 16px;
 }
 
+.importo-scheda.importo-accento {
+    -fx-text-fill: -colore-accento;
+}
+
 .riepilogo {
-    -fx-background-color: #f4f8f6;
-    -fx-background-radius: 8;
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 10;
     -fx-border-color: -colore-bordo;
-    -fx-border-radius: 8;
+    -fx-border-radius: 10;
     -fx-padding: 12;
 }
 
 .totale-riepilogo {
     -fx-font-weight: bold;
-    -fx-text-fill: -colore-primario-scuro;
+    -fx-text-fill: -colore-primario;
 }
 
 .anteprima-foto {
-    -fx-background-color: #f4f8f6;
-    -fx-background-radius: 8;
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 10;
     -fx-padding: 6;
 }
 
 .etichetta-copertina {
-    -fx-text-fill: -colore-primario-scuro;
+    -fx-text-fill: -colore-accento;
     -fx-font-weight: bold;
     -fx-font-size: 11px;
     -fx-min-height: 16;
 }
 
 .riquadro-foto {
-    -fx-background-color: #f1f4f3;
-    -fx-background-radius: 8;
+    -fx-background-color: #e9edf5;
+    -fx-background-radius: 12;
 }
 
 #previousButton,
 #nextButton {
     -fx-font-size: 18px;
     -fx-pref-width: 44;
+    -fx-background-radius: 22;
+    -fx-border-radius: 22;
 }
 
 /* ---- Profile without a photo: the initials in a circle (task #223) ---- */
 
 .avatar {
-    -fx-background-color: #e6f2ee;
+    -fx-background-color: -colore-blu-chiaro;
     -fx-background-radius: 48;
-    -fx-text-fill: -colore-primario-scuro;
+    -fx-text-fill: -colore-primario;
     -fx-font-size: 32px;
     -fx-font-weight: bold;
     -fx-alignment: center;
@@ -355,6 +477,7 @@
 .dialog-pane:header .header-panel .label {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
+    -fx-text-fill: -colore-primario;
 }
 
 .dialog-pane > .content.label {
@@ -378,19 +501,19 @@
 }
 
 .toggle-button.stella.stella-piena {
-    -fx-text-fill: #e0a100;
+    -fx-text-fill: -colore-accento;
 }
 
 /* «4,5 ★ (12 recensioni)» in the public profile. */
 .voto-medio {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
-    -fx-text-fill: -colore-primario-scuro;
+    -fx-text-fill: -colore-accento;
 }
 
 /* One review in the list of the public profile. */
 .recensione {
-    -fx-background-color: #f4f8f6;
-    -fx-background-radius: 8;
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 10;
     -fx-padding: 10 12 10 12;
 }
