@@ -29,6 +29,7 @@ public class AffittaloWindow extends Application {
     @Override
     public void start(Stage stage) {
         this.stage = stage;
+        Logo.setIcons(stage);
         if (bootstrap == null) {
             // Task #79: the database did not answer at startup. Instead of an
             // alert followed by Platform.exit(), the window stays open on the
