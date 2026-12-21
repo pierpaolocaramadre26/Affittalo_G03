@@ -48,7 +48,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
@@ -200,7 +199,7 @@ class EditListingScreenTest {
         assertTrue(edit.isDisable(), "nothing selected yet");
 
         onFx(() -> {
-            this.<TableView<Item>>field(profile, "listingTable").getSelectionModel().select(drill);
+            profile.select(drill);
             edit.fire();
             return null;
         });

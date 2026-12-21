@@ -196,6 +196,8 @@ public class Navigator {
         controller.setOnListingDeleted(listingDeleted);
         // Task #179: «Modifica» opens the form; after a save the profile shows «Modifiche salvate».
         controller.setOnEditListing(item -> openEdit(item, controller::listingSaved));
+        //Miniature delle schede di «I miei annunci»
+        controller.setSearchService(bootstrap.service(SearchService.class));
         Parent profile = load(ProfileController.FXML_FILE, controller);
         //Sezione «Le mie recensioni» sotto i dati dell'utente
         controller.showMyReviews(bootstrap.service(ReviewService.class));
@@ -204,13 +206,17 @@ public class Navigator {
         // the tab «Richieste inviate» unchanged. It is loaded at every opening of
         // the profile, so a request just sent is already there.
         // Task #209: both tabs get ReviewService too, for «Recensisci».
-        controller.showSentRequests(load(MyRequestsController.FXML_FILE,
-                new MyRequestsController(bootstrap.service(BookingService.class),
-                        bootstrap.service(ReviewService.class))));
+        MyRequestsController sent = new MyRequestsController(bootstrap.service(BookingService.class),
+                bootstrap.service(ReviewService.class));
+        //Doppio clic su una richiesta inviata: si apre l'articolo, come da «I miei annunci»
+        sent.setOnItemSelected(openItem);
+        controller.showSentRequests(load(MyRequestsController.FXML_FILE, sent));
         // Task #176: the requests received go in their own tab in the same way.
-        controller.showReceivedRequests(load(ReceivedRequestsController.FXML_FILE,
-                new ReceivedRequestsController(bootstrap.service(BookingService.class),
-                        bootstrap.service(ReviewService.class))));
+        ReceivedRequestsController received = new ReceivedRequestsController(
+                bootstrap.service(BookingService.class), bootstrap.service(ReviewService.class));
+        //Doppio clic su una richiesta ricevuta: si apre l'articolo
+        received.setOnItemSelected(openItem);
+        controller.showReceivedRequests(load(ReceivedRequestsController.FXML_FILE, received));
         // Task #192: the list of chats. A double click opens the chat; when its
         // window is closed the list is read again, with the new unread counts.
         MyChatsController chats = new MyChatsController(bootstrap.service(MessageService.class));

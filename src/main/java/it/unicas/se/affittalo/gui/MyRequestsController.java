@@ -2,10 +2,12 @@ package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.error.BookingException;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Booking;
+import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.BookingStatus;
 import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.ReviewService;
@@ -143,9 +145,20 @@ public class MyRequestsController {
     private final BookingService booking;
     private final ReviewService reviews;
 
+    private Consumer<Item> itemSelected = item -> { };
+
     public MyRequestsController(BookingService booking, ReviewService reviews) {
         this.booking = booking;
         this.reviews = reviews;
+    }
+
+    //Cosa fa il doppio clic su una richiesta: Navigator apre l'articolo
+    public void setOnItemSelected(Consumer<Item> handler) {
+        if (handler == null) {
+            itemSelected = item -> { };
+        } else {
+            itemSelected = handler;
+        }
     }
 
     @FXML
@@ -159,6 +172,8 @@ public class MyRequestsController {
         requestTable.setPlaceholder(new Label(NO_REQUESTS));
         // Columns as wide as their text, horizontal scroll bar if they do not fit.
         Forms.fitColumnsToContent(requestTable);
+        //Doppio clic su una richiesta: si apre l'articolo richiesto
+        Forms.onDoubleClick(requestTable, row -> itemSelected.accept(row.getItem()));
 
         // «Paga» and «Noleggio senza problemi» follow the selected row: every
         // time the selection changes the service decides again. With no row

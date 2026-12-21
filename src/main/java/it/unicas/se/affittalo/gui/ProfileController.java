@@ -3,7 +3,9 @@ package it.unicas.se.affittalo.gui;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -16,18 +18,20 @@ import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.ReviewService;
-import javafx.beans.property.ReadOnlyStringWrapper;
+import it.unicas.se.affittalo.service.SearchService;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableRow;
-import javafx.scene.control.TableView;
+import javafx.scene.image.Image;
 import javafx.scene.input.MouseButton;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
@@ -39,6 +43,10 @@ public class ProfileController {
     static final String SENT_REQUESTS_TAB = "Richieste inviate";
     static final String NO_LISTINGS = "Non hai ancora pubblicato annunci";
     static final String CANNOT_UNDO = "L'operazione non si può annullare.";
+    static final String PUBLISHED_ON = "Pubblicato il ";
+
+    //Classe CSS della scheda selezionata (bordo colorato, vedi stile.css)
+    static final String SELECTED_STYLE = "scheda-selezionata";
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -91,17 +99,12 @@ public class ProfileController {
     @FXML
     private VBox messagesBox;
 
+    //«I miei annunci»: le schede con la miniatura, come «Annunci attivi» del profilo pubblico
     @FXML
-    private TableView<Item> listingTable;
+    private FlowPane cardPane;
 
     @FXML
-    private TableColumn<Item, String> titleColumn;
-
-    @FXML
-    private TableColumn<Item, String> priceColumn;
-
-    @FXML
-    private TableColumn<Item, String> publishedColumn;
+    private Label emptyLabel;
 
     @FXML
     private Button editButton;
@@ -122,6 +125,13 @@ public class ProfileController {
     private Consumer<Item> itemSelected = item -> { };
     private Runnable listingDeleted = () -> { };
     private Consumer<Item> editListing = item -> { };
+
+    //L'annuncio scelto con un clic: «Modifica» ed «Elimina» lavorano su questo
+    private final ObjectProperty<Item> selected = new SimpleObjectProperty<>();
+
+    //Legge le miniature; null = nessuna miniatura, solo l'immagine segnaposto
+    private SearchService search;
+    private Image placeholder;
 
     public ProfileController(AuthService auth, ListingService listings) {
         this.auth = auth;
@@ -159,6 +169,11 @@ public class ProfileController {
         }
     }
 
+    //Da chiamare prima di caricare profilo.fxml (lo fa Navigator)
+    public void setSearchService(SearchService search) {
+        this.search = search;
+    }
+
     /** Task #179: what «Modifica» does with the selected listing (Navigator opens the form). */
     public void setOnEditListing(Consumer<Item> handler) {
         if (handler == null) {
@@ -174,17 +189,10 @@ public class ProfileController {
     private void initialize() {
         showUser(auth.currentUser());
 
-        titleColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(row.getValue().getTitle()));
-        priceColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
-                ItemCard.formatEuro(row.getValue().getPricePerDay())));
-        publishedColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
-                formatDate(row.getValue().getPublishedAt())));
-        listingTable.setPlaceholder(new Label(NO_LISTINGS));
-        // Columns as wide as their text, horizontal scroll bar if they do not fit.
-        Forms.fitColumnsToContent(listingTable);
-        listingTable.setRowFactory(table -> doubleClickRow());
-        deleteButton.disableProperty().bind(listingTable.getSelectionModel().selectedItemProperty().isNull());
-        editButton.disableProperty().bind(listingTable.getSelectionModel().selectedItemProperty().isNull());
+        placeholder = PublicProfileController.loadPlaceholder();
+        //Pulsanti attivi solo con una scheda selezionata
+        deleteButton.disableProperty().bind(selected.isNull());
+        editButton.disableProperty().bind(selected.isNull());
 
         reload();
     }
@@ -262,17 +270,17 @@ public class ProfileController {
      */
     @FXML
     private void onDelete() {
-        Item selected = listingTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
+        Item chosen = selected.get();
+        if (chosen == null) {
             return;
         }
         Forms.hideError(formError);
         Forms.hideError(doneLabel);
-        if (!Forms.confirm(listingTable.getScene().getWindow(), confirmDelete(selected), CANNOT_UNDO)) {
+        if (!Forms.confirm(deleteButton.getScene().getWindow(), confirmDelete(chosen), CANNOT_UNDO)) {
             return;
         }
         try {
-            listings.delete(selected);
+            listings.delete(chosen);
         } catch (ListingException refused) {
             Forms.showError(formError, refused.getMessage());
             return;
@@ -292,13 +300,13 @@ public class ProfileController {
      */
     @FXML
     private void onEdit() {
-        Item selected = listingTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
+        Item chosen = selected.get();
+        if (chosen == null) {
             return;
         }
         Forms.hideError(formError);
         Forms.hideError(doneLabel);
-        editListing.accept(selected);
+        editListing.accept(chosen);
     }
 
     /**
@@ -338,26 +346,73 @@ public class ProfileController {
         Forms.setShown(memberSinceLabel, registeredAt != null);
     }
 
-    private TableRow<Item> doubleClickRow() {
-        TableRow<Item> row = new TableRow<>();
-        row.setOnMouseClicked(click -> {
-            if (click.getButton() == MouseButton.PRIMARY && click.getClickCount() == 2 && !row.isEmpty()) {
-                itemSelected.accept(row.getItem());
+    /** One card as in the public profile, plus «Pubblicato il gg/mm/aaaa». */
+    private ItemCard card(Item item, byte[] cover) {
+        ItemCard card = new ItemCard(item, ItemCard.toImage(cover, placeholder));
+        Label published = new Label(PUBLISHED_ON + formatDate(item.getPublishedAt()));
+        published.getStyleClass().add("citta-scheda");
+        card.addAction(published);
+        card.setOnMouseClicked(click -> {
+            if (click.getButton() != MouseButton.PRIMARY) {
+                return;
+            }
+            //Un clic seleziona la scheda, due clic aprono l'annuncio
+            if (click.getClickCount() == 2) {
+                itemSelected.accept(item);
+            } else {
+                select(item);
             }
         });
-        return row;
+        return card;
+    }
+
+    /** Selects a listing (null = none) and colours the border of its card. */
+    void select(Item item) {
+        selected.set(item);
+        for (Node node : cardPane.getChildren()) {
+            ItemCard card = (ItemCard) node;
+            card.getStyleClass().remove(SELECTED_STYLE);
+            if (card.getItem() == item) {
+                card.getStyleClass().add(SELECTED_STYLE);
+            }
+        }
+    }
+
+    /** The listings shown, in the order of the cards (used by the tests). */
+    List<Item> shownListings() {
+        List<Item> shown = new ArrayList<>();
+        for (Node node : cardPane.getChildren()) {
+            shown.add(((ItemCard) node).getItem());
+        }
+        return shown;
     }
 
     private void reload() {
         Forms.hideError(formError);
+        //Dopo ogni nuova lettura nessuna scheda è selezionata
+        select(null);
+        List<Item> mine = new ArrayList<>();
+        Map<Long, byte[]> covers = new HashMap<>();
         try {
-            listingTable.getItems().setAll(listings.myListings());
+            mine = listings.myListings();
+            //Miniature lette tutte insieme, come nel profilo pubblico
+            if (search != null) {
+                covers = search.coverThumbnails(mine);
+            }
         } catch (NotLoggedInException nobody) {
-            listingTable.getItems().clear();
+            //Nessuno ha fatto l'accesso: nessuna scheda e nessun messaggio
         } catch (DatabaseUnavailableException unreachable) {
-            listingTable.getItems().clear();
+            mine = new ArrayList<>();
             Forms.showError(formError, unreachable.getMessage());
         }
+        //Una scheda per ogni annuncio, nell'ordine del servizio
+        List<ItemCard> cards = new ArrayList<>();
+        for (Item item : mine) {
+            cards.add(card(item, covers.get(item.getId())));
+        }
+        cardPane.getChildren().setAll(cards);
+        //«Non hai ancora pubblicato annunci» solo senza schede e senza errori
+        Forms.setShown(emptyLabel, mine.isEmpty() && !formError.isVisible());
     }
 
     /** The question of the confirmation window; {@link #CANNOT_UNDO} follows it. */

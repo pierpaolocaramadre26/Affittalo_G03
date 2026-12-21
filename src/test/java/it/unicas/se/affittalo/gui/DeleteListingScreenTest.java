@@ -44,7 +44,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableView;
 
 /**
  * The button «Elimina» of the tab «I miei annunci» (task #182, user story
@@ -114,7 +113,7 @@ class DeleteListingScreenTest {
         assertEquals("Elimina", delete.getText());
         assertTrue(delete.isDisable());
         onFx(() -> {
-            table().getSelectionModel().select(drill);
+            controller.select(drill);
             return null;
         });
         assertFalse(delete.isDisable());
@@ -134,7 +133,7 @@ class DeleteListingScreenTest {
 
         verify(listings, never()).delete(any());
         assertEquals(0, mainListRefreshes.get());
-        assertEquals(List.of(drill, ladder), table().getItems());
+        assertEquals(List.of(drill, ladder), controller.shownListings());
         assertFalse(doneLabel().isVisible());
         assertFalse(formError().isVisible());
     }
@@ -155,7 +154,7 @@ class DeleteListingScreenTest {
         assertTrue(doneLabel().isVisible());
         assertEquals("Annuncio eliminato", doneLabel().getText());
         assertFalse(formError().isVisible());
-        assertEquals(List.of(ladder), table().getItems());
+        assertEquals(List.of(ladder), controller.shownListings());
         assertEquals(1, mainListRefreshes.get());
     }
 
@@ -216,7 +215,7 @@ class DeleteListingScreenTest {
         assertTrue(formError().isVisible());
         assertEquals(message, formError().getText());
         assertFalse(doneLabel().isVisible());
-        assertEquals(List.of(drill, ladder), table().getItems());
+        assertEquals(List.of(drill, ladder), controller.shownListings());
         verify(listings, times(1)).myListings();
         assertEquals(0, mainListRefreshes.get());
     }
@@ -240,15 +239,11 @@ class DeleteListingScreenTest {
                 question.append(call.<String>getArgument(1)).append(' ').append(call.<String>getArgument(2));
                 return answer;
             })) {
-                table().getSelectionModel().select(item);
+                controller.select(item);
                 this.<Button>field("deleteButton").fire();
             }
             return question.toString();
         });
-    }
-
-    private TableView<Item> table() {
-        return field("listingTable");
     }
 
     private Label doneLabel() {
