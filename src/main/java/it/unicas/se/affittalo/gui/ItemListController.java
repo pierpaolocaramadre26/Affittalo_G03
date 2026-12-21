@@ -17,13 +17,11 @@ import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
-import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.SearchFilters;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
@@ -95,8 +93,6 @@ public class ItemListController {
 
     private final SearchService search;
     private final CatalogService catalog;
-    private final AuthService auth;
-    private final Consumer<Item> openAvailability;
 
     private final Map<Field, Control> searchFields = new EnumMap<>(Field.class);
 
@@ -106,12 +102,9 @@ public class ItemListController {
 
     private boolean resetting;
 
-    public ItemListController(SearchService search, CatalogService catalog, AuthService auth,
-                              Consumer<Item> openAvailability) {
+    public ItemListController(SearchService search, CatalogService catalog) {
         this.search = search;
         this.catalog = catalog;
-        this.auth = auth;
-        this.openAvailability = openAvailability;
     }
 
     public void setOnItemSelected(Consumer<Item> handler) {
@@ -176,11 +169,10 @@ public class ItemListController {
             showUnavailable(unreachable);
             return;
         }
-        Optional<User> user = auth.currentUser();
         // One card for every listing found.
         List<ItemCard> cards = new ArrayList<>();
         for (Item item : items) {
-            cards.add(card(item, covers.get(item.getId()), isOwner(user, item)));
+            cards.add(card(item, covers.get(item.getId())));
         }
         cardPane.getChildren().setAll(cards);
 
@@ -229,17 +221,9 @@ public class ItemListController {
         return search.coverThumbnails(items);
     }
 
-    private ItemCard card(Item item, byte[] cover, boolean owned) {
+    private ItemCard card(Item item, byte[] cover) {
         ItemCard card = new ItemCard(item, ItemCard.toImage(cover, placeholder));
         card.setOnItemSelected(selected -> onItemSelected(selected));
-        if (owned) {
-            Button availability = new Button(AVAILABILITY_BUTTON);
-            availability.getStyleClass().addAll("secondario", "pulsante-scheda");
-            availability.setMaxWidth(Double.MAX_VALUE);
-            availability.setOnAction(event -> openAvailability.accept(item));
-            availability.setOnMouseClicked(click -> click.consume());
-            card.addAction(availability);
-        }
         return card;
     }
 

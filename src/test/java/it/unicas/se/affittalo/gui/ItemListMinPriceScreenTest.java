@@ -14,7 +14,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -27,7 +26,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import it.unicas.se.affittalo.error.InvalidSearchException;
-import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.SearchFilters;
 import it.unicas.se.affittalo.service.SearchService;
@@ -142,9 +140,7 @@ class ItemListMinPriceScreenTest {
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of());
         when(catalog.cities()).thenReturn(List.of());
-        AuthService auth = mock(AuthService.class);
-        when(auth.currentUser()).thenReturn(Optional.empty());
-        ItemListController controller = new ItemListController(search, catalog, auth, item -> { });
+        ItemListController controller = new ItemListController(search, catalog);
         onFx(() -> Navigator.load(ItemListController.FXML_FILE, controller));
         return controller;
     }

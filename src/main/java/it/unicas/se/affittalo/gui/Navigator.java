@@ -74,9 +74,7 @@ public class Navigator {
     public void showMain() {
         ItemListController itemList = new ItemListController(
                 bootstrap.service(SearchService.class),
-                bootstrap.service(CatalogService.class),
-                bootstrap.service(AuthService.class),
-                item -> openAvailability(item));
+                bootstrap.service(CatalogService.class));
         MainController controller = new MainController(bootstrap.service(AuthService.class), itemList, this);
         scene.setRoot(load("principale.fxml", controller));
     }
@@ -196,6 +194,8 @@ public class Navigator {
         controller.setOnListingDeleted(listingDeleted);
         // Task #179: «Modifica» opens the form; after a save the profile shows «Modifiche salvate».
         controller.setOnEditListing(item -> openEdit(item, controller::listingSaved));
+        //«Disponibilità»: la stessa finestra che si apre dal dettaglio dell'annuncio
+        controller.setOnOpenAvailability(item -> openAvailability(item));
         //Miniature delle schede di «I miei annunci»
         controller.setSearchService(bootstrap.service(SearchService.class));
         Parent profile = load(ProfileController.FXML_FILE, controller);

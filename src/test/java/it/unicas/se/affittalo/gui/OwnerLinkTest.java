@@ -198,9 +198,7 @@ class OwnerLinkTest {
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of());
         when(catalog.cities()).thenReturn(List.of());
-        AuthService nobody = mock(AuthService.class);
-        when(nobody.currentUser()).thenReturn(Optional.empty());
-        ItemListController itemList = new ItemListController(search, catalog, nobody, item -> { });
+        ItemListController itemList = new ItemListController(search, catalog);
 
         AuthService auth = mock(AuthService.class);
         when(auth.currentUser()).thenReturn(Optional.of(MARIO));

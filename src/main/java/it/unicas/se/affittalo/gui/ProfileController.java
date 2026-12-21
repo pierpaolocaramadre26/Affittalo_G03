@@ -129,6 +129,9 @@ public class ProfileController {
     private Button editButton;
 
     @FXML
+    private Button availabilityButton;
+
+    @FXML
     private Button deleteButton;
 
     @FXML
@@ -144,8 +147,9 @@ public class ProfileController {
     private Consumer<Item> itemSelected = item -> { };
     private Runnable listingDeleted = () -> { };
     private Consumer<Item> editListing = item -> { };
+    private Consumer<Item> openAvailability = item -> { };
 
-    //L'annuncio scelto con un clic: «Modifica» ed «Elimina» lavorano su questo
+    //L'annuncio scelto con un clic: «Modifica», «Disponibilità» ed «Elimina» lavorano su questo
     private final ObjectProperty<Item> selected = new SimpleObjectProperty<>();
 
     //Legge le miniature; null = nessuna miniatura, solo l'immagine segnaposto
@@ -204,6 +208,17 @@ public class ProfileController {
         }
     }
 
+    /** What «Disponibilità» does with the selected listing (Navigator opens the window of the periods). */
+    public void setOnOpenAvailability(Consumer<Item> handler) {
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            openAvailability = item -> { };
+        } else {
+            openAvailability = handler;
+        }
+    }
+
     @FXML
     private void initialize() {
         showUser(auth.currentUser());
@@ -212,6 +227,7 @@ public class ProfileController {
         //Pulsanti attivi solo con una scheda selezionata
         deleteButton.disableProperty().bind(selected.isNull());
         editButton.disableProperty().bind(selected.isNull());
+        availabilityButton.disableProperty().bind(selected.isNull());
 
         reload();
     }
@@ -370,6 +386,22 @@ public class ProfileController {
         Forms.hideError(formError);
         Forms.hideError(doneLabel);
         editListing.accept(chosen);
+    }
+
+    /**
+     * «Disponibilità»: opens the availability periods of the selected listing,
+     * the same window of the button in the listing details. The periods are not shown
+     * on the cards, so the listings are not read again afterwards.
+     */
+    @FXML
+    private void onAvailability() {
+        Item chosen = selected.get();
+        if (chosen == null) {
+            return;
+        }
+        Forms.hideError(formError);
+        Forms.hideError(doneLabel);
+        openAvailability.accept(chosen);
     }
 
     /**

@@ -262,11 +262,6 @@
     -fx-text-fill: white;
 }
 
-.pulsante-scheda {
-    -fx-pref-height: 30;
-    -fx-font-size: 12px;
-}
-
 /* ---- Details of a listing (task #102) ---- */
 
 .etichetta-categoria {
