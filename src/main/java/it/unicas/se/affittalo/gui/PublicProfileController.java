@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -19,6 +20,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
@@ -34,6 +36,9 @@ import javafx.scene.layout.VBox;
  * no reviews the line is «Nessuna recensione» and no box is shown. The
  * profile opens from the owner's name in the details of a listing (task
  * #184).
+ *
+ * <p>Task #223 (user story #219) adds the photo next to the name, or the
+ * initials if the user has none. It is changed only from «Il mio profilo».
  */
 public class PublicProfileController {
 
@@ -42,7 +47,17 @@ public class PublicProfileController {
     static final String NO_LISTINGS = "Nessun annuncio pubblicato";
     static final String MEMBER_SINCE = "Iscritto dal ";
 
+    // Task #223: side of the round photo, the same as in the two FXML files.
+    static final double PHOTO_SIZE = 96;
+
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    // Task #223: the photo and, in the same place, the initials.
+    @FXML
+    private ImageView photoView;
+
+    @FXML
+    private Label initialsLabel;
 
     @FXML
     private Label nameLabel;
@@ -123,6 +138,7 @@ public class PublicProfileController {
     @FXML
     private void initialize() {
         Forms.setShown(contactButton, contact != null);
+        showPhoto(owner, photoView, initialsLabel);
         nameLabel.setText(fullName(owner));
         if (owner.getCity() == null) {
             cityLabel.setText("");
@@ -241,6 +257,35 @@ public class PublicProfileController {
             return null;
         }
         return new Image(url.toExternalForm());
+    }
+
+    /**
+     * Task #223: shows the profile photo of the user or, if there is none (or
+     * its bytes are not a readable image), the initials in its place. The
+     * photo fills the circle: what does not fit in a square is cut.
+     */
+    //Usato anche da «Il mio profilo» (ProfileController)
+    static void showPhoto(User user, ImageView photoView, Label initialsLabel) {
+        Image photo = ItemCard.toImage(user.getProfilePhoto(), null);
+        photoView.setImage(photo);
+        if (photo != null) {
+            photoView.setViewport(ItemCard.topViewport(photo.getWidth(), photo.getHeight(), PHOTO_SIZE, PHOTO_SIZE));
+        }
+        initialsLabel.setText(initials(user));
+        Forms.setShown(photoView, photo != null);
+        Forms.setShown(initialsLabel, photo == null);
+    }
+
+    /** The first letters of name and surname: Mario Rossi → «MR». */
+    static String initials(User user) {
+        return firstLetter(user.getFirstName()) + firstLetter(user.getLastName());
+    }
+
+    private static String firstLetter(String name) {
+        if (name == null || name.isBlank()) {
+            return "";
+        }
+        return name.trim().substring(0, 1).toUpperCase(Locale.ROOT);
     }
 
     static String fullName(User user) {
