@@ -191,7 +191,8 @@ public class PublicProfileController {
     }
 
     /** One review: «★★★★☆ · Laura Bianchi · 12/12/2026», then the comment if there is one. */
-    private static VBox reviewBox(Review review) {
+    //Usato anche da «Il mio profilo» (ProfileController.showMyReviews)
+    static VBox reviewBox(Review review) {
         Label heading = new Label(describeReview(review));
         heading.getStyleClass().add("etichetta");
         VBox box = new VBox(4, heading);

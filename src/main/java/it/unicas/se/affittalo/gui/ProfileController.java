@@ -2,6 +2,8 @@ package it.unicas.se.affittalo.gui;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -9,14 +11,17 @@ import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.error.NotLoggedInException;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.Review;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.ListingService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
@@ -48,6 +53,19 @@ public class ProfileController {
 
     @FXML
     private Label memberSinceLabel;
+
+    //Sezione «Le mie recensioni»: voto medio ed elenco che scorre in un'altezza fissa
+    @FXML
+    private Label ratingLabel;
+
+    @FXML
+    private ScrollPane reviewScroll;
+
+    @FXML
+    private VBox reviewList;
+
+    @FXML
+    private Label reviewError;
 
     @FXML
     private TabPane profileTabs;
@@ -196,6 +214,37 @@ public class ProfileController {
     public void showMessages(Parent chats) {
         VBox.setVgrow(chats, Priority.ALWAYS);
         messagesBox.getChildren().setAll(chats);
+    }
+
+    /**
+     * «Le mie recensioni»: the same section of the public profile (task #209),
+     * for the logged user. Navigator calls it after loading profilo.fxml.
+     */
+    public void showMyReviews(ReviewService reviews) {
+        Optional<User> user = auth.currentUser();
+        //Nessuno ha fatto l'accesso: la sezione resta vuota
+        if (user.isEmpty()) {
+            return;
+        }
+        Forms.hideError(reviewError);
+        try {
+            //Riga del voto medio, es. «4,5 ★ (12 recensioni)» o «Nessuna recensione»
+            ratingLabel.setText(reviews.ratingLineOf(user.get()));
+            //Un riquadro per recensione, dalla più recente, come nel profilo pubblico
+            List<VBox> boxes = new ArrayList<>();
+            for (Review review : reviews.reviewsOf(user.get())) {
+                boxes.add(PublicProfileController.reviewBox(review));
+            }
+            reviewList.getChildren().setAll(boxes);
+            //Senza recensioni l'area che scorre non si mostra
+            Forms.setShown(reviewScroll, !boxes.isEmpty());
+        } catch (DatabaseUnavailableException unreachable) {
+            //Database irraggiungibile: messaggio rosso nella sezione, il resto del profilo resta
+            ratingLabel.setText("");
+            reviewList.getChildren().clear();
+            Forms.setShown(reviewScroll, false);
+            Forms.showError(reviewError, unreachable.getMessage());
+        }
     }
 
     @FXML
