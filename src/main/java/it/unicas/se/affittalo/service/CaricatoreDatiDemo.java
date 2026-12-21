@@ -12,10 +12,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +37,7 @@ import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.ItemPhoto;
 import it.unicas.se.affittalo.model.Message;
+import it.unicas.se.affittalo.model.Review;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.repository.AvailabilityRepository;
 import it.unicas.se.affittalo.repository.BookingRepository;
@@ -43,6 +46,7 @@ import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.MessageRepository;
+import it.unicas.se.affittalo.repository.ReviewRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
 
@@ -63,7 +67,9 @@ import it.unicas.se.affittalo.service.PhotoFiles.CheckedPhoto;
  *       rented (task #101);</li>
  *   <li>{@code prenotazioni.csv}: requests in waiting, confirmed bookings
  *       (some already started) and concluded rentals (tasks #101, #168);</li>
- *   <li>{@code messaggi.csv}: a few chats between demo users (task #168).</li>
+ *   <li>{@code messaggi.csv}: a few chats between demo users (task #168);</li>
+ *   <li>{@code recensioni.csv}: reviews of concluded rentals, so a few public
+ *       profiles already show an average rating and some reviews.</li>
  * </ol>
  *
  * <h2>Photos (task #140)</h2>
@@ -153,12 +159,14 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     private final BookingRepository bookings;
     private final ItemPhotoRepository photos;
     private final MessageRepository messages;
+    private final ReviewRepository reviews;
     private final PasswordEncoder passwordEncoder;
 
     public CaricatoreDatiDemo(CityRepository cities, CategoryRepository categories, UserRepository users,
                               ItemRepository items, AvailabilityRepository availabilities,
                               BookingRepository bookings, ItemPhotoRepository photos,
-                              MessageRepository messages, PasswordEncoder passwordEncoder) {
+                              MessageRepository messages, ReviewRepository reviews,
+                              PasswordEncoder passwordEncoder) {
         this.cities = cities;
         this.categories = categories;
         this.users = users;
@@ -167,6 +175,7 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         this.bookings = bookings;
         this.photos = photos;
         this.messages = messages;
+        this.reviews = reviews;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -225,8 +234,11 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         Map<String, User> userByEmail = loadUsers(cityByKey);
         Map<String, Item> itemByTitle = loadItems(cityByKey, categoryByName, photoOfCategory, userByEmail);
         Map<Item, List<Availability>> periodsByItem = loadAvailabilities(itemByTitle, today);
-        int bookingCount = loadBookings(itemByTitle, userByEmail, periodsByItem, today);
+        //Noleggi conclusi indicati con oggetto e noleggiatore: servono alle recensioni
+        Map<String, Booking> concludedByKey = new HashMap<>();
+        int bookingCount = loadBookings(itemByTitle, userByEmail, periodsByItem, today, concludedByKey);
         int messageCount = loadMessages(userByEmail, now);
+        int reviewCount = loadReviews(concludedByKey, userByEmail);
 
         long millis = (System.nanoTime() - start) / 1_000_000;
         // The periods of all the items together.
@@ -236,11 +248,11 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
         }
         LOG.info("Dati dimostrativi caricati in {} ms: {} comuni, {} categorie, {} utenti, {} oggetti, "
                         + "{} foto, {} periodi di disponibilità, {} prenotazioni ({} in attesa, {} confermate, "
-                        + "{} concluse), {} messaggi",
+                        + "{} concluse), {} messaggi, {} recensioni",
                 millis, cityByKey.size(), categoryByName.size(), userByEmail.size(), itemByTitle.size(),
                 photos.count(), periodCount, bookingCount, bookings.countByStatus(BookingStatus.PENDING),
                 bookings.countByStatus(BookingStatus.CONFIRMED), bookings.countByStatus(BookingStatus.COMPLETED),
-                messageCount);
+                messageCount, reviewCount);
         return true;
     }
 
@@ -467,10 +479,13 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
      * be paid, so "si" on a PENDING line is an error in the file, and "no" on
      * a COMPLETED line too.
      *
+     * @param concludedByKey filled here: the concluded rentals, by item title
+     *        and renter email ({@link #rentalKey}), for {@code recensioni.csv}
      * @return the number of bookings saved
      */
     private int loadBookings(Map<String, Item> itemByTitle, Map<String, User> userByEmail,
-                             Map<Item, List<Availability>> periodsByItem, LocalDate today) {
+                             Map<Item, List<Availability>> periodsByItem, LocalDate today,
+                             Map<String, Booking> concludedByKey) {
         // The bookings that occupy the item: confirmed (also started) and concluded.
         Map<Item, List<Booking>> occupiedByItem = new HashMap<>();
         // The requests in waiting, checked at the end against the confirmed
@@ -544,6 +559,12 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
                         throw row.error("una prenotazione conclusa deve finire prima di oggi");
                     }
                     booking.complete();
+                    //La recensione indica il noleggio con oggetto e noleggiatore, quindi la coppia deve essere unica
+                    String key = rentalKey(row.get(0), renter.getEmail());
+                    if (concludedByKey.put(key, booking) != null) {
+                        throw row.error("noleggio concluso ripetuto per lo stesso oggetto e noleggiatore "
+                                + "(le recensioni lo indicano con oggetto e noleggiatore)");
+                    }
                 }
             }
             toSave.add(booking);
@@ -618,6 +639,65 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
     }
 
     /**
+     * recensioni.csv: titolo_oggetto;email_noleggiatore;email_autore;voto;commento.
+     *
+     * <p>Each line is one review of a concluded rental of prenotazioni.csv,
+     * found by item title and renter. The same rules as {@link ReviewService}:
+     * only a concluded rental, the author is one of its two sides (the
+     * recipient is the other one), one review per author and rental, rating
+     * from 1 to 5, comment optional. The comment cannot contain ';'.
+     *
+     * <p>The review gets the evening of the last day of the rental as its
+     * date: always before today, because a concluded rental ended before today.
+     *
+     * @return the number of reviews saved
+     */
+    private int loadReviews(Map<String, Booking> concludedByKey, Map<String, User> userByEmail) {
+        List<Review> toSave = new ArrayList<>();
+        //Coppie noleggio-autore già lette: una sola recensione per autore e noleggio
+        Set<String> written = new HashSet<>();
+        for (Row row : read("recensioni.csv", 5)) {
+            //Il noleggio deve essere tra quelli conclusi
+            Booking booking = row.lookup(concludedByKey, rentalKey(row.get(0), row.get(1)), "noleggio concluso");
+            User author = row.lookup(userByEmail, row.get(2).toLowerCase(Locale.ROOT), "autore");
+            User renter = booking.getRenter();
+            User owner = booking.getItem().getOwner();
+
+            //Il destinatario è l'altra parte del noleggio
+            User recipient;
+            if (author.getEmail().equals(renter.getEmail())) {
+                recipient = owner;
+            } else if (author.getEmail().equals(owner.getEmail())) {
+                recipient = renter;
+            } else {
+                throw row.error("l'autore non è né il noleggiatore né il proprietario dell'oggetto");
+            }
+
+            if (!written.add(rentalKey(row.get(0), row.get(1)) + "|" + author.getEmail())) {
+                throw row.error("recensione ripetuta: lo stesso autore ha già recensito questo noleggio");
+            }
+
+            int rating;
+            try {
+                rating = Integer.parseInt(row.get(3));
+            } catch (NumberFormatException notANumber) {
+                throw row.error("voto non valido: \"" + row.get(3) + "\"");
+            }
+
+            //La sera dell'ultimo giorno del noleggio
+            LocalDateTime createdAt = booking.getEndDate().atTime(20, 0);
+            try {
+                //Il costruttore controlla voto (1-5) e lunghezza del commento
+                toSave.add(new Review(booking, author, recipient, rating, row.get(4), createdAt));
+            } catch (IllegalArgumentException wrong) {
+                throw row.error(wrong.getMessage());
+            }
+        }
+        reviews.saveAll(toSave);
+        return toSave.size();
+    }
+
+    /**
      * Two periods overlap if they share at least one day. Both ends are
      * included, so 1–5 and 5–9 overlap (day 5), while 1–5 and 6–9 do not.
      */
@@ -631,6 +711,11 @@ public class CaricatoreDatiDemo implements ApplicationRunner {
 
     private static String itemKey(String title) {
         return title.trim().toLowerCase(Locale.ROOT);
+    }
+
+    //Chiave di un noleggio concluso: titolo dell'oggetto e email del noleggiatore
+    private static String rentalKey(String title, String renterEmail) {
+        return itemKey(title) + "|" + renterEmail.trim().toLowerCase(Locale.ROOT);
     }
 
     /**

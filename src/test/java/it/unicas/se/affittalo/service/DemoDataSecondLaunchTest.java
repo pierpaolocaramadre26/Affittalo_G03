@@ -26,6 +26,7 @@ import it.unicas.se.affittalo.repository.CityRepository;
 import it.unicas.se.affittalo.repository.ItemPhotoRepository;
 import it.unicas.se.affittalo.repository.ItemRepository;
 import it.unicas.se.affittalo.repository.MessageRepository;
+import it.unicas.se.affittalo.repository.ReviewRepository;
 import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
@@ -124,6 +125,8 @@ class DemoDataSecondLaunchTest {
     void loaderOnlyLooksAtTheUsersTable() {
         app = PersistenceBootstrap.start(args);
         // Bookings, periods and photos first: they point to the items (foreign keys, tasks #101 and #140).
+        //Prima le recensioni: puntano alle prenotazioni
+        app.service(ReviewRepository.class).deleteAllInBatch();
         app.service(BookingRepository.class).deleteAllInBatch();
         app.service(ItemPhotoRepository.class).deleteAllInBatch();
         app.service(AvailabilityRepository.class).deleteAllInBatch();
