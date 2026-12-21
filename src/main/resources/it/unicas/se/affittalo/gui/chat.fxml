@@ -24,12 +24,13 @@
 
     <Label fx:id="titleLabel" styleClass="titolo-pagina" wrapText="true"/>
 
-    <ListView fx:id="messageList" VBox.vgrow="ALWAYS"/>
+    <ListView fx:id="messageList" styleClass="lista-chat" VBox.vgrow="ALWAYS"/>
 
-    <TextArea fx:id="messageField" wrapText="true" prefRowCount="3" promptText="Scrivi un messaggio"/>
-
-    <HBox alignment="CENTER_RIGHT">
-        <Button fx:id="sendButton" text="Invia" styleClass="primario" onAction="#onSend"/>
+    <!-- Task #216: the field and «Invia» side by side, as in the usual chat apps. -->
+    <HBox styleClass="barra-invio">
+        <TextArea fx:id="messageField" wrapText="true" prefRowCount="2" promptText="Scrivi un messaggio"
+                  HBox.hgrow="ALWAYS"/>
+        <Button fx:id="sendButton" text="Invia" styleClass="primario" minWidth="-Infinity" onAction="#onSend"/>
     </HBox>
 
     <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>

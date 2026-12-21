@@ -517,3 +517,217 @@
     -fx-background-radius: 10;
     -fx-padding: 10 12 10 12;
 }
+
+/* ======================================================================
+   Task #216 (user story #163): profile, chat, requests, availability and
+   administration, with the same colours and shapes as task #215.
+   ====================================================================== */
+
+/* A destructive action: the same shape as «secondario», in a soft red. */
+.button.pericolo {
+    -fx-text-fill: -colore-errore;
+    -fx-border-color: #f1c9c6;
+}
+
+.button.pericolo:hover {
+    -fx-background-color: #fdecea;
+    -fx-border-color: -colore-errore;
+}
+
+/* ---- Profile: header on fewer lines, avatar with a ring ---- */
+
+.riga-dati-profilo {
+    -fx-spacing: 14;
+}
+
+.avatar {
+    -fx-border-color: -colore-accento;
+    -fx-border-width: 3;
+    -fx-border-radius: 48;
+    -fx-border-insets: -5;
+}
+
+/* ---- Tabs: a plain bar, the selected tab underlined ---- */
+
+.tab-pane > .tab-header-area {
+    -fx-padding: 0 0 6 0;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent -colore-bordo transparent;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-font-size: 13px;
+}
+
+.tab-pane .tab:selected {
+    -fx-border-color: transparent transparent -colore-blu transparent;
+    -fx-border-width: 0 0 3 0;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: -colore-primario;
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+/* ---- Tables: light header, taller rows, the selection in light blue ---- */
+
+.table-view {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 10;
+    -fx-padding: 1;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 10 10 0 0;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -colore-bordo transparent;
+    -fx-size: 36;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -colore-testo-tenue;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-alignment: center-left;
+    -fx-padding: 0 0 0 4;
+}
+
+.table-row-cell {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #eef1f6 transparent;
+    -fx-cell-size: 38;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #f7f9fc;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -colore-blu-chiaro;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: -colore-primario;
+}
+
+.table-row-cell .table-cell {
+    -fx-text-fill: -colore-testo;
+    -fx-border-color: transparent;
+    -fx-padding: 0 8 0 8;
+    -fx-alignment: center-left;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: -colore-testo-tenue;
+}
+
+/* The status of a booking as a coloured pill (StatusCell). */
+.stato {
+    -fx-background-radius: 20;
+    -fx-padding: 2 10 2 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.stato-pending {
+    -fx-background-color: #eef1f6;
+    -fx-text-fill: #4a5570;
+}
+
+.stato-confirmed, .stato-in-progress {
+    -fx-background-color: -colore-blu-chiaro;
+    -fx-text-fill: -colore-primario;
+}
+
+.stato-completed {
+    -fx-background-color: -colore-accento-chiaro;
+    -fx-text-fill: -colore-accento-scuro;
+}
+
+.stato-rejected, .stato-cancelled {
+    -fx-background-color: #f2f2f2;
+    -fx-text-fill: #7d7d7d;
+}
+
+/* ---- Chat: the messages as bubbles, mine on the right in navy ---- */
+
+.lista-chat {
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 12;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 12;
+    -fx-padding: 6;
+}
+
+.lista-chat .list-cell,
+.lista-chat .list-cell:filled:selected,
+.lista-chat .list-cell:filled:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 4 6 4 6;
+}
+
+.bolla {
+    -fx-background-radius: 14;
+    -fx-padding: 8 12 8 12;
+}
+
+.bolla-altrui {
+    -fx-background-color: white;
+    -fx-border-color: -colore-bordo;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14 14 14 4;
+}
+
+.bolla-mia {
+    -fx-background-color: -colore-primario;
+    -fx-background-radius: 14 14 4 14;
+}
+
+.intestazione-messaggio {
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-text-fill: -colore-testo-tenue;
+}
+
+.bolla-mia .intestazione-messaggio {
+    -fx-text-fill: #b9c4dc;
+}
+
+.bolla-mia .testo-messaggio {
+    -fx-text-fill: white;
+}
+
+.barra-invio {
+    -fx-spacing: 10;
+    -fx-alignment: bottom-right;
+}
+
+/* ---- Availability: the new period grouped in a grey band ---- */
+
+.gruppo-modulo {
+    -fx-background-color: -colore-sfondo;
+    -fx-background-radius: 10;
+    -fx-padding: 12 14 12 14;
+    -fx-spacing: 6;
+}
