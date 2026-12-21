@@ -6,6 +6,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Collection;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
@@ -16,7 +17,9 @@ import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.input.MouseButton;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
@@ -238,6 +241,23 @@ final class Forms {
             }
         }
         return Font.getDefault().getFamily();
+    }
+
+    /**
+     * A double click on a full row of the table runs the action with the
+     * object of that row; a single click or an empty row does nothing.
+     */
+    static <S> void onDoubleClick(TableView<S> table, Consumer<S> action) {
+        table.setRowFactory(view -> {
+            TableRow<S> row = new TableRow<>();
+            row.setOnMouseClicked(click -> {
+                //Solo il doppio clic con il tasto sinistro su una riga non vuota
+                if (click.getButton() == MouseButton.PRIMARY && click.getClickCount() == 2 && !row.isEmpty()) {
+                    action.accept(row.getItem());
+                }
+            });
+            return row;
+        });
     }
 
     static void clearInvalid(Collection<? extends Control> fields) {

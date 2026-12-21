@@ -194,6 +194,11 @@
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 10, 0, 0, 2);
 }
 
+.scheda-annuncio.scheda-selezionata {
+    -fx-border-color: -colore-primario;
+    -fx-border-width: 3;
+}
+
 .scheda-annuncio:hover {
     -fx-border-color: -colore-primario;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 18, 0, 0, 6);

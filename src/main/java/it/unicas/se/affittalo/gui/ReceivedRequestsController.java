@@ -2,10 +2,12 @@ package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.error.BookingException;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
 import it.unicas.se.affittalo.model.Booking;
+import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.ReviewService;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -95,9 +97,20 @@ public class ReceivedRequestsController {
     private final BookingService booking;
     private final ReviewService reviews;
 
+    private Consumer<Item> itemSelected = item -> { };
+
     public ReceivedRequestsController(BookingService booking, ReviewService reviews) {
         this.booking = booking;
         this.reviews = reviews;
+    }
+
+    //Cosa fa il doppio clic su una richiesta: Navigator apre l'articolo
+    public void setOnItemSelected(Consumer<Item> handler) {
+        if (handler == null) {
+            itemSelected = item -> { };
+        } else {
+            itemSelected = handler;
+        }
     }
 
     @FXML
@@ -119,6 +132,8 @@ public class ReceivedRequestsController {
                 MyRequestsController.describePaymentToOwner(row.getValue())));
         requestTable.setPlaceholder(new Label(NO_REQUESTS));
         Forms.fitColumnsToContent(requestTable);
+        //Doppio clic su una richiesta: si apre l'articolo richiesto
+        Forms.onDoubleClick(requestTable, row -> itemSelected.accept(row.getItem()));
 
         // The buttons follow the selected row; after a reload nothing is
         // selected, so they are disabled again until the user picks a row.

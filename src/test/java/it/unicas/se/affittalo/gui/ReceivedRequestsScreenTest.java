@@ -3,6 +3,7 @@ package it.unicas.se.affittalo.gui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -19,6 +20,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +42,10 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 
 /**
  * The tab «Richieste ricevute» (task #176, user story #151), loaded from
@@ -295,6 +300,29 @@ class ReceivedRequestsScreenTest {
         assertEquals("Non hai ricevuto richieste", ((Label) table(controller).getPlaceholder()).getText());
     }
 
+    @Test
+    @DisplayName("a double click on a request opens its item; a single click does nothing")
+    void doubleClickOpensTheItem() throws Exception {
+        Booking request = pending();
+        AtomicReference<Item> opened = new AtomicReference<>();
+        ReceivedRequestsController controller = screen(service(List.of(request)));
+        controller.setOnItemSelected(item -> opened.set(item));
+
+        //Un clic: solo selezione, nessun articolo aperto
+        onFx(() -> {
+            firstRow(table(controller)).fireEvent(click(1));
+            return null;
+        });
+        assertNull(opened.get());
+
+        //Doppio clic: si apre l'articolo della richiesta
+        onFx(() -> {
+            firstRow(table(controller)).fireEvent(click(2));
+            return null;
+        });
+        assertSame(request.getItem(), opened.get());
+    }
+
     private static BookingService service(List<Booking> received) {
         BookingService service = mock(BookingService.class);
         when(service.receivedRequests()).thenReturn(received);
@@ -374,5 +402,18 @@ class ReceivedRequestsScreenTest {
             titles.add(column.getText());
         }
         return titles;
+    }
+
+    //La prima riga della tabella, creata come la crea JavaFX
+    private static TableRow<Booking> firstRow(TableView<Booking> table) {
+        TableRow<Booking> row = table.getRowFactory().call(table);
+        row.updateTableView(table);
+        row.updateIndex(0);
+        return row;
+    }
+
+    private static MouseEvent click(int count) {
+        return new MouseEvent(MouseEvent.MOUSE_CLICKED, 10, 10, 10, 10, MouseButton.PRIMARY, count,
+                false, false, false, false, true, false, false, true, false, true, null);
     }
 }

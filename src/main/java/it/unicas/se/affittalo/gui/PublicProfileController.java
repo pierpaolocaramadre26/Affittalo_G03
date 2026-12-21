@@ -234,7 +234,8 @@ public class PublicProfileController {
         return card;
     }
 
-    private static Image loadPlaceholder() {
+    //Usato anche da «I miei annunci» di ProfileController
+    static Image loadPlaceholder() {
         URL url = PublicProfileController.class.getResource(ItemListController.PLACEHOLDER_IMAGE);
         if (url == null) {
             return null;

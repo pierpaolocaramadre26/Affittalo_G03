@@ -6,10 +6,10 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -46,16 +46,16 @@
         <TabPane fx:id="profileTabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
             <Tab fx:id="myListingsTab" text="I miei annunci">
                 <VBox spacing="12">
-                    <TableView fx:id="listingTable" VBox.vgrow="ALWAYS">
-                        <columnResizePolicy>
-                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-                        </columnResizePolicy>
-                        <columns>
-                            <TableColumn fx:id="titleColumn" text="Titolo" sortable="false"/>
-                            <TableColumn fx:id="priceColumn" text="Prezzo al giorno" sortable="false"/>
-                            <TableColumn fx:id="publishedColumn" text="Data di pubblicazione" sortable="false"/>
-                        </columns>
-                    </TableView>
+                    <!-- The listings as cards with the thumbnail, like «Annunci attivi»
+                         of the public profile. They scroll inside the tab. -->
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="sfondo-trasparente"
+                                VBox.vgrow="ALWAYS">
+                        <StackPane>
+                            <FlowPane fx:id="cardPane" styleClass="griglia-annunci" hgap="16" vgap="16"/>
+                            <Label fx:id="emptyLabel" text="Non hai ancora pubblicato annunci" styleClass="segnaposto"
+                                   visible="false" managed="false"/>
+                        </StackPane>
+                    </ScrollPane>
                     <HBox spacing="10" minHeight="-Infinity">
                         <Pane HBox.hgrow="ALWAYS"/>
                         <Button fx:id="editButton" text="Modifica" styleClass="secondario" onAction="#onEdit"/>

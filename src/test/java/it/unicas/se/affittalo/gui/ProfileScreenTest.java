@@ -66,8 +66,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
@@ -140,39 +138,44 @@ class ProfileScreenTest {
     }
 
     @Test
-    @DisplayName("criterion 4: title, price per day in euro and publication date, in the order of the service")
+    @DisplayName("criterion 4: one card per listing with title, price per day and publication date, in the order of the service")
     void myListings() throws Exception {
         Item ladder = item(2L, "Scala", "5.00", LocalDateTime.of(2026, 12, 1, 10, 0));
         Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
-        TableView<Item> table = table(open(listingsReturning(List.of(ladder, drill))));
+        List<ItemCard> cards = cards(open(listingsReturning(List.of(ladder, drill))));
 
-        assertEquals(List.of(ladder, drill), table.getItems());
-        assertEquals(List.of("Titolo", "Prezzo al giorno", "Data di pubblicazione"),
-                columnTitles(table));
-        assertEquals(List.of("Scala", ItemCard.formatEuro(new BigDecimal("5.00")), "01/12/2026"), row(table, 0));
-        assertEquals(List.of("Trapano", ItemCard.formatEuro(new BigDecimal("8.50")), "03/11/2026"), row(table, 1));
+        //Le stesse schede con miniatura di «Annunci attivi», nell'ordine del servizio
+        assertEquals(2, cards.size());
+        assertSame(ladder, cards.get(0).getItem());
+        assertSame(drill, cards.get(1).getItem());
+        assertEquals(List.of("Scala", ItemCard.formatPricePerDay(new BigDecimal("5.00")), "Cassino (FR)",
+                "Pubblicato il 01/12/2026"), texts(cards.get(0)));
+        assertEquals(List.of("Trapano", ItemCard.formatPricePerDay(new BigDecimal("8.50")), "Cassino (FR)",
+                "Pubblicato il 03/11/2026"), texts(cards.get(1)));
     }
 
     @Test
-    @DisplayName("criterion 5: a double click on a row opens that listing; a single click or an empty row does nothing")
+    @DisplayName("criterion 5: a double click on a card opens that listing; a single click only selects it")
     void doubleClickOpensTheListing() throws Exception {
         Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
         AtomicReference<Item> opened = new AtomicReference<>();
         Parent view = open(listingsReturning(List.of(drill)), () -> { }, item -> opened.set(item));
-        TableView<Item> table = table(view);
+        ItemCard card = cards(view).get(0);
+        Button edit = (Button) ((Parent) tabs(view).getTabs().get(0).getContent()).lookup("#editButton");
+        assertTrue(edit.isDisabled());
 
-        TableRow<Item> filled = onFx(() -> rowAt(table, 0));
-        TableRow<Item> empty = onFx(() -> rowAt(table, 5));
-
+        //Un clic: la scheda è selezionata (bordo colorato) e «Modifica» si attiva
         onFx(() -> {
-            filled.fireEvent(click(1));
-            empty.fireEvent(click(2));
+            card.fireEvent(click(1));
             return null;
         });
         assertNull(opened.get());
+        assertTrue(card.getStyleClass().contains(ProfileController.SELECTED_STYLE));
+        assertFalse(edit.isDisabled());
 
+        //Doppio clic: si apre l'annuncio
         onFx(() -> {
-            filled.fireEvent(click(2));
+            card.fireEvent(click(2));
             return null;
         });
         assertSame(drill, opened.get());
@@ -181,10 +184,11 @@ class ProfileScreenTest {
     @Test
     @DisplayName("criterion 6: no listing → «Non hai ancora pubblicato annunci»")
     void emptyMessage() throws Exception {
-        TableView<Item> table = table(open(listingsReturning(List.of())));
+        Parent view = open(listingsReturning(List.of()));
 
-        assertTrue(table.getItems().isEmpty());
-        assertEquals("Non hai ancora pubblicato annunci", ((Label) table.getPlaceholder()).getText());
+        assertTrue(cards(view).isEmpty());
+        assertTrue(emptyLabel(view).isVisible());
+        assertEquals("Non hai ancora pubblicato annunci", emptyLabel(view).getText());
     }
 
     @Test
@@ -205,7 +209,7 @@ class ProfileScreenTest {
     }
 
     @Test
-    @DisplayName("database not reachable: the usual message and an empty table")
+    @DisplayName("database not reachable: the usual message and no card")
     void databaseDown() throws Exception {
         ListingService listings = mock(ListingService.class);
         when(listings.myListings())
@@ -215,11 +219,12 @@ class ProfileScreenTest {
         Label error = label(view, "formError");
         assertTrue(error.isVisible());
         assertEquals(DatabaseUnavailableException.MESSAGE, error.getText());
-        assertTrue(table(view).getItems().isEmpty());
+        assertTrue(cards(view).isEmpty());
+        assertFalse(emptyLabel(view).isVisible());
     }
 
     @Test
-    @DisplayName("nobody logged in: no crash, empty header and table, no error message")
+    @DisplayName("nobody logged in: no crash, empty header, no card, no error message")
     void nobodyLoggedIn() throws Exception {
         AuthService auth = mock(AuthService.class);
         when(auth.currentUser()).thenReturn(Optional.empty());
@@ -230,7 +235,7 @@ class ProfileScreenTest {
         assertEquals("", label(view, "nameLabel").getText());
         assertFalse(label(view, "memberSinceLabel").isVisible());
         assertFalse(label(view, "formError").isVisible());
-        assertTrue(table(view).getItems().isEmpty());
+        assertTrue(cards(view).isEmpty());
     }
 
     // ============================================ the main window (task #172)
@@ -555,36 +560,32 @@ class ProfileScreenTest {
         return tabs;
     }
 
-    @SuppressWarnings("unchecked")
-    private static TableView<Item> table(Parent view) {
-        Parent content = (Parent) tabs(view).getTabs().get(0).getContent();
-        TableView<Item> table = (TableView<Item>) content.lookup("#listingTable");
-        assertNotNull(table, "No table in «I miei annunci»");
-        return table;
-    }
-
-    /** The titles of the columns, from left to right. */
-    private static List<String> columnTitles(TableView<Item> table) {
-        List<String> titles = new ArrayList<>();
-        for (TableColumn<Item, ?> column : table.getColumns()) {
-            titles.add(column.getText());
+    /** The cards of «I miei annunci»: tab → ScrollPane → StackPane → FlowPane. */
+    private static List<ItemCard> cards(Parent view) {
+        VBox tab = (VBox) tabs(view).getTabs().get(0).getContent();
+        ScrollPane scroll = (ScrollPane) tab.getChildren().get(0);
+        Pane pane = (Pane) ((StackPane) scroll.getContent()).getChildren().get(0);
+        List<ItemCard> cards = new ArrayList<>();
+        for (Node node : pane.getChildren()) {
+            cards.add((ItemCard) node);
         }
-        return titles;
+        return cards;
     }
 
-    private static List<Object> row(TableView<Item> table, int index) {
-        List<Object> cells = new ArrayList<>();
-        for (TableColumn<Item, ?> column : table.getColumns()) {
-            cells.add(column.getCellObservableValue(index).getValue());
+    /** «Non hai ancora pubblicato annunci», next to the cards in the StackPane. */
+    private static Label emptyLabel(Parent view) {
+        VBox tab = (VBox) tabs(view).getTabs().get(0).getContent();
+        ScrollPane scroll = (ScrollPane) tab.getChildren().get(0);
+        return (Label) ((StackPane) scroll.getContent()).getChildren().get(1);
+    }
+
+    /** The texts written on a card, from top to bottom. */
+    private static List<String> texts(ItemCard card) {
+        List<String> texts = new ArrayList<>();
+        for (Node node : ((VBox) card.getChildren().get(1)).getChildren()) {
+            texts.add(((Label) node).getText());
         }
-        return cells;
-    }
-
-    private static TableRow<Item> rowAt(TableView<Item> table, int index) {
-        TableRow<Item> row = table.getRowFactory().call(table);
-        row.updateTableView(table);
-        row.updateIndex(index);
-        return row;
+        return texts;
     }
 
     private static MouseEvent click(int count) {
