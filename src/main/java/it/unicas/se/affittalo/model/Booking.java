@@ -269,6 +269,25 @@ public class Booking {
     }
 
     /**
+     * The booking is cancelled («Annullata») because an administrator deleted
+     * its listing (task #211, user story #161, criterion 8).
+     *
+     * <p>Only a request still waiting or a rental confirmed can be cancelled.
+     * Whether the confirmed rental has already started is up to the caller,
+     * because the entity does not read the clock: the service cancels only
+     * the ones that start after today, and leaves the others as they are.
+     *
+     * @throws IllegalStateException if the booking is not PENDING or CONFIRMED
+     */
+    public void cancel() {
+        if (status != BookingStatus.PENDING && status != BookingStatus.CONFIRMED) {
+            throw new IllegalStateException("only a PENDING or CONFIRMED booking can be cancelled, this one is "
+                    + status);
+        }
+        this.status = BookingStatus.CANCELLED;
+    }
+
+    /**
      * The rental is concluded: the booking goes to COMPLETED («Conclusa»).
      *
      * <p>Only a rental that was confirmed (CONFIRMED, or IN_PROGRESS when a

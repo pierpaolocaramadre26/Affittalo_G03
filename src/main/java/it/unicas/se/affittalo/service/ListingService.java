@@ -2,6 +2,8 @@ package it.unicas.se.affittalo.service;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -80,6 +82,13 @@ public class ListingService {
      */
     public static final String DELETED = "Annuncio eliminato";
 
+    /**
+     * Who may see every listing (task #211, user story #161): «Amministrazione»
+     * is shown only to administrators, so this message means the check was
+     * reached by another path.
+     */
+    public static final String ADMINISTRATORS_ONLY = "Solo un amministratore può vedere tutti gli annunci";
+
     /** The edit of a listing (task #177, user story #158): the exact words of criterion 8. */
     public static final String NOT_YOUR_LISTING_TO_EDIT = "Puoi modificare solo i tuoi annunci";
 
@@ -113,6 +122,9 @@ public class ListingService {
     private final AuthService auth;
     private final TransactionTemplate transaction;
 
+    /** Gives "today" to the deletion by an administrator; the tests pass a fixed one. */
+    private final Clock clock;
+
     /**
      * Constructor injection, as in the other services. The
      * {@link PlatformTransactionManager} is the object that Spring Boot already
@@ -122,6 +134,13 @@ public class ListingService {
     public ListingService(ItemRepository items, ItemPhotoRepository photos, CategoryRepository categories,
                           CityRepository cities, BookingRepository bookings, AuthService auth,
                           PlatformTransactionManager transactionManager) {
+        this(items, photos, categories, cities, bookings, auth, transactionManager, Clock.systemDefaultZone());
+    }
+
+    /** As the constructor above, with the clock that says which rentals have not started yet (task #211). */
+    public ListingService(ItemRepository items, ItemPhotoRepository photos, CategoryRepository categories,
+                          CityRepository cities, BookingRepository bookings, AuthService auth,
+                          PlatformTransactionManager transactionManager, Clock clock) {
         this.items = items;
         this.photos = photos;
         this.categories = categories;
@@ -129,6 +148,7 @@ public class ListingService {
         this.bookings = bookings;
         this.auth = auth;
         this.transaction = new TransactionTemplate(transactionManager);
+        this.clock = clock;
     }
 
     /**
@@ -484,6 +504,30 @@ public class ListingService {
     }
 
     /**
+     * Every listing of the platform for «Amministrazione» (task #211, user
+     * story #161, criterion 4): the items of all the owners that are not
+     * deleted, the most recent first, and on the same date the highest id
+     * first, as in the list of listings. Suspended items are included too:
+     * the administrator must be able to remove them as well.
+     *
+     * @return the items not in {@link ItemStatus#DELETED}; empty if there are none
+     * @throws ListingException             with {@link #ADMINISTRATORS_ONLY} if nobody is
+     *                                      logged in or the user is not an administrator
+     * @throws DatabaseUnavailableException if the database does not answer
+     */
+    public List<Item> allListings() throws ListingException {
+        User user = auth.currentUser().orElse(null);
+        if (user == null || !user.isAdministrator()) {
+            throw new ListingException(ADMINISTRATORS_ONLY);
+        }
+        try {
+            return items.findByStatusNotOrderByPublishedAtDescIdDesc(ItemStatus.DELETED);
+        } catch (DataAccessException unreachable) {
+            throw new DatabaseUnavailableException(unreachable);
+        }
+    }
+
+    /**
      * Deletes a listing of the logged-in user (task #180, user story #159).
      *
      * <p>The steps:
@@ -507,6 +551,15 @@ public class ListingService {
      * <p>No row is removed: the bookings stay in the database, so the renters
      * still see their requests in «Richieste inviate».
      *
+     * <h2>An administrator (task #211, user story #161, criteria 7 and 8)</h2>
+     * <p>An administrator can delete any listing, so steps 2 and 3 are
+     * skipped: neither the owner nor the confirmed rentals stop him. The
+     * requests are not rejected but cancelled, because the owner did not
+     * decide anything: the PENDING requests and the CONFIRMED rentals that
+     * start after today go to CANCELLED («Annullata»). A rental already
+     * started, IN_PROGRESS or concluded is left as it is: it really took
+     * place. Everything is still saved in the same transaction.
+     *
      * @param item the listing to delete
      * @return the item as saved, in {@link ItemStatus#DELETED}
      * @throws ListingException             with {@link #NOT_YOUR_LISTING} or {@link #CONFIRMED_RENTALS}
@@ -520,6 +573,8 @@ public class ListingService {
         if (item == null || item.getId() == null) {
             throw new ListingException(NOT_YOUR_LISTING);
         }
+        boolean administrator = owner.isAdministrator();
+        LocalDate today = LocalDate.now(clock);
         try {
             return transaction.execute(status -> {
                 // The listing as it is now in the database: gone or deleted means refused.
@@ -527,18 +582,35 @@ public class ListingService {
                 if (current == null || current.isDeleted()) {
                     throw new NotAllowed(NOT_YOUR_LISTING);
                 }
-                if (!isOwner(owner, current)) {
-                    throw new NotAllowed(NOT_YOUR_LISTING);
-                }
-                if (bookings.existsByItemIdAndStatusIn(current.getId(), STATUSES_BLOCKING_DELETION)) {
-                    throw new NotAllowed(CONFIRMED_RENTALS);
+                if (!administrator) {
+                    if (!isOwner(owner, current)) {
+                        throw new NotAllowed(NOT_YOUR_LISTING);
+                    }
+                    if (bookings.existsByItemIdAndStatusIn(current.getId(), STATUSES_BLOCKING_DELETION)) {
+                        throw new NotAllowed(CONFIRMED_RENTALS);
+                    }
                 }
                 current.delete();
+                List<Booking> changed = new ArrayList<>();
                 List<Booking> pending = bookings.findByItemIdAndStatus(current.getId(), BookingStatus.PENDING);
                 for (Booking booking : pending) {
-                    booking.reject();
+                    if (administrator) {
+                        booking.cancel();
+                    } else {
+                        booking.reject();
+                    }
+                    changed.add(booking);
                 }
-                bookings.saveAll(pending);
+                if (administrator) {
+                    // Only the rentals that start after today: from today on the item may already be out.
+                    List<Booking> notStarted = bookings.findByItemIdAndStatusAndStartDateAfter(
+                            current.getId(), BookingStatus.CONFIRMED, today);
+                    for (Booking booking : notStarted) {
+                        booking.cancel();
+                        changed.add(booking);
+                    }
+                }
+                bookings.saveAll(changed);
                 Item saved = items.save(current);
                 // flush sends the UPDATEs now, inside the try: a failure
                 // surfaces here and rolls back both the item and the requests.

@@ -46,6 +46,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     //Le prenotazioni di un oggetto in un solo stato (es. le PENDING da rifiutare quando l'annuncio viene eliminato)
     List<Booking> findByItemIdAndStatus(Long itemId, BookingStatus status);
 
+    /**
+     * The bookings of an item in one status that start after the given day
+     * (task #211): {@code where item_id = ? and status = ? and start_date > ?}.
+     * When an administrator deletes a listing, the CONFIRMED rentals not yet
+     * started are cancelled; the ones already started are left alone.
+     */
+    List<Booking> findByItemIdAndStatusAndStartDateAfter(Long itemId, BookingStatus status, LocalDate day);
     //True se l'utente ha già una richiesta per quell'oggetto con le stesse date e nello stato dato (es. PENDING):
     //Spring scrive la query da solo leggendo il nome del metodo
     boolean existsByItemIdAndRenterIdAndStartDateAndEndDateAndStatus(Long itemId, Long renterId,
