@@ -310,6 +310,21 @@
     -fx-pref-width: 44;
 }
 
+/* ---- Profile without a photo: the initials in a circle (task #223) ---- */
+
+.avatar {
+    -fx-background-color: #e6f2ee;
+    -fx-background-radius: 48;
+    -fx-text-fill: -colore-primario-scuro;
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-min-width: 96;
+    -fx-min-height: 96;
+    -fx-pref-width: 96;
+    -fx-pref-height: 96;
+}
+
 /* ---- List of chats: the rows with unread messages (task #192) ---- */
 
 .table-row-cell.chat-non-letta {

@@ -40,6 +40,7 @@ import it.unicas.se.affittalo.service.SearchService;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
@@ -180,6 +181,36 @@ class PublicProfileScreenTest {
         assertEquals(DatabaseUnavailableException.MESSAGE, error.getText());
         assertFalse(label(view, "emptyLabel").isVisible());
         assertTrue(cards(view).getChildren().isEmpty());
+    }
+
+    @Test
+    @DisplayName("«Annunci attivi»: three cards fill the row, no empty space on the right; all the sections as wide")
+    void fullRows() throws Exception {
+        User mario = owner();
+        List<Item> four = List.of(item(mario, 4L, "Scala"), item(mario, 3L, "Trapano"),
+                item(mario, 2L, "Tenda"), item(mario, 1L, "Kayak"));
+
+        // The width of the window at the start, and the smallest one (see Navigator).
+        for (double width : new double[] { 1100, 900 }) {
+            Parent view = open(mario, four);
+            onFx(() -> {
+                Scene scene = new Scene(view, width, 660);
+                scene.getStylesheets().add(getClass().getResource("stile.css").toExternalForm());
+                view.applyCss();
+                view.layout();
+                return null;
+            });
+            assertEquals(width, view.getLayoutBounds().getWidth());
+            FlowPane pane = cards(view);
+            List<Node> cards = pane.getChildren();
+            assertEquals(cards.get(0).getLayoutY(), cards.get(2).getLayoutY());
+            assertTrue(cards.get(3).getLayoutY() > cards.get(0).getLayoutY());
+            assertTrue(cards.get(2).getLayoutX() + ItemCard.WIDTH <= pane.getWidth());
+            assertTrue(pane.getWidth() - cards.get(2).getLayoutX() - ItemCard.WIDTH < 10, "Empty space on the right");
+            for (Node section : content(view).getChildrenUnmodifiable()) {
+                assertEquals(766, section.getLayoutBounds().getWidth(), 1);
+            }
+        }
     }
 
     private static User owner() {

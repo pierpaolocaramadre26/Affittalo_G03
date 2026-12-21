@@ -419,7 +419,8 @@ class ProfileScreenTest {
         assertEquals(120, scroll.getMinHeight());
         assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
         //La sezione sta sotto il nome, nella stessa scheda, e prima delle schede
-        assertSame(label(view, "nameLabel").getParent(), scroll.getParent());
+        //(dalla task #223 il nome è nella riga della foto: nome → VBox → HBox → scheda)
+        assertSame(label(view, "nameLabel").getParent().getParent().getParent(), scroll.getParent());
         assertEquals(1, view.getChildrenUnmodifiable().indexOf(scroll.getParent()));
         assertEquals(2, view.getChildrenUnmodifiable().indexOf(tabs(view).getParent()));
     }

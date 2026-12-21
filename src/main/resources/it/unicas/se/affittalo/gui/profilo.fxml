@@ -6,11 +6,13 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="it.unicas.se.affittalo.gui.ProfileController"
@@ -22,10 +24,26 @@
     </HBox>
 
     <VBox styleClass="scheda" spacing="6" maxWidth="800">
-        <Label fx:id="nameLabel" styleClass="titolo-pagina" wrapText="true"/>
-        <Label fx:id="emailLabel" styleClass="sottotitolo"/>
-        <Label fx:id="cityLabel" styleClass="sottotitolo"/>
-        <Label fx:id="memberSinceLabel" styleClass="sottotitolo"/>
+        <HBox spacing="20" alignment="CENTER_LEFT" minHeight="-Infinity">
+            <!-- Task #223: the round photo, or the initials if there is no photo.
+                 PublicProfileController.showPhoto shows one of the two. -->
+            <StackPane minWidth="96" minHeight="96" maxHeight="96">
+                <ImageView fx:id="photoView" fitWidth="96" fitHeight="96" preserveRatio="true"
+                           visible="false" managed="false">
+                    <clip><Circle centerX="48" centerY="48" radius="48"/></clip>
+                </ImageView>
+                <Label fx:id="initialsLabel" styleClass="avatar" visible="false" managed="false"/>
+            </StackPane>
+            <VBox spacing="6" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                <Label fx:id="nameLabel" styleClass="titolo-pagina" wrapText="true"/>
+                <Label fx:id="emailLabel" styleClass="sottotitolo"/>
+                <Label fx:id="cityLabel" styleClass="sottotitolo"/>
+                <Label fx:id="memberSinceLabel" styleClass="sottotitolo"/>
+            </VBox>
+            <Button fx:id="photoButton" text="Cambia foto" styleClass="secondario" minWidth="-Infinity"
+                    onAction="#onChangePhoto"/>
+        </HBox>
+        <Label fx:id="photoDoneLabel" styleClass="messaggio-ok" wrapText="true" visible="false" managed="false"/>
 
         <!-- «Le mie recensioni», under the name: as in the public profile
              (task #209). The reviews scroll inside a fixed height, so 100

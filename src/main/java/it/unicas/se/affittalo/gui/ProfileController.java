@@ -1,5 +1,7 @@
 package it.unicas.se.affittalo.gui;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -30,10 +32,12 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
 public class ProfileController {
 
@@ -43,12 +47,27 @@ public class ProfileController {
     static final String SENT_REQUESTS_TAB = "Richieste inviate";
     static final String NO_LISTINGS = "Non hai ancora pubblicato annunci";
     static final String CANNOT_UNDO = "L'operazione non si può annullare.";
+    static final String CHANGE_PHOTO = "Cambia foto";
     static final String PUBLISHED_ON = "Pubblicato il ";
 
     //Classe CSS della scheda selezionata (bordo colorato, vedi stile.css)
     static final String SELECTED_STYLE = "scheda-selezionata";
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    // Task #223: the photo, the initials shown without a photo, «Cambia foto»
+    // and the message «Foto aggiornata».
+    @FXML
+    private ImageView photoView;
+
+    @FXML
+    private Label initialsLabel;
+
+    @FXML
+    private Button photoButton;
+
+    @FXML
+    private Label photoDoneLabel;
 
     @FXML
     private Label nameLabel;
@@ -260,6 +279,50 @@ public class ProfileController {
         back.run();
     }
 
+    /** «Cambia foto» (task #223, user story #219): the user chooses one JPG or PNG file. */
+    @FXML
+    private void onChangePhoto() {
+        File chosen = photoChooser().showOpenDialog(photoButton.getScene().getWindow());
+        //Finestra chiusa senza scegliere: non cambia niente
+        if (chosen == null) {
+            return;
+        }
+        changePhoto(chosen.toPath());
+    }
+
+    /** The window that chooses the file, with the same filter as the photos of a listing. */
+    static FileChooser photoChooser() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(CHANGE_PHOTO);
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(PublishController.IMAGE_FILES, PublishController.EXTENSIONS));
+        return chooser;
+    }
+
+    /**
+     * Asks the service to save the photo. The new photo and «Foto aggiornata»
+     * appear only after {@link AuthService#changeProfilePhoto} returns, i.e.
+     * after the save in the database. If the file is refused or the database
+     * does not answer, the message of the exception is shown in the red label
+     * and the previous photo stays.
+     */
+    void changePhoto(Path file) {
+        Forms.hideError(formError);
+        Forms.hideError(photoDoneLabel);
+        User updated;
+        try {
+            updated = auth.changeProfilePhoto(file);
+        } catch (ListingException refused) {
+            Forms.showError(formError, refused.getMessage());
+            return;
+        } catch (DatabaseUnavailableException unreachable) {
+            Forms.showError(formError, unreachable.getMessage());
+            return;
+        }
+        PublicProfileController.showPhoto(updated, photoView, initialsLabel);
+        Forms.showError(photoDoneLabel, AuthService.PHOTO_UPDATED);
+    }
+
     /**
      * «Elimina» (task #182, user story #159): asks for a confirmation and, only
      * if the user answers OK, asks the service to delete the selected listing.
@@ -337,6 +400,7 @@ public class ProfileController {
                 city = logged.getCity().toString();
             }
             registeredAt = logged.getRegisteredAt();
+            PublicProfileController.showPhoto(logged, photoView, initialsLabel);
         }
 
         nameLabel.setText(name);
