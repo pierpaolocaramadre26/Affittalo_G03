@@ -48,6 +48,7 @@ import it.unicas.se.affittalo.model.Booking;
 import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
+import it.unicas.se.affittalo.model.Review;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.BookingService;
@@ -62,6 +63,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
@@ -385,7 +387,85 @@ class ProfileScreenTest {
         assertNull(requests.lookup(".titolo-pagina"));
     }
 
+    //«Le mie recensioni»: voto medio e recensioni in un'area che scorre ad altezza fissa
+    @Test
+    @DisplayName("«Le mie recensioni»: average line and one box per review, inside a fixed-height scroll area")
+    void myReviews() throws Exception {
+        User mario = mario();
+        AuthService auth = mock(AuthService.class);
+        when(auth.currentUser()).thenReturn(Optional.of(mario));
+        ReviewService reviews = mock(ReviewService.class);
+        when(reviews.ratingLineOf(mario)).thenReturn("4,5 ★ (2 recensioni)");
+        List<Review> two = List.of(review(5, "Tutto perfetto"), review(4, null));
+        when(reviews.reviewsOf(mario)).thenReturn(two);
+
+        Parent view = openWithReviews(auth, reviews);
+
+        assertEquals("Le mie recensioni", ((Label) view.lookup(".etichetta")).getText());
+        assertEquals("4,5 ★ (2 recensioni)", label(view, "ratingLabel").getText());
+        ScrollPane scroll = (ScrollPane) view.lookup("#reviewScroll");
+        VBox list = (VBox) scroll.getContent();
+        assertEquals(2, list.getChildren().size());
+        assertEquals("★★★★★ · Laura Bianchi · 12/12/2026",
+                ((Label) ((VBox) list.getChildren().get(0)).getChildren().get(0)).getText());
+        assertTrue(scroll.isVisible());
+        //Altezza fissa: non cresce con il numero delle recensioni
+        assertEquals(120, scroll.getMaxHeight());
+        assertEquals(120, scroll.getMinHeight());
+        assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
+        //La sezione sta sotto il nome, nella stessa scheda, e prima delle schede
+        assertSame(label(view, "nameLabel").getParent(), scroll.getParent());
+        assertEquals(1, view.getChildrenUnmodifiable().indexOf(scroll.getParent()));
+        assertEquals(2, view.getChildrenUnmodifiable().indexOf(tabs(view).getParent()));
+    }
+
+    @Test
+    @DisplayName("«Le mie recensioni»: «Nessuna recensione» and no scroll area; database down → red message")
+    void noReviewsAndDatabaseDown() throws Exception {
+        User mario = mario();
+        AuthService auth = mock(AuthService.class);
+        when(auth.currentUser()).thenReturn(Optional.of(mario));
+        ReviewService none = mock(ReviewService.class);
+        when(none.ratingLineOf(mario)).thenReturn(ReviewService.NO_REVIEWS);
+        when(none.reviewsOf(mario)).thenReturn(List.of());
+
+        Parent empty = openWithReviews(auth, none);
+
+        assertEquals("Nessuna recensione", label(empty, "ratingLabel").getText());
+        assertFalse(empty.lookup("#reviewScroll").isVisible());
+
+        ReviewService down = mock(ReviewService.class);
+        when(down.ratingLineOf(mario)).thenThrow(
+                new DatabaseUnavailableException(new DataAccessResourceFailureException("down")));
+
+        Parent failed = openWithReviews(auth, down);
+
+        assertTrue(label(failed, "reviewError").isVisible());
+        assertFalse(label(failed, "reviewError").getText().isBlank());
+        assertFalse(failed.lookup("#reviewScroll").isVisible());
+        assertEquals("Mario Rossi", label(failed, "nameLabel").getText());
+    }
+
     // =================================================================== helpers
+
+    private static Parent openWithReviews(AuthService auth, ReviewService reviews) throws Exception {
+        ProfileController controller = new ProfileController(auth, listingsReturning(List.of()));
+        return onFx(() -> {
+            Parent view = Navigator.load(ProfileController.FXML_FILE, controller);
+            controller.showMyReviews(reviews);
+            return view;
+        });
+    }
+
+    private static Review review(int rating, String comment) {
+        User laura = new User("Laura", "Bianchi", "laura.bianchi@example.com", "x".repeat(60), CASSINO);
+        Review review = mock(Review.class);
+        when(review.getRating()).thenReturn(rating);
+        when(review.getAuthor()).thenReturn(laura);
+        when(review.getComment()).thenReturn(comment);
+        when(review.getCreatedAt()).thenReturn(LocalDateTime.of(2026, 12, 12, 20, 0));
+        return review;
+    }
 
     private static User mario() {
         User mario = new User("Mario", "Rossi", "mario.rossi@example.com", "x".repeat(60), CASSINO);

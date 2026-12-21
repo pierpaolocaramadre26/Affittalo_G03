@@ -197,6 +197,8 @@ public class Navigator {
         // Task #179: «Modifica» opens the form; after a save the profile shows «Modifiche salvate».
         controller.setOnEditListing(item -> openEdit(item, controller::listingSaved));
         Parent profile = load(ProfileController.FXML_FILE, controller);
+        //Sezione «Le mie recensioni» sotto i dati dell'utente
+        controller.showMyReviews(bootstrap.service(ReviewService.class));
         // Task #171: richieste.fxml is reused as it is, with its own controller,
         // so the column «Pagamento» and the button «Paga» of task #195 come into
         // the tab «Richieste inviate» unchanged. It is loaded at every opening of

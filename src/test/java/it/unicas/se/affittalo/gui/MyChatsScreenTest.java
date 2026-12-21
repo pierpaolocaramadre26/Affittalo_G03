@@ -38,6 +38,7 @@ import it.unicas.se.affittalo.service.BookingService;
 import it.unicas.se.affittalo.service.ChatSummary;
 import it.unicas.se.affittalo.service.ListingService;
 import it.unicas.se.affittalo.service.MessageService;
+import it.unicas.se.affittalo.service.ReviewService;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -273,6 +274,8 @@ class MyChatsScreenTest {
         when(bootstrap.service(MessageService.class)).thenReturn(service);
         when(bootstrap.service(ListingService.class)).thenReturn(mock(ListingService.class));
         when(bootstrap.service(BookingService.class)).thenReturn(mock(BookingService.class));
+        //Il profilo ora legge anche le recensioni (sezione «Le mie recensioni»)
+        when(bootstrap.service(ReviewService.class)).thenReturn(mock(ReviewService.class));
         return bootstrap;
     }
 
