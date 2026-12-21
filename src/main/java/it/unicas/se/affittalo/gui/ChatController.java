@@ -17,11 +17,13 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -202,11 +204,30 @@ public class ChatController {
         return sender + " · " + DATE_TIME.format(message.getSentAt());
     }
 
-    /** One message of the list: sender, date and time in bold, the text under them (criterion 6). */
+    /** The style classes of the two kinds of bubble (task #216). */
+    static final String MY_BUBBLE = "bolla-mia";
+    static final String OTHER_BUBBLE = "bolla-altrui";
+
+    /** Style of the bubble (task #216): the messages of the user logged in are «mine». */
+    static String bubbleStyle(Message message, User other) {
+        if (Message.isSameUser(message.getSender(), other)) {
+            return OTHER_BUBBLE;
+        }
+        return MY_BUBBLE;
+    }
+
+    /**
+     * One message of the list: sender, date and time in bold, the text under
+     * them (criterion 6). Since task #216 the two labels sit in a bubble, on
+     * the right for the user logged in and on the left for the other one.
+     */
     static final class MessageCell extends ListCell<Message> {
 
-        /** Room left beside the text for the padding of the cell and the vertical scroll bar. */
-        private static final double TEXT_MARGIN = 40;
+        /**
+         * Share of the width of the list a bubble may take: the bubbles of the
+         * two users stay apart, and a long text wraps instead of filling the row.
+         */
+        private static final double BUBBLE_SHARE = 0.72;
 
         private final User other;
 
@@ -223,14 +244,25 @@ public class ChatController {
                 return;
             }
             Label heading = new Label(heading(message, other));
-            heading.setStyle("-fx-font-weight: bold;");
+            heading.getStyleClass().add("intestazione-messaggio");
             Label text = new Label(message.getText());
+            text.getStyleClass().add("testo-messaggio");
             text.setWrapText(true);
             // The width of the list, not of the cell: the list measures the cells
             // when they are still 0 wide, and the text would wrap at every letter.
-            text.maxWidthProperty().bind(getListView().widthProperty().subtract(TEXT_MARGIN));
+            text.maxWidthProperty().bind(getListView().widthProperty().multiply(BUBBLE_SHARE));
+            VBox bubble = new VBox(2, heading, text);
+            String style = bubbleStyle(message, other);
+            bubble.getStyleClass().addAll("bolla", style);
+            bubble.setMaxWidth(Region.USE_PREF_SIZE);
+            // The cell places its graphic: right for my messages, left for the others.
+            if (MY_BUBBLE.equals(style)) {
+                setAlignment(Pos.CENTER_RIGHT);
+            } else {
+                setAlignment(Pos.CENTER_LEFT);
+            }
             setText(null);
-            setGraphic(new VBox(2, heading, text));
+            setGraphic(bubble);
         }
     }
 }

@@ -1,6 +1,7 @@
 package it.unicas.se.affittalo.gui;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -168,6 +169,8 @@ public class MyRequestsController {
                 AvailabilityController.describePeriod(row.getValue().getStartDate(), row.getValue().getEndDate())));
         totalColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(ItemCard.formatEuro(totalToPay(row.getValue()))));
         statusColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describeRowStatus(row.getValue())));
+        // Task #216: the same text, shown as a coloured pill.
+        statusColumn.setCellFactory(column -> new StatusCell());
         paymentColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(describePayment(row.getValue())));
         requestTable.setPlaceholder(new Label(NO_REQUESTS));
         // Columns as wide as their text, horizontal scroll bar if they do not fit.
@@ -449,6 +452,20 @@ public class MyRequestsController {
         dialog.setHeaderText("Paga il noleggio di «" + request.getItem().getTitle() + "»");
         Forms.applyStyle(dialog);
         return dialog;
+    }
+
+    /** The style class shared by the pills of the column «Stato» (task #216). */
+    static final String PILL_STYLE = "stato";
+
+    /**
+     * The colour of the pill of a status (task #216): «stato-pending»,
+     * «stato-in-progress», ..., one class per status, defined in stile.css.
+     */
+    static String statusStyle(BookingStatus status) {
+        if (status == null) {
+            return PILL_STYLE;
+        }
+        return PILL_STYLE + "-" + status.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     /** The Italian label of the status, e.g. «In attesa», never the constant name. */

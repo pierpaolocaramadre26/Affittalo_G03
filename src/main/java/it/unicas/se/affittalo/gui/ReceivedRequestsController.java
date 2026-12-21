@@ -126,6 +126,8 @@ public class ReceivedRequestsController {
                 ItemCard.formatEuro(row.getValue().getTotal())));
         statusColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
                 MyRequestsController.describeRowStatus(row.getValue())));
+        // Task #216: the same text, shown as a coloured pill.
+        statusColumn.setCellFactory(column -> new StatusCell());
         // Criterion 6 of user story #164: the sentence written for the owner by
         // task #195, not the one of the renter.
         paymentColumn.setCellValueFactory(row -> new ReadOnlyStringWrapper(
