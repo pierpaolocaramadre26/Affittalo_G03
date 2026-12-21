@@ -18,54 +18,62 @@
     <Label fx:id="pageTitle" text="Pubblica un annuncio" styleClass="titolo-pagina"/>
     <Label text="I campi con * sono obbligatori" styleClass="suggerimento"/>
 
-    <Label text="Titolo *" styleClass="etichetta"/>
-    <TextField fx:id="titleField" promptText="Es. Trapano a percussione Bosch"/>
-    <Label fx:id="titleError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
-
-    <Label text="Descrizione" styleClass="etichetta"/>
-    <TextArea fx:id="descriptionArea" wrapText="true"
-              promptText="Condizioni, accessori inclusi, come avviene il ritiro…"/>
-    <Label fx:id="descriptionError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
-
-    <GridPane hgap="12" vgap="4">
+    <!--
+      Task #215 (user story #163, criterion 7): labels in the first column,
+      fields in the second; the error of each field is right under it.
+    -->
+    <GridPane styleClass="griglia-modulo" hgap="12" vgap="4">
         <columnConstraints>
-            <ColumnConstraints percentWidth="50"/>
-            <ColumnConstraints percentWidth="50"/>
+            <ColumnConstraints minWidth="130"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
         </columnConstraints>
 
-        <Label text="Categoria *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+        <Label text="Titolo *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+        <TextField fx:id="titleField" promptText="Es. Trapano a percussione Bosch"
+                   GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        <Label fx:id="titleError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+        <Label text="Descrizione" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="2"
+               GridPane.valignment="TOP"/>
+        <TextArea fx:id="descriptionArea" wrapText="true" prefRowCount="3"
+                  promptText="Condizioni, accessori inclusi, come avviene il ritiro…"
+                  GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+        <Label fx:id="descriptionError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+
+        <Label text="Categoria *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
         <ComboBox fx:id="categoryBox" promptText="Scegli" maxWidth="Infinity" visibleRowCount="10"
-                  GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                  GridPane.columnIndex="1" GridPane.rowIndex="4"/>
         <Label fx:id="categoryError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-               GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+               GridPane.columnIndex="1" GridPane.rowIndex="5"/>
 
-        <Label text="Città *" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        <Label text="Città *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
         <ComboBox fx:id="cityBox" promptText="Scegli" maxWidth="Infinity" visibleRowCount="10"
-                  GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                  GridPane.columnIndex="1" GridPane.rowIndex="6"/>
         <Label fx:id="cityError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-               GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+               GridPane.columnIndex="1" GridPane.rowIndex="7"/>
 
-        <Label text="Prezzo al giorno *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
-        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.columnIndex="0" GridPane.rowIndex="4">
+        <Label text="Prezzo al giorno *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="8"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="8">
             <TextField fx:id="priceField" promptText="8,50" HBox.hgrow="ALWAYS"/>
             <Label text="€ al giorno" styleClass="valuta"/>
         </HBox>
         <Label fx:id="priceError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-               GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+               GridPane.columnIndex="1" GridPane.rowIndex="9"/>
 
-        <Label text="Cauzione *" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="4">
+        <Label text="Cauzione *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="10"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="10">
             <TextField fx:id="depositField" promptText="30,00" HBox.hgrow="ALWAYS"/>
             <Label text="€" styleClass="valuta"/>
         </HBox>
         <Label fx:id="depositError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-               GridPane.columnIndex="1" GridPane.rowIndex="5"/>
-    </GridPane>
+               GridPane.columnIndex="1" GridPane.rowIndex="11"/>
 
-    <HBox spacing="10" alignment="CENTER_LEFT">
-        <Label text="Foto *" styleClass="etichetta"/>
-        <Button fx:id="addPhotoButton" text="Aggiungi foto" styleClass="secondario" onAction="#onAddPhotos"/>
-    </HBox>
+        <Label text="Foto *" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="12"/>
+        <Button fx:id="addPhotoButton" text="Aggiungi foto" styleClass="secondario" onAction="#onAddPhotos"
+                GridPane.columnIndex="1" GridPane.rowIndex="12"/>
+    </GridPane>
     <Label text="Da 1 a 5 foto JPG o PNG, al massimo 5 MB ciascuna. La prima è la copertina." styleClass="suggerimento" wrapText="true"/>
     <ScrollPane fitToHeight="true" vbarPolicy="NEVER" styleClass="sfondo-trasparente" minHeight="140">
         <HBox fx:id="photoBox" spacing="10" styleClass="riga-anteprime"/>

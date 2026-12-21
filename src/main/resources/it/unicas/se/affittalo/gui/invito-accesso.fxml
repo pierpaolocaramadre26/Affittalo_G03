@@ -17,8 +17,8 @@
 
     <Label text="Affittalo" styleClass="logo"/>
 
-    <!-- Criteria 2 and 3: the message received by the controller. -->
-    <Label fx:id="messageLabel" styleClass="sottotitolo" wrapText="true"/>
+    <!-- Criteria 2 and 3: the message received by the controller, as the title of the window (task #215). -->
+    <Label fx:id="messageLabel" styleClass="titolo-pagina" wrapText="true"/>
 
     <!-- Criterion 4: two buttons, «Accedi» and «Registrati». -->
     <HBox spacing="10" alignment="CENTER_RIGHT">
