@@ -74,9 +74,7 @@ public class Navigator {
     public void showMain() {
         ItemListController itemList = new ItemListController(
                 bootstrap.service(SearchService.class),
-                bootstrap.service(CatalogService.class),
-                bootstrap.service(AuthService.class),
-                item -> openAvailability(item));
+                bootstrap.service(CatalogService.class));
         MainController controller = new MainController(bootstrap.service(AuthService.class), itemList, this);
         scene.setRoot(load("principale.fxml", controller));
     }

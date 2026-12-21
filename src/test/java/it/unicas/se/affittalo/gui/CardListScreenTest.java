@@ -21,7 +21,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -40,7 +39,6 @@ import it.unicas.se.affittalo.model.Category;
 import it.unicas.se.affittalo.model.City;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
-import it.unicas.se.affittalo.service.AuthService;
 import it.unicas.se.affittalo.service.CatalogService;
 import it.unicas.se.affittalo.service.SearchService;
 import javafx.application.Platform;
@@ -330,7 +328,7 @@ class CardListScreenTest {
 
     /**
      * A controller whose services are Mockito stubs: the search returns the
-     * given listings, the menus are empty and nobody is logged in.
+     * given listings, the menus are empty.
      * No database is involved: the queries are tested in ItemFilterQueryTest.
      */
     private static ItemListController controller(List<Item> results) {
@@ -349,14 +347,12 @@ class CardListScreenTest {
         return search;
     }
 
-    /** A controller around the given search stub, with empty menus and nobody logged in. */
+    /** A controller around the given search stub, with empty menus. */
     private static ItemListController controller(SearchService search) {
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of());
         when(catalog.cities()).thenReturn(List.of());
-        AuthService auth = mock(AuthService.class);
-        when(auth.currentUser()).thenReturn(Optional.empty());
-        return new ItemListController(search, catalog, auth, item -> { });
+        return new ItemListController(search, catalog);
     }
 
     /** A controller with only the placeholder set, as initialize() would do. */
@@ -368,11 +364,11 @@ class CardListScreenTest {
         return controller;
     }
 
-    /** Calls the private ItemListController.card(item, cover, owned) used by refresh(). */
+    /** Calls the private ItemListController.card(item, cover) used by refresh(). */
     private static ItemCard cardOf(ItemListController controller, Item item, byte[] cover) throws Exception {
-        Method card = ItemListController.class.getDeclaredMethod("card", Item.class, byte[].class, boolean.class);
+        Method card = ItemListController.class.getDeclaredMethod("card", Item.class, byte[].class);
         card.setAccessible(true);
-        return (ItemCard) card.invoke(controller, item, cover, false);
+        return (ItemCard) card.invoke(controller, item, cover);
     }
 
     /** The cover of a card: the first child, above the texts. */

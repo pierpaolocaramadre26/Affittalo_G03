@@ -558,9 +558,7 @@ class ProfileScreenTest {
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.categories()).thenReturn(List.of());
         when(catalog.cities()).thenReturn(List.of());
-        AuthService nobody = mock(AuthService.class);
-        when(nobody.currentUser()).thenReturn(Optional.empty());
-        return new ItemListController(search, catalog, nobody, item -> { });
+        return new ItemListController(search, catalog);
     }
 
     /** principale.fxml with Mario logged in, loaded as Navigator.showMain() does. */
