@@ -182,6 +182,37 @@ class ProfileScreenTest {
     }
 
     @Test
+    @DisplayName("«Disponibilità» is enabled only with a card selected and opens the periods of that listing")
+    void availabilityButton() throws Exception {
+        Item drill = item(1L, "Trapano", "8.50", LocalDateTime.of(2026, 11, 3, 9, 30));
+        Item tent = item(2L, "Tenda", "12.00", LocalDateTime.of(2026, 11, 2, 9, 30));
+        AuthService auth = mock(AuthService.class);
+        when(auth.currentUser()).thenReturn(Optional.of(mario()));
+        ProfileController controller = new ProfileController(auth, listingsReturning(List.of(drill, tent)));
+        AtomicReference<Item> opened = new AtomicReference<>();
+        controller.setOnOpenAvailability(item -> opened.set(item));
+        Parent view = onFx(() -> Navigator.load(ProfileController.FXML_FILE, controller));
+
+        Button availability = (Button) ((Parent) tabs(view).getTabs().get(0).getContent())
+                .lookup("#availabilityButton");
+        assertEquals(ItemListController.AVAILABILITY_BUTTON, availability.getText());
+        assertTrue(availability.isDisabled(), "nothing selected yet");
+
+        onFx(() -> {
+            cards(view).get(1).fireEvent(click(1));
+            return null;
+        });
+        assertFalse(availability.isDisabled());
+        assertNull(opened.get());
+
+        onFx(() -> {
+            availability.fire();
+            return null;
+        });
+        assertSame(tent, opened.get());
+    }
+
+    @Test
     @DisplayName("criterion 6: no listing → «Non hai ancora pubblicato annunci»")
     void emptyMessage() throws Exception {
         Parent view = open(listingsReturning(List.of()));
