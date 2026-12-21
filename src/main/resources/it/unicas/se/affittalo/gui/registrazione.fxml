@@ -8,6 +8,8 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -15,55 +17,68 @@
             fx:controller="it.unicas.se.affittalo.gui.RegistrationController"
             fitToWidth="true" fitToHeight="true" styleClass="sfondo-trasparente">
 
-    <VBox styleClass="pagina-centrata" alignment="CENTER">
-        <VBox styleClass="scheda" spacing="6" maxWidth="460" prefWidth="460">
-            <Label text="Affittalo" styleClass="logo"/>
-            <Label text="Crea il tuo account" styleClass="titolo-pagina"/>
-
-            <!--
-              Task #215 (user story #163, criterion 7): labels in the first column,
-              fields in the second; the error of each field is right under it.
-            -->
-            <GridPane styleClass="griglia-modulo" hgap="12" vgap="6">
-                <columnConstraints>
-                    <ColumnConstraints minWidth="90"/>
-                    <ColumnConstraints hgrow="ALWAYS"/>
-                </columnConstraints>
-
-                <Label text="Nome" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                <TextField fx:id="firstNameField" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-                <Label fx:id="firstNameError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-                       GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-
-                <Label text="Cognome" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                <TextField fx:id="lastNameField" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-                <Label fx:id="lastNameError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-                       GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-
-                <Label text="Email" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
-                <TextField fx:id="emailField" promptText="nome@esempio.it" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
-                <Label fx:id="emailError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-                       GridPane.columnIndex="1" GridPane.rowIndex="5"/>
-
-                <Label text="Città" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
-                <ComboBox fx:id="cityBox" promptText="Scegli il tuo comune" maxWidth="Infinity" visibleRowCount="10"
-                          GridPane.columnIndex="1" GridPane.rowIndex="6"/>
-                <Label fx:id="cityError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-                       GridPane.columnIndex="1" GridPane.rowIndex="7"/>
-
-                <Label text="Password" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="8"/>
-                <PasswordField fx:id="passwordField" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
-                <Label fx:id="passwordError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
-                       GridPane.columnIndex="1" GridPane.rowIndex="9"/>
-                <Label text="Almeno 8 caratteri" styleClass="suggerimento" GridPane.columnIndex="1" GridPane.rowIndex="10"/>
-            </GridPane>
-
-            <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
-
-            <HBox spacing="10" alignment="CENTER_RIGHT">
-                <Button text="Torna all'accesso" styleClass="secondario" cancelButton="true" onAction="#onBackToLogin"/>
-                <Button text="Registrati" styleClass="primario" defaultButton="true" onAction="#onRegister"/>
+    <!-- Task #215: the same two columns as the login screen, with the brand panel on the left. -->
+    <HBox>
+        <VBox styleClass="pannello-marchio" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="360">
+            <ImageView fitHeight="84" preserveRatio="true" smooth="true">
+                <Image url="@immagini/icona-256.png"/>
+            </ImageView>
+            <HBox>
+                <Label text="Affitta" styleClass="logo-grande"/>
+                <Label text="lo" styleClass="logo-grande,logo-accento"/>
             </HBox>
+            <Label text="Usa. Condividi. Restituisci." styleClass="slogan"/>
+            <Label text="Il noleggio di oggetti tra privati, vicino a te." styleClass="slogan-dettaglio" wrapText="true"/>
         </VBox>
-    </VBox>
+        <VBox styleClass="colonna-modulo" alignment="CENTER" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="480">
+            <VBox styleClass="scheda" spacing="8" maxWidth="460" prefWidth="460">
+                <Label text="Crea il tuo account" styleClass="titolo-pagina"/>
+
+                <!--
+                  Task #215 (user story #163, criterion 7): labels in the first column,
+                  fields in the second; the error of each field is right under it.
+                -->
+                <GridPane styleClass="griglia-modulo" hgap="12" vgap="6">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="90"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <Label text="Nome" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <TextField fx:id="firstNameField" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Label fx:id="firstNameError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+                           GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                    <Label text="Cognome" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                    <TextField fx:id="lastNameField" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label fx:id="lastNameError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+                           GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+
+                    <Label text="Email" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+                    <TextField fx:id="emailField" promptText="nome@esempio.it" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                    <Label fx:id="emailError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+                           GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+
+                    <Label text="Città" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
+                    <ComboBox fx:id="cityBox" promptText="Scegli il tuo comune" maxWidth="Infinity" visibleRowCount="10"
+                              GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                    <Label fx:id="cityError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+                           GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+
+                    <Label text="Password" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="8"/>
+                    <PasswordField fx:id="passwordField" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+                    <Label fx:id="passwordError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"
+                           GridPane.columnIndex="1" GridPane.rowIndex="9"/>
+                    <Label text="Almeno 8 caratteri" styleClass="suggerimento" GridPane.columnIndex="1" GridPane.rowIndex="10"/>
+                </GridPane>
+
+                <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+
+                <HBox spacing="10" alignment="CENTER_RIGHT" styleClass="piede-modulo">
+                    <Button text="Torna all'accesso" styleClass="secondario" cancelButton="true" onAction="#onBackToLogin"/>
+                    <Button text="Registrati" styleClass="primario" defaultButton="true" onAction="#onRegister"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </HBox>
 </ScrollPane>

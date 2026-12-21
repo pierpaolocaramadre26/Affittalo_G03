@@ -30,7 +30,8 @@
             <!-- User story #75, criterion 3: after login the name appears at the top. -->
             <Hyperlink fx:id="userName" styleClass="nome-utente" onAction="#onProfile"/>
             <!-- User story #75, criterion 5, and user story #3, criterion 1. -->
-            <Button fx:id="publishButton" text="Pubblica annuncio" styleClass="primario" onAction="#onPublish"/>
+            <!-- Task #215: the raspberry of the logo marks the main action of the application. -->
+            <Button fx:id="publishButton" text="Pubblica annuncio" styleClass="accento" onAction="#onPublish"/>
             <!-- Task #125 (user story #14, criterion 10): only with a user logged in, like «Esci». -->
             <!-- User story #75, criterion 4. -->
             <Button fx:id="logoutButton" text="Esci" styleClass="secondario" onAction="#onLogout"/>

@@ -8,7 +8,6 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -16,7 +15,11 @@
       fx:controller="it.unicas.se.affittalo.gui.ItemListController"
       styleClass="elenco" spacing="14">
 
-    <Label text="Annunci disponibili" styleClass="titolo-pagina"/>
+    <!-- Task #215: the number of listings next to the title, not alone at the end of the filters. -->
+    <HBox spacing="12" alignment="BASELINE_LEFT">
+        <Label text="Annunci disponibili" styleClass="titolo-pagina"/>
+        <Label fx:id="countLabel" styleClass="conteggio"/>
+    </HBox>
 
     <VBox styleClass="barra-filtri" spacing="10">
         <HBox alignment="BOTTOM_LEFT" spacing="12">
@@ -33,26 +36,25 @@
                 <ComboBox fx:id="cityBox" prefWidth="240" visibleRowCount="10"/>
             </VBox>
         </HBox>
+        <!-- Task #215: the filters of this row share the width, so no empty space is left on the right. -->
         <HBox alignment="BOTTOM_LEFT" spacing="12">
-            <VBox spacing="4">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Dal" styleClass="etichetta"/>
-                <DatePicker fx:id="fromPicker" prefWidth="150" editable="true" promptText="gg/mm/aaaa"/>
+                <DatePicker fx:id="fromPicker" prefWidth="150" maxWidth="Infinity" editable="true" promptText="gg/mm/aaaa"/>
             </VBox>
-            <VBox spacing="4">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Al" styleClass="etichetta"/>
-                <DatePicker fx:id="toPicker" prefWidth="150" editable="true" promptText="gg/mm/aaaa"/>
+                <DatePicker fx:id="toPicker" prefWidth="150" maxWidth="Infinity" editable="true" promptText="gg/mm/aaaa"/>
             </VBox>
-            <VBox spacing="4">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Prezzo minimo" styleClass="etichetta"/>
-                <TextField fx:id="minPriceField" prefWidth="130" promptText="€ al giorno"/>
+                <TextField fx:id="minPriceField" prefWidth="130" maxWidth="Infinity" promptText="€ al giorno"/>
             </VBox>
-            <VBox spacing="4">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Prezzo massimo" styleClass="etichetta"/>
-                <TextField fx:id="maxPriceField" prefWidth="130" promptText="€ al giorno"/>
+                <TextField fx:id="maxPriceField" prefWidth="130" maxWidth="Infinity" promptText="€ al giorno"/>
             </VBox>
-            <Button text="Azzera filtri" styleClass="secondario" onAction="#onResetFilters"/>
-            <Pane HBox.hgrow="ALWAYS"/>
-            <Label fx:id="countLabel" styleClass="suggerimento" minHeight="36"/>
+            <Button text="Azzera filtri" styleClass="secondario" minWidth="-Infinity" onAction="#onResetFilters"/>
         </HBox>
         <Label fx:id="searchError" styleClass="errore-campo" wrapText="true" visible="false" managed="false"/>
     </VBox>

@@ -4,7 +4,6 @@
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
@@ -46,31 +45,30 @@
                 </HBox>
             </VBox>
 
-            <Separator/>
-
             <Label text="Descrizione" styleClass="etichetta"/>
             <Label fx:id="descriptionLabel" styleClass="descrizione-annuncio" wrapText="true" maxWidth="Infinity"/>
 
-            <Separator/>
-
-            <GridPane hgap="12" vgap="8">
+            <!--
+              Task #215: price, deposit, owner and date side by side in one grey
+              band, instead of two rows between separators: the card is shorter
+              and the four values are read at a glance.
+            -->
+            <GridPane styleClass="fascia-dati" hgap="12" vgap="4">
                 <columnConstraints>
-                    <ColumnConstraints percentWidth="50"/>
-                    <ColumnConstraints percentWidth="50"/>
+                    <ColumnConstraints percentWidth="25"/>
+                    <ColumnConstraints percentWidth="25"/>
+                    <ColumnConstraints percentWidth="25"/>
+                    <ColumnConstraints percentWidth="25"/>
                 </columnConstraints>
-
                 <Label text="Prezzo al giorno" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                <Label fx:id="priceLabel" styleClass="importo-scheda" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-
+                <Label fx:id="priceLabel" styleClass="importo-scheda,importo-accento" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
                 <Label text="Cauzione" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
                 <Label fx:id="depositLabel" styleClass="importo-scheda" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-
-                <Label text="Proprietario" styleClass="etichetta" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                <Label text="Proprietario" styleClass="etichetta" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
                 <Hyperlink fx:id="ownerLabel" styleClass="link-proprietario" onAction="#onOwner"
-                           GridPane.columnIndex="0" GridPane.rowIndex="3"/>
-
-                <Label text="Pubblicato il" styleClass="etichetta" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-                <Label fx:id="publishedLabel" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                           GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                <Label text="Pubblicato il" styleClass="etichetta" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+                <Label fx:id="publishedLabel" styleClass="nome-utente" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
             </GridPane>
 
             <!-- Space for the buttons «Disponibilità» (user story #4) and «Richiedi» (user story #14). -->
