@@ -130,7 +130,6 @@ class BookingRulesH2Test {
 
         assertEquals("Date già prenotate", error.getMessage());
         assertEquals(1, bookings.count());
-        assertEquals(1, bookingService.bookedPeriods(drill).size());
     }
 
     //Sovrapporsi solo a una richiesta in attesa è accettato
@@ -141,7 +140,6 @@ class BookingRulesH2Test {
         bookingService.request(drill, today.plusDays(4), today.plusDays(6));
 
         assertEquals(2, bookings.count());
-        assertEquals(0, bookingService.bookedPeriods(drill).size());
     }
 
     //Lo stesso utente non può mandare due richieste con le stesse date per lo stesso oggetto

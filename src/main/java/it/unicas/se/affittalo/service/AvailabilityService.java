@@ -100,13 +100,6 @@ public class AvailabilityService {
         }
     }
 
-    public boolean isAvailable(Item item, LocalDate startDate, LocalDate endDate) {
-        if (!Availability.isValidPeriod(startDate, endDate)) {
-            return false;
-        }
-        return covers(periodsOf(item), startDate, endDate);
-    }
-
     static boolean covers(List<Availability> sortedPeriods, LocalDate startDate, LocalDate endDate) {
         LocalDate next = startDate;
         for (Availability period : sortedPeriods) {

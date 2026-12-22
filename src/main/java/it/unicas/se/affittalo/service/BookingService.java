@@ -637,17 +637,6 @@ public class BookingService {
         return current;
     }
 
-    public List<Booking> bookedPeriods(Item item) {
-        if (item == null || item.getId() == null) {
-            return List.of();
-        }
-        try {
-            return bookings.findByItemIdAndStatusInOrderByStartDateAsc(item.getId(), BLOCKING_STATUSES);
-        } catch (DataAccessException unreachable) {
-            throw new DatabaseUnavailableException(unreachable);
-        }
-    }
-
     /** True if the logged-in user (if any) is the renter of the booking. Compared by id, as in isOwner. */
     private static boolean isRenter(Optional<User> user, Booking booking) {
         // Nobody logged in: cannot be the renter.
