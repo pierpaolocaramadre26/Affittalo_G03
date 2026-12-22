@@ -5,6 +5,8 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.shape.Circle?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
@@ -28,7 +30,18 @@
             <!-- An empty Pane that grows and pushes everything after it to the right. -->
             <Pane HBox.hgrow="ALWAYS"/>
             <!-- User story #75, criterion 3: after login the name appears at the top. -->
-            <Hyperlink fx:id="userName" styleClass="nome-utente" onAction="#onProfile"/>
+            <!-- Task #216: the name in a pill with the profile photo, or the initials without a photo. -->
+            <Hyperlink fx:id="userName" styleClass="nome-utente" onAction="#onProfile">
+                <graphic>
+                    <StackPane styleClass="avatar-barra" minWidth="30" minHeight="30" maxWidth="30" maxHeight="30">
+                        <ImageView fx:id="userPhoto" fitWidth="30" fitHeight="30" preserveRatio="true"
+                                   visible="false" managed="false">
+                            <clip><Circle centerX="15" centerY="15" radius="15"/></clip>
+                        </ImageView>
+                        <Label fx:id="userInitials" styleClass="iniziali-barra"/>
+                    </StackPane>
+                </graphic>
+            </Hyperlink>
             <!-- User story #75, criterion 5, and user story #3, criterion 1. -->
             <!-- Task #215: the raspberry of the logo marks the main action of the application. -->
             <Button fx:id="publishButton" text="Pubblica annuncio" styleClass="accento" onAction="#onPublish"/>

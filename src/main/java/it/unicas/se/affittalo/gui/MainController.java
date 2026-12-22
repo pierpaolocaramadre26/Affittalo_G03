@@ -9,12 +9,21 @@ import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 
 public class MainController {
 
     @FXML
     private Hyperlink userName;
+
+    // Task #216: the round photo next to the name, or the initials if there is no photo.
+    @FXML
+    private ImageView userPhoto;
+
+    @FXML
+    private Label userInitials;
 
     @FXML
     private Button publishButton;
@@ -66,6 +75,8 @@ public class MainController {
     }
 
     private void showList() {
+        // Back from the profile the photo may have changed: the pill shows the new one.
+        refreshTopBar();
         listContainer.getChildren().setAll(listView);
     }
 
@@ -79,6 +90,9 @@ public class MainController {
             name = user.get().getFirstName() + " " + user.get().getLastName();
         }
         userName.setText(name);
+        if (user.isPresent()) {
+            PublicProfileController.showPhoto(user.get(), userPhoto, userInitials);
+        }
         Forms.setShown(userName, loggedIn);
         Forms.setShown(logoutButton, loggedIn);
         Forms.setShown(loginButton, !loggedIn);
