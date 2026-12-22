@@ -68,6 +68,10 @@ public class ItemDetailController {
     @FXML
     private Label publishedLabel;
 
+    // Task #213: why the administrator could not delete the listing.
+    @FXML
+    private Label formError;
+
     @FXML
     private HBox actionBox;
 
@@ -132,6 +136,15 @@ public class ItemDetailController {
 
     public void addAction(Node action) {
         actionBox.getChildren().add(action);
+    }
+
+    /** Task #213: the message of an action that failed, in red above the buttons. */
+    void showError(String message) {
+        Forms.showError(formError, message);
+    }
+
+    void hideError() {
+        Forms.hideError(formError);
     }
 
     @FXML

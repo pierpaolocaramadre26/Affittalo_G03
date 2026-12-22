@@ -71,7 +71,12 @@
                 <Label fx:id="publishedLabel" styleClass="nome-utente" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
             </GridPane>
 
-            <!-- Space for the buttons «Disponibilità» (user story #4) and «Richiedi» (user story #14). -->
+            <Label fx:id="formError" styleClass="messaggio-errore" wrapText="true" visible="false" managed="false"/>
+
+            <!--
+              Space for the buttons «Disponibilità» (user story #4) and «Richiedi» (user story #14),
+              and for «Elimina» of the administrator (task #213).
+            -->
             <HBox fx:id="actionBox" spacing="10" alignment="CENTER_RIGHT"/>
         </VBox>
     </VBox>
