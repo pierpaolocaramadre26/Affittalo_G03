@@ -37,19 +37,21 @@ Affittalo is a cross-platform desktop application for Windows, macOS, and Linux.
 
 | | Feature | Details |
 |:--:|:--|:--|
-| 📦 | **Listings** | Publish, edit, suspend, and delete items with photos, category, city, daily rate, security deposit, and availability calendar. |
-| 🔎 | **Search and geolocation** | Filter by keyword, category, date range, and maximum price within a chosen radius. Results show available items and can be sorted by distance using municipality coordinates. |
-| 📅 | **Bookings and messaging** | Request date intervals with automatic overlap prevention. Bookings progress from `Requested` to `Confirmed`, `In Progress`, then `Completed` or `Cancelled`. Each listing includes chat with automatic polling updates. |
-| 👤 | **Accounts and profiles** | Register and authenticate with passwords stored as hashes. Profiles include a reference city and average rating. |
-| 💳 | **Payments and deposits** | Calculate the total as `daily rate × days + deposit`, record payments, and track deposit refunds. |
-| ⭐ | **Reviews and moderation** | Leave mutual 1–5-star reviews with comments after a rental. Administrators can manage listing reports. |
+| 📦 | **Listings** | Publish, edit, and delete items with 1 to 5 photos, category, city, daily rate, security deposit, and availability periods. |
+| 🔎 | **Search and location** | Filter by keyword, category, city, date range, and minimum and maximum price, even without logging in. With a date range, results show only the items available for the whole period. |
+| 📅 | **Bookings and messaging** | Request date intervals with automatic overlap prevention. The owner accepts a request, also at a lower agreed price, or rejects it. A confirmed rental is concluded when both sides confirm its end, or automatically once more than 14 days have passed since its end date. Users can chat with each other; an open chat updates every 5 seconds. |
+| 👤 | **Accounts and profiles** | Register and authenticate with passwords stored as hashes. The personal profile collects listings, requests, messages, and reviews; the public profile shows photo, city, average rating, reviews, and active listings. |
+| 💳 | **Payments and deposits** | Calculate the total as `daily rate × days + deposit`, record the simulated payment, and record the deposit refund when a paid rental is concluded. |
+| ⭐ | **Reviews** | Leave mutual 1–5-star reviews, with an optional comment, after a concluded rental. |
 
 ## Out of scope
 
 - Real payment processing or external payment gateways
 - Shipping, insurance, and permanent sales
 - An application server or REST API; each desktop client connects directly to the shared database
-- Real-time GPS tracking and push notifications
+- Search by distance, GPS position, and maps: the area is chosen with the city filter
+- Listing reports
+- Real-time chat and push notifications
 
 ## Technology stack
 
@@ -121,17 +123,18 @@ $env:SPRING_PROFILES_ACTIVE="h2"; .\mvnw.cmd javafx:run
 
 ## Demo data
 
-On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users, 201 items, 252 availability periods (151 items have at least one, the other 50 have none), 23 bookings (5 requests waiting for an answer, 15 confirmed of which 3 already started, 3 concluded), 14 messages in 3 chats and the photos of the items. Later launches find the users already there and load nothing.
+On the first launch with an empty database, the application loads demo data from `src/main/resources/demo_data/`: 50 Italian municipalities with their coordinates, 8 categories, 10 users and an administrator, 201 items, 262 availability periods (151 items have at least one, the other 50 have none), 33 bookings (5 requests waiting for an answer, 15 confirmed of which 3 already started, 13 concluded), 20 reviews, 14 messages in 3 chats and the photos of items and users. Later launches find the users already there and load nothing.
 
 | File | Content |
 |:--|:--|
 | `comuni.csv` | name, province code, latitude, longitude |
 | `categorie.csv` | category name, photo of the category |
-| `utenti.csv` | first name, last name, email, municipality, province |
+| `utenti.csv` | first name, last name, email, municipality, province, administrator (`si`/`no`), profile photo (optional) |
 | `oggetti.csv` | title, description, price per day, deposit, category, owner email, municipality, province, photos (optional) |
 | `disponibilita.csv` | item title, start, end of an availability period |
 | `prenotazioni.csv` | item title, renter email, start, end, status (`PENDING`, `CONFIRMED` or `COMPLETED`), paid (`si`/`no`) |
 | `messaggi.csv` | sender email, recipient email, text, minutes ago |
+| `recensioni.csv` | item title, renter email, author email, rating (1–5), comment (optional) |
 
 The files are UTF-8, separated by `;`, with a header line.
 
@@ -145,7 +148,7 @@ Periods and bookings use dates relative to the day of the load: `+0` is today, `
 
 Every demo user has the same password, **`Demo2026!`** (saved as a BCrypt hash, like real users). For example, log in as `mario.rossi@example.com`: he has requests waiting for an answer in «Richieste ricevute», a rental of his already started and one concluded, and chats with Sara Ricci, Laura Bianchi and Luca Colombo. The other accounts are listed in `utenti.csv`.
 
-The administrator (user story #161) is **`admin@example.com`**, with the same password `Demo2026!`: after the login it can see and delete every listing. It is the only account with `si` in the column `amministratore` of `utenti.csv`; whoever registers from the application is never an administrator.
+The administrator (user story #161) is **`admin@example.com`**, with the same password `Demo2026!`. The application has no administration screen yet: the rules to list and delete every listing exist only in the service layer. It is the only account with `si` in the column `amministratore` of `utenti.csv`; whoever registers from the application is never an administrator.
 
 > **Updating to the administrator column (task #210)?** `ddl-auto=update` adds the column `administrator` by itself. If MySQL refuses it on the users already in the database (a NOT NULL column without a value), run `docker compose down -v` once, then `docker compose up -d` and launch the application again.
 
