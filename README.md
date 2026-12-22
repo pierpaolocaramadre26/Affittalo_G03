@@ -42,7 +42,7 @@ Affittalo is a cross-platform desktop application for Windows, macOS, and Linux.
 | 📅 | **Bookings and messaging** | Request date intervals with automatic overlap prevention. The owner accepts a request, also at a lower agreed price, or rejects it. A confirmed rental is concluded when both sides confirm its end, or automatically once more than 14 days have passed since its end date. Users can chat with each other; an open chat updates every 5 seconds. |
 | 👤 | **Accounts and profiles** | Register and authenticate with passwords stored as hashes. The personal profile collects listings, requests, messages, and reviews; the public profile shows photo, city, average rating, reviews, and active listings. |
 | 💳 | **Payments and deposits** | Calculate the total as `daily rate × days + deposit`, record the simulated payment, and record the deposit refund when a paid rental is concluded. |
-| ⭐ | **Reviews** | Leave mutual 1–5-star reviews, with an optional comment, after a concluded rental. |
+| ⭐ | **Reviews and administrator** | Leave mutual 1–5-star reviews, with an optional comment, after a concluded rental. The administrator uses the application like any other user and can also delete any listing that breaks the rules. |
 
 ## Out of scope
 
