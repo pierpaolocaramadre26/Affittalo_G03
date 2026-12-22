@@ -291,6 +291,66 @@ fondo quando l'ultimo messaggio è molto lungo e gli altri brevi, e la barra che
 scorrendo, che è il comportamento normale della `ListView`. I test previsti sono stati superati con
 successo (969 test).
 
+**Sprint 4 (#220).** Per la storia #219 ho chiesto il campo della foto di profilo in `User`, con due
+requisiti: chi si registra non ha foto e vede il segnaposto, e la nuova foto sostituisce la
+precedente. `profilePhoto` è facoltativo e usa lo stesso tipo di colonna di `ItemPhoto.data`, così
+su MySQL è un LONGBLOB e `ddl-auto=update` lo aggiunge senza toccare le righe esistenti. È una
+colonna di `users` e non una tabella a parte, perché ogni utente ha al massimo una foto. Sono stati
+aggiornati anche `db/er.dot`, l'immagine del diagramma e `db/data-model.md`. Claude ha provato i due
+requisiti con due test su H2 (1170 test superati con successo); i test consegnati sulla foto sono
+poi quelli della #222.
+
+**Sprint 4 (#221).** Ho chiesto solo la logica del cambio foto, con i messaggi dei criteri e senza
+nuove classi di test. `AuthService.changeProfilePhoto` controlla il file con `PhotoFiles`, come per
+le foto degli annunci, salva solo la copia larga 480 px e aggiorna l'utente collegato solo dopo il
+salvataggio: se il database non risponde resta la foto precedente. Poi ho fatto aggiungere le foto
+ai 10 utenti dei dati dimostrativi (l'amministratore resta senza). I primi erano avatar disegnati da
+uno script; quando ho chiesto foto vere, l'AI mi ha fatto notare che la licenza di un'immagine non
+copre il diritto della persona ritratta e mi ha consigliato foto senza volti riconoscibili. Ho
+scelto invece volti di persone inesistenti: li ho generati con Gemini (Nano Banana 3), Claude li ha
+solo rinominati e ha indicato la fonte in `foto/CREDITI.md`. Con la colonna nuova in `utenti.csv`,
+un primo script aveva rovinato i fine riga e dato una foto anche all'amministratore; l'errore è
+stato corretto subito. I test esistenti, che caricano anche i dati demo, sono passati (1176).
+
+**Sprint 4 (#222).** Ho chiesto i test JUnit con i casi della task. `ProfilePhotoTest` ha 9 test su
+H2 con il vero `AuthService`: JPG e PNG validi, formati non ammessi, file troppo grande o rovinato,
+sostituzione della foto, salvataggio fallito e nessun utente collegato. Altri due test controllano
+che un nuovo registrato non abbia la foto e che i 10 utenti demo ce l'abbiano. Il totale è salito a
+1187 test, tutti superati con successo. Rompendo per prova `AuthService` in due punti sono falliti 3
+test, poi il codice è stato rimesso com'era.
+
+**Sprint 4 (#223).** Ho chiesto la parte grafica: in «Il mio profilo» la foto rotonda accanto al
+nome, le iniziali se manca e «Cambia foto»; nel profilo pubblico la stessa foto senza pulsante.
+«Foto aggiornata» compare solo dopo il salvataggio, e il metodo che mostra foto o iniziali è uno
+solo per le due schermate. Provando l'app ho visto che nel profilo pubblico le righe di «Annunci
+attivi» lasciavano spazio vuoto a destra: ho fatto portare tutte le sezioni da 960 a 766 px, la
+misura di tre schede. La suite completa è passata prima di questa modifica (1183 test, 1 saltato);
+dopo sono stati rilanciati solo i test dell'interfaccia, compreso quello nuovo sulle righe piene.
+
+**Sprint 4 (Issue #230).** Provando l'app ho notato che «Disponibilità» c'era nell'elenco principale
+ma non in «I miei annunci», e l'ho fatto aggiungere accanto a «Modifica» ed «Elimina». Poi ho
+chiesto se nell'elenco servisse ancora. Prima di decidere ho fatto cercare nel codice i criteri
+collegati e ho riportato la descrizione della task #108, che vuole il pulsante nella «scheda
+dell'annuncio». L'abbiamo intesa come la pagina di dettaglio, anche se «scheda» può indicare pure il
+riquadro nell'elenco: lì il pulsante è rimasto, mentre dall'elenco l'ho fatto togliere, con i test
+che lo riguardavano e senza scriverne di nuovi. Alla fine i test erano 1182, tutti superati senza
+problemi.
+
+**Sprint 4 (#213).** Per la storia #161 ho chiesto «Elimina» nella pagina di un annuncio altrui,
+visibile solo all'amministratore, con la stessa conferma di «I miei annunci». «Annuncio eliminato»
+compare solo dopo il salvataggio, poi si torna all'elenco aggiornato; se il salvataggio fallisce la
+pagina resta aperta con il messaggio d'errore. Ho chiesto se sulla scheda di un proprio annuncio
+l'amministratore vedesse il pulsante: no, lo elimina da «I miei annunci», dove però
+`ListingService.delete` applica comunque le regole dell'amministratore, per esempio i noleggi
+confermati non bloccano. L'ho lasciato così. Gli 8 test nuovi e il resto della suite sono passati
+(1173 test).
+
+**Sprint 4 (#231).** La schermata «Amministrazione» non si fa più, quindi ho chiesto di togliere il
+codice che serviva solo a lei: `allListings()`, il suo messaggio, la query del repository e i test,
+senza toccare `delete()`. I test sono scesi da 1173 a 1164, 9 in meno anche se la task ne toglieva
+4: l'AI ha controllato e gli altri 5 venivano da una classe già cancellata dal repository, ma ancora
+compilata in `target/`.
+
 ### Giulia Coletta (Claude)
 
 **Sprint 1: cosa ho chiesto.** Il diagramma ER e il modello dei dati (#81), le entità City, Item e
