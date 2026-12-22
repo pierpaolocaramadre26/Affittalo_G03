@@ -31,9 +31,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = {"item", "item.city", "item.owner"})
     List<Booking> findByRenterIdOrderByRequestedAtDesc(Long renterId);
 
-    //Le prenotazioni di un oggetto che hanno uno degli stati passati, ordinate per data di inizio
-    List<Booking> findByItemIdAndStatusInOrderByStartDateAsc(Long itemId, Collection<BookingStatus> statuses);
-
     /**
      * True if the item has at least one booking in one of the statuses given
      * (task #180): the deletion of a listing is refused while a rental is

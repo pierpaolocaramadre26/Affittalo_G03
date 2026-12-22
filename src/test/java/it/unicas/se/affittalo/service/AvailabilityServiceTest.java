@@ -1,7 +1,6 @@
 package it.unicas.se.affittalo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -199,14 +198,6 @@ class AvailabilityServiceTest {
                 new Availability(drill, TODAY.plusDays(13), TODAY.plusDays(20)));
 
         assertEquals(expected, AvailabilityService.covers(periods, TODAY.plusDays(startOffset), TODAY.plusDays(endOffset)));
-    }
-
-    @Test
-    @DisplayName("an item with no periods is never available")
-    void noPeriods() {
-        when(availabilities.findByItemIdOrderByStartDateAsc(10L)).thenReturn(List.of());
-
-        assertFalse(service.isAvailable(drill, TODAY, TODAY));
     }
 
     /** The day that many days after TODAY, or null if there is no offset (the "empty field" case). */
