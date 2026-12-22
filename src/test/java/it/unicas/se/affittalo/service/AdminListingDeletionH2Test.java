@@ -10,9 +10,6 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,8 +44,7 @@ import it.unicas.se.affittalo.repository.UserRepository;
 
 /**
  * The administrator and the listings (task #212, user story #161):
- * {@link ListingService#allListings()} and {@link ListingService#delete(Item)}
- * called by an administrator.
+ * {@link ListingService#delete(Item)} called by an administrator.
  *
  * <p>The first group, {@link TaskCases}, holds the cases listed by task #212,
  * in the same order. On H2 and with the transaction of the test switched off,
@@ -58,7 +54,7 @@ import it.unicas.se.affittalo.repository.UserRepository;
 @DataJpaTest
 @Import({ ListingService.class, AuthService.class, PasswordConfig.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@DisplayName("#212 Amministratore: elenco ed eliminazione di tutti gli annunci (storia #161)")
+@DisplayName("#212 Amministratore: eliminazione di qualsiasi annuncio (storia #161)")
 class AdminListingDeletionH2Test {
 
     private static final String NOT_YOURS = "Puoi eliminare solo i tuoi annunci";
@@ -175,17 +171,6 @@ class AdminListingDeletionH2Test {
         }
 
         @Test
-        @DisplayName("utente normale: non può chiamare allListings")
-        void normalUserCannotListEverything() {
-            auth.logout();
-            auth.signIn(mario);
-
-            ListingException refused = assertThrows(ListingException.class, () -> listings.allListings());
-
-            assertEquals(ListingService.ADMINISTRATORS_ONLY, refused.getMessage());
-        }
-
-        @Test
         @DisplayName("utente normale su annuncio altrui: ancora «Puoi eliminare solo i tuoi annunci»")
         void normalUserOnSomebodyElsesListing() {
             Booking pending = save(BookingStatus.PENDING, LocalDate.now().plusDays(10));
@@ -236,49 +221,6 @@ class AdminListingDeletionH2Test {
     }
 
     @Nested
-    @DisplayName("allListings")
-    class AllListings {
-
-        @Test
-        @DisplayName("annunci di tutti, sospesi compresi, eliminati esclusi, dal più recente")
-        void everyListingNotDeleted() {
-            Item ladder = item("Scala", luigi);
-            ladder.suspend();
-            ladder = items.save(ladder);
-            Item tent = items.save(item("Tenda", luigi));
-            Item gone = item("Levigatrice", mario);
-            gone.delete();
-            items.save(gone);
-            publishedAt(drill, LocalDateTime.now().minusDays(3));
-            publishedAt(ladder, LocalDateTime.now().minusDays(2));
-            publishedAt(tent, LocalDateTime.now().minusDays(1));
-
-            List<Item> all = assertDoesNotRefuse();
-
-            assertEquals(List.of(tent.getId(), ladder.getId(), drill.getId()), ids(all));
-        }
-
-        @Test
-        @DisplayName("stessa data di pubblicazione: prima l'id più alto, come nell'elenco")
-        void sameDateHighestIdFirst() {
-            Item tent = items.save(item("Tenda", luigi));
-            LocalDateTime sameMoment = LocalDateTime.now().minusHours(1).withNano(0);
-            publishedAt(drill, sameMoment);
-            publishedAt(tent, sameMoment);
-
-            assertEquals(List.of(tent.getId(), drill.getId()), ids(assertDoesNotRefuse()));
-        }
-
-        @Test
-        @DisplayName("nessun accesso: rifiutato")
-        void nobodyLoggedIn() {
-            auth.logout();
-
-            assertThrows(ListingException.class, () -> listings.allListings());
-        }
-    }
-
-    @Nested
     @DisplayName("Proprietario e amministratore")
     class OwnerAndAdministrator {
 
@@ -325,34 +267,11 @@ class AdminListingDeletionH2Test {
         return bookings.save(booking);
     }
 
-    /** Moves the publication date, so the order of the list does not depend on the speed of the test. */
-    private void publishedAt(Item item, LocalDateTime when) {
-        Item current = items.findById(item.getId()).orElseThrow();
-        ReflectionTestUtils.setField(current, "publishedAt", when);
-        items.save(current);
-    }
-
-    private List<Item> assertDoesNotRefuse() {
-        try {
-            return listings.allListings();
-        } catch (ListingException refused) {
-            throw new AssertionError("the administrator was refused: " + refused.getMessage(), refused);
-        }
-    }
-
     private ItemStatus statusOf(Item item) {
         return items.findById(item.getId()).orElseThrow().getStatus();
     }
 
     private BookingStatus statusOf(Booking booking) {
         return bookings.findById(booking.getId()).orElseThrow().getStatus();
-    }
-
-    private static List<Long> ids(List<Item> found) {
-        List<Long> ids = new ArrayList<>();
-        for (Item item : found) {
-            ids.add(item.getId());
-        }
-        return ids;
     }
 }

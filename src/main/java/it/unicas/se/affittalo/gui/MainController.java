@@ -66,6 +66,11 @@ public class MainController {
         listView = Navigator.load(ItemListController.FXML_FILE, itemList);
         itemList.setOnItemSelected(item -> showDetails(item));
         navigator.setOnOwnerSelected((owner, details) -> showOwner(owner, details));
+        // Task #213: a listing deleted by the administrator, back to the updated list.
+        navigator.setOnListingDeleted(() -> {
+            showItems();
+            showList();
+        });
         showList();
     }
 

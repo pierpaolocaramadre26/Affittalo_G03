@@ -74,8 +74,8 @@ public class User {
     private LocalDateTime registeredAt;
 
     /**
-     * Task #210 (user story #161, criterion 1): an administrator can see and
-     * delete every listing. The constructor leaves it false, so whoever
+     * Task #210 (user story #161, criterion 1): an administrator can delete
+     * every listing. The constructor leaves it false, so whoever
      * registers is never an administrator; the only administrator of the
      * demo data is written in utenti.csv (criterion 2).
      */

@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 
 import it.unicas.se.affittalo.config.PersistenceBootstrap;
 import it.unicas.se.affittalo.error.DatabaseUnavailableException;
+import it.unicas.se.affittalo.error.ListingException;
 import it.unicas.se.affittalo.model.Item;
 import it.unicas.se.affittalo.model.User;
 import it.unicas.se.affittalo.service.AuthService;
@@ -36,6 +37,9 @@ public class Navigator {
     private static final String FXML_FOLDER = "/it/unicas/se/affittalo/gui/";
     private static final String STYLE_SHEET = FXML_FOLDER + "stile.css";
 
+    /** The button of the administrator in the details of a listing (task #213). */
+    static final String DELETE_BUTTON = "Elimina";
+
     private final Stage stage;
     private final Scene scene;
     private final PersistenceBootstrap bootstrap;
@@ -49,6 +53,10 @@ public class Navigator {
     // the details of a listing. It gets the owner and the details view, so the
     // public profile's «Indietro» can put back the very same details.
     private BiConsumer<User, Parent> ownerSelected = (owner, details) -> { };
+
+    // Task #213: what the main window does after an administrator has deleted
+    // a listing from its details: read the list again and show it.
+    private Runnable listingDeleted = () -> { };
 
     public Navigator(Stage stage, PersistenceBootstrap bootstrap) {
         this.stage = stage;
@@ -183,6 +191,17 @@ public class Navigator {
             ownerSelected = (owner, details) -> { };
         } else {
             ownerSelected = handler;
+        }
+    }
+
+    /** Task #213: set once by MainController; runs after an administrator has deleted a listing from its details. */
+    public void setOnListingDeleted(Runnable handler) {
+        if (handler == null) {
+            // No action given: one that does nothing ("Null Object"),
+            // so the callers never have to check for null.
+            listingDeleted = () -> { };
+        } else {
+            listingDeleted = handler;
         }
     }
 
@@ -328,6 +347,54 @@ public class Navigator {
         for (Button action : actions) {
             controller.addAction(action);
         }
+        // Task #213: after the buttons of everybody, «Elimina» for the administrator.
+        if (canDeleteAsAdministrator(user, item)) {
+            Button delete = button(DELETE_BUTTON, "secondario", () -> deleteFromDetails(controller, item));
+            delete.getStyleClass().add("pericolo");
+            controller.addAction(delete);
+        }
+    }
+
+    /**
+     * True if the details of the listing show «Elimina» (task #213, user story
+     * #161): only to an administrator, on a listing of somebody else that is
+     * not deleted yet. On their own listings the administrator is an owner
+     * like the others, and deletes them from «I miei annunci». Static and
+     * package-private so the tests can check every case, as detailActions.
+     */
+    static boolean canDeleteAsAdministrator(Optional<User> user, Item item) {
+        if (user.isEmpty() || !user.get().isAdministrator()) {
+            return false;
+        }
+        return !ItemListController.isOwner(user, item) && !item.isDeleted();
+    }
+
+    /**
+     * «Elimina» in the details of a listing (task #213, user story #161): asks
+     * for the same confirmation as «I miei annunci» and, only if the
+     * administrator answers OK, asks the service to delete the listing.
+     * «Annuncio eliminato» appears after {@link ListingService#delete} returns,
+     * i.e. after the commit; then the main window shows the updated list. If
+     * the service refuses or the database does not answer, the message of the
+     * exception is shown in the page, which stays open.
+     */
+    private void deleteFromDetails(ItemDetailController controller, Item item) {
+        controller.hideError();
+        if (!Forms.confirm(stage, ProfileController.confirmDelete(item), ProfileController.CANNOT_UNDO)) {
+            return;
+        }
+        try {
+            bootstrap.service(ListingService.class).delete(item);
+        } catch (ListingException refused) {
+            controller.showError(refused.getMessage());
+            return;
+        } catch (DatabaseUnavailableException unreachable) {
+            controller.showError(unreachable.getMessage());
+            return;
+        }
+        Forms.inform(stage, ListingService.DELETED,
+                "L'annuncio «" + item.getTitle() + "» non è più visibile nell'elenco.");
+        listingDeleted.run();
     }
 
     /**

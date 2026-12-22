@@ -56,15 +56,6 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     List<Item> findByOwnerIdAndStatusNotOrderByPublishedAtDesc(Long ownerId, ItemStatus status);
 
     /**
-     * Every item of every owner whose status is NOT the one given, newest
-     * first and, on the same date, the highest id first, as the list of
-     * listings (task #211, user story #161, criterion 4). «Amministrazione»
-     * calls it with {@link ItemStatus#DELETED}.
-     */
-    @EntityGraph(attributePaths = {"owner", "owner.city", "category", "city"})
-    List<Item> findByStatusNotOrderByPublishedAtDescIdDesc(ItemStatus status);
-
-    /**
      * The ACTIVE items of a category and of a city, both optional
      * (user story #8, criteria 3, 4 and 5). The newest come first.
      *
