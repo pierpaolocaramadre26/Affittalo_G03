@@ -82,13 +82,6 @@ public class ListingService {
      */
     public static final String DELETED = "Annuncio eliminato";
 
-    /**
-     * Who may see every listing (task #211, user story #161): «Amministrazione»
-     * is shown only to administrators, so this message means the check was
-     * reached by another path.
-     */
-    public static final String ADMINISTRATORS_ONLY = "Solo un amministratore può vedere tutti gli annunci";
-
     /** The edit of a listing (task #177, user story #158): the exact words of criterion 8. */
     public static final String NOT_YOUR_LISTING_TO_EDIT = "Puoi modificare solo i tuoi annunci";
 
@@ -498,30 +491,6 @@ public class ListingService {
         //    database, not here.
         try {
             return items.findByOwnerIdAndStatusNotOrderByPublishedAtDesc(owner.getId(), ItemStatus.DELETED);
-        } catch (DataAccessException unreachable) {
-            throw new DatabaseUnavailableException(unreachable);
-        }
-    }
-
-    /**
-     * Every listing of the platform for «Amministrazione» (task #211, user
-     * story #161, criterion 4): the items of all the owners that are not
-     * deleted, the most recent first, and on the same date the highest id
-     * first, as in the list of listings. Suspended items are included too:
-     * the administrator must be able to remove them as well.
-     *
-     * @return the items not in {@link ItemStatus#DELETED}; empty if there are none
-     * @throws ListingException             with {@link #ADMINISTRATORS_ONLY} if nobody is
-     *                                      logged in or the user is not an administrator
-     * @throws DatabaseUnavailableException if the database does not answer
-     */
-    public List<Item> allListings() throws ListingException {
-        User user = auth.currentUser().orElse(null);
-        if (user == null || !user.isAdministrator()) {
-            throw new ListingException(ADMINISTRATORS_ONLY);
-        }
-        try {
-            return items.findByStatusNotOrderByPublishedAtDescIdDesc(ItemStatus.DELETED);
         } catch (DataAccessException unreachable) {
             throw new DatabaseUnavailableException(unreachable);
         }
