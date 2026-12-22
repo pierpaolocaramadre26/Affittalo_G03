@@ -117,6 +117,22 @@ class BookingRulesH2Test {
         assertEquals(1, bookingService.myBookings().size());
     }
 
+    //Doppio clic su una richiesta: la scheda dell'oggetto legge categoria e città del proprietario a sessione chiusa
+    @Test
+    @DisplayName("sent and received requests arrive with category and owner's city already loaded")
+    void requestsCarryCategoryAndOwnerCity() throws BookingException {
+        bookingService.request(drill, today.plusDays(2), today.plusDays(4));
+
+        Item sent = bookingService.myBookings().get(0).getItem();
+        assertEquals("Fai da te", sent.getCategory().toString());
+        assertEquals("Cassino (FR)", sent.getOwner().getCity().toString());
+
+        auth.signIn(mario);
+        Item received = bookingService.receivedRequests().get(0).getItem();
+        assertEquals("Fai da te", received.getCategory().toString());
+        assertEquals("Cassino (FR)", received.getOwner().getCity().toString());
+    }
+
     //Un giorno in comune con una prenotazione confermata viene rifiutato
     @Test
     @DisplayName("one day in common with a confirmed booking is refused")

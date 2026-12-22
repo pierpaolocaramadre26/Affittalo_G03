@@ -27,8 +27,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     //Prenotazioni in uno stato con data di fine prima del giorno dato: serve per concludere in automatico i noleggi scaduti da 14 giorni
     List<Booking> findByStatusAndEndDateBefore(BookingStatus status, LocalDate day);
 
-    //Le richieste fatte da un utente (renter), dalla più recente; @EntityGraph carica insieme oggetto, città e proprietario in una sola query
-    @EntityGraph(attributePaths = {"item", "item.city", "item.owner"})
+    //Le richieste fatte da un utente (renter), dalla più recente; @EntityGraph carica insieme oggetto, città, categoria e proprietario in una sola query
+    //Categoria e città del proprietario servono alla scheda dell'oggetto aperta con il doppio clic: fuori dal grafo resterebbero non caricate
+    @EntityGraph(attributePaths = {"item", "item.city", "item.category", "item.owner", "item.owner.city"})
     List<Booking> findByRenterIdOrderByRequestedAtDesc(Long renterId);
 
     /**
@@ -56,8 +57,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                                                       LocalDate startDate, LocalDate endDate,
                                                                       BookingStatus status);
 
-    //Le richieste ricevute da un proprietario (item.owner.id), dalla più recente, con oggetto, città e richiedente già caricati
-    @EntityGraph(attributePaths = {"item", "item.city", "item.owner", "renter"})
+    //Le richieste ricevute da un proprietario (item.owner.id), dalla più recente, con oggetto, città, categoria e richiedente già caricati
+    @EntityGraph(attributePaths = {"item", "item.city", "item.category", "item.owner", "item.owner.city", "renter"})
     List<Booking> findByItemOwnerIdOrderByRequestedAtDesc(Long ownerId);
 
     //Le altre richieste PENDING dello stesso oggetto che si sovrappongono al periodo (esclusa quella con excludedId): da rifiutare quando se ne accetta una
