@@ -142,14 +142,18 @@
     -fx-background-color: -colore-accento-scuro;
 }
 
+/*
+  Proposed by the PO: light blue instead of white on white, so the screens
+  recall the logo; the main buttons stay navy and keep standing out.
+*/
 .button.secondario {
-    -fx-background-color: white;
-    -fx-border-color: -colore-bordo;
+    -fx-background-color: -colore-blu-chiaro;
+    -fx-border-color: #cfd8ea;
     -fx-text-fill: -colore-primario;
 }
 
 .button.secondario:hover {
-    -fx-background-color: -colore-blu-chiaro;
+    -fx-background-color: #d9e2f3;
     -fx-border-color: -colore-blu;
 }
 
@@ -199,6 +203,42 @@
 
 .hyperlink.nome-utente:hover {
     -fx-underline: true;
+}
+
+/*
+  Task #216, proposed by the PO: in the top bar the name is a pill with the
+  photo, so it looks like the account of the user and invites the click.
+*/
+.barra-superiore .hyperlink.nome-utente,
+.barra-superiore .hyperlink.nome-utente:visited {
+    -fx-background-color: -colore-blu-chiaro;
+    -fx-background-radius: 22;
+    -fx-border-color: #cfd8ea;
+    -fx-border-radius: 22;
+    -fx-padding: 3 14 3 4;
+    -fx-graphic-text-gap: 9;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.barra-superiore .hyperlink.nome-utente:hover {
+    -fx-underline: false;
+    -fx-border-color: -colore-blu;
+}
+
+.avatar-barra {
+    -fx-background-color: -colore-primario;
+    -fx-background-radius: 15;
+    -fx-border-color: -colore-accento;
+    -fx-border-width: 2;
+    -fx-border-radius: 17;
+    -fx-border-insets: -2;
+}
+
+.iniziali-barra {
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
 }
 
 .segnaposto {
@@ -525,6 +565,7 @@
 
 /* A destructive action: the same shape as «secondario», in a soft red. */
 .button.pericolo {
+    -fx-background-color: #fdf1f0;
     -fx-text-fill: -colore-errore;
     -fx-border-color: #f1c9c6;
 }
