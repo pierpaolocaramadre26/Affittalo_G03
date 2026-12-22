@@ -233,7 +233,7 @@ class SearchServiceTest {
         private List<String> search(String keyword, LocalDate from, LocalDate to, String maxPrice)
                 throws InvalidSearchException {
             BigDecimal max = amount(maxPrice);
-            return titles(service.search(new SearchFilters(keyword, from, to, max, null, null)));
+            return titles(service.search(new SearchFilters(keyword, from, to, null, max, null, null)));
         }
 
         private List<String> between(int fromDay, int toDay) throws InvalidSearchException {
@@ -310,7 +310,7 @@ class SearchServiceTest {
             // The repository already gives only the items of category 3 and city 7.
             when(items.findActiveByCategoryAndCity(3L, 7L)).thenReturn(List.of(drill, ladder));
 
-            List<Item> found = service.search(new SearchFilters("a", dec(10), dec(12), new BigDecimal("12"),
+            List<Item> found = service.search(new SearchFilters("a", dec(10), dec(12), null, new BigDecimal("12"),
                     category(3L), city(7L)));
 
             // Trapano is booked 10-12: only Scala remains.

@@ -210,7 +210,7 @@ class ItemFilterQueryTest {
         private List<String> search(String keyword, LocalDate from, LocalDate to, String maxPrice,
                                     Category category, City city) throws InvalidSearchException {
             BigDecimal max = amount(maxPrice);
-            List<String> byService = titles(service.search(new SearchFilters(keyword, from, to, max, category, city)));
+            List<String> byService = titles(service.search(new SearchFilters(keyword, from, to, null, max, category, city)));
 
             // The query wants the keyword already trimmed and in lower case, null if blank.
             String lower = null;
@@ -326,7 +326,7 @@ class ItemFilterQueryTest {
         @DisplayName("dates inverted: «Intervallo di date non valido», on the «Al» field")
         void invertedDates() {
             InvalidSearchException error = assertThrows(InvalidSearchException.class,
-                    () -> service.search(new SearchFilters(null, dec(12), dec(10), null, null, null)));
+                    () -> service.search(new SearchFilters(null, dec(12), dec(10), null, null, null, null)));
 
             assertEquals(Field.TO, error.getField());
             assertEquals("Intervallo di date non valido", error.getMessage());
@@ -336,12 +336,12 @@ class ItemFilterQueryTest {
         @DisplayName("only one date: «Indica entrambe le date», on the empty field")
         void onlyOneDate() {
             InvalidSearchException onlyFrom = assertThrows(InvalidSearchException.class,
-                    () -> service.search(new SearchFilters(null, dec(10), null, null, null, null)));
+                    () -> service.search(new SearchFilters(null, dec(10), null, null, null, null, null)));
             assertEquals(Field.TO, onlyFrom.getField());
             assertEquals("Indica entrambe le date", onlyFrom.getMessage());
 
             InvalidSearchException onlyTo = assertThrows(InvalidSearchException.class,
-                    () -> service.search(new SearchFilters(null, null, dec(10), null, null, null)));
+                    () -> service.search(new SearchFilters(null, null, dec(10), null, null, null, null)));
             assertEquals(Field.FROM, onlyTo.getField());
             assertEquals("Indica entrambe le date", onlyTo.getMessage());
         }

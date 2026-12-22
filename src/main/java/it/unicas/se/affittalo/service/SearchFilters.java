@@ -17,16 +17,6 @@ import it.unicas.se.affittalo.model.City;
 public record SearchFilters(String keyword, LocalDate from, LocalDate to, BigDecimal minPrice,
                             BigDecimal maxPrice, Category category, City city) {
 
-    /**
-     * The filters without a minimum price, as they were before «Prezzo minimo»
-     * was added. Kept so that the code and the tests written for the six
-     * original filters keep working unchanged.
-     */
-    public SearchFilters(String keyword, LocalDate from, LocalDate to, BigDecimal maxPrice,
-                         Category category, City city) {
-        this(keyword, from, to, null, maxPrice, category, city);
-    }
-
     public static SearchFilters none() {
         return new SearchFilters(null, null, null, null, null, null, null);
     }

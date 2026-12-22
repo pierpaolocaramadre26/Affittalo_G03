@@ -207,7 +207,7 @@ class ListingDeletionH2Test {
         @Test
         @DisplayName("annuncio eliminato: assente da SearchService, con e senza filtri")
         void deletedListingIsNotFound() throws ListingException, InvalidSearchException {
-            SearchFilters byKeyword = new SearchFilters("trapano", null, null, null, null, null);
+            SearchFilters byKeyword = new SearchFilters("trapano", null, null, null, null, null, null);
             // Found before: otherwise "not found" after would prove nothing.
             assertEquals(List.of(ladder.getId(), drill.getId()), ids(search.filter(null, null)));
             assertEquals(List.of(drill.getId()), ids(search.search(byKeyword)));
