@@ -92,14 +92,6 @@ class SearchServiceMinPriceTest {
         assertRefused(prices("30", "20"), "Il prezzo minimo non può superare il prezzo massimo");
     }
 
-    @Test
-    @DisplayName("the six-filter constructor still works and means no minimum")
-    void oldConstructor() throws InvalidSearchException {
-        SearchFilters old = new SearchFilters(null, null, null, new BigDecimal("16"), null, null);
-        assertEquals(null, old.minPrice());
-        assertEquals(2, service.search(old).size());
-    }
-
     private void assertRefused(SearchFilters filters, String message) {
         InvalidSearchException error = assertThrows(InvalidSearchException.class, () -> service.search(filters));
         assertEquals(Field.MIN_PRICE, error.getField());

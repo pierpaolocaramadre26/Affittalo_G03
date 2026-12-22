@@ -90,7 +90,7 @@ class SearchServiceFiltersTest {
                 """)
         @DisplayName("is searched in title and description, ignoring case and spaces")
         void found(String keyword, long expectedId) throws InvalidSearchException {
-            List<Item> found = service.search(new SearchFilters(keyword, null, null, null, null, null));
+            List<Item> found = service.search(new SearchFilters(keyword, null, null, null, null, null, null));
 
             assertEquals(1, found.size());
             assertEquals(expectedId, found.get(0).getId());
@@ -99,13 +99,13 @@ class SearchServiceFiltersTest {
         @Test
         @DisplayName("a word that is nowhere gives an empty list")
         void notFound() throws InvalidSearchException {
-            assertEquals(List.of(), service.search(new SearchFilters("canoa", null, null, null, null, null)));
+            assertEquals(List.of(), service.search(new SearchFilters("canoa", null, null, null, null, null, null)));
         }
 
         @Test
         @DisplayName("a blank keyword is ignored")
         void blankIgnored() throws InvalidSearchException {
-            assertEquals(3, service.search(new SearchFilters("   ", null, null, null, null, null)).size());
+            assertEquals(3, service.search(new SearchFilters("   ", null, null, null, null, null, null)).size());
         }
     }
 
@@ -123,7 +123,7 @@ class SearchServiceFiltersTest {
             when(bookings.findItemIdsBookedBetween(List.of(1L, 2L, 3L), DAY.plusDays(1), DAY.plusDays(2),
                     BookingService.BLOCKING_STATUSES)).thenReturn(List.of(2L));
 
-            List<Item> found = service.search(new SearchFilters(null, DAY.plusDays(1), DAY.plusDays(2), null, null, null));
+            List<Item> found = service.search(new SearchFilters(null, DAY.plusDays(1), DAY.plusDays(2), null, null, null, null));
 
             assertEquals(List.of(drill), found);
         }
@@ -135,7 +135,7 @@ class SearchServiceFiltersTest {
                     new Availability(bike, DAY, DAY.plusDays(2)),
                     new Availability(bike, DAY.plusDays(3), DAY.plusDays(6))));
 
-            assertEquals(List.of(bike), service.search(new SearchFilters(null, DAY.plusDays(1), DAY.plusDays(5), null, null, null)));
+            assertEquals(List.of(bike), service.search(new SearchFilters(null, DAY.plusDays(1), DAY.plusDays(5), null, null, null, null)));
         }
 
         @Test
@@ -144,13 +144,13 @@ class SearchServiceFiltersTest {
             when(availabilities.findByItemIdInOrderByStartDateAsc(any()))
                     .thenReturn(List.of(new Availability(bike, DAY, DAY)));
 
-            assertEquals(List.of(bike), service.search(new SearchFilters(null, DAY, DAY, null, null, null)));
+            assertEquals(List.of(bike), service.search(new SearchFilters(null, DAY, DAY, null, null, null, null)));
         }
 
         @Test
         @DisplayName("periods and bookings are read with one query each, whatever the number of items")
         void twoQueries() throws InvalidSearchException {
-            service.search(new SearchFilters(null, DAY, DAY.plusDays(1), null, null, null));
+            service.search(new SearchFilters(null, DAY, DAY.plusDays(1), null, null, null, null));
 
             verify(availabilities).findByItemIdInOrderByStartDateAsc(List.of(1L, 2L, 3L));
             verify(availabilities, never()).findByItemIdOrderByStartDateAsc(anyLong());
@@ -161,20 +161,20 @@ class SearchServiceFiltersTest {
         @Test
         @DisplayName("«Al» before «Dal»: Intervallo di date non valido")
         void toBeforeFrom() {
-            assertRefused(new SearchFilters(null, DAY, DAY.minusDays(1), null, null, null),
+            assertRefused(new SearchFilters(null, DAY, DAY.minusDays(1), null, null, null, null),
                     Field.TO, "Intervallo di date non valido");
         }
 
         @Test
         @DisplayName("only «Dal»: Indica entrambe le date")
         void onlyFrom() {
-            assertRefused(new SearchFilters(null, DAY, null, null, null, null), Field.TO, "Indica entrambe le date");
+            assertRefused(new SearchFilters(null, DAY, null, null, null, null, null), Field.TO, "Indica entrambe le date");
         }
 
         @Test
         @DisplayName("only «Al»: Indica entrambe le date")
         void onlyTo() {
-            assertRefused(new SearchFilters(null, null, DAY, null, null, null), Field.FROM, "Indica entrambe le date");
+            assertRefused(new SearchFilters(null, null, DAY, null, null, null, null), Field.FROM, "Indica entrambe le date");
         }
     }
 
@@ -191,7 +191,7 @@ class SearchServiceFiltersTest {
                 """)
         @DisplayName("keeps the items with a price per day not above the maximum")
         void upToMax(String max, int expected) throws InvalidSearchException {
-            List<Item> found = service.search(new SearchFilters(null, null, null, new BigDecimal(max), null, null));
+            List<Item> found = service.search(new SearchFilters(null, null, null, null, new BigDecimal(max), null, null));
 
             assertEquals(expected, found.size());
         }
@@ -200,7 +200,7 @@ class SearchServiceFiltersTest {
         @CsvSource({ "0", "-1" })
         @DisplayName("zero or negative is refused")
         void notPositive(String max) {
-            assertRefused(new SearchFilters(null, null, null, new BigDecimal(max), null, null),
+            assertRefused(new SearchFilters(null, null, null, null, new BigDecimal(max), null, null),
                     Field.MAX_PRICE, "Il prezzo massimo deve essere maggiore di 0");
         }
     }
@@ -216,7 +216,7 @@ class SearchServiceFiltersTest {
         when(availabilities.findByItemIdInOrderByStartDateAsc(List.of(1L)))
                 .thenReturn(List.of(new Availability(drill, DAY, DAY.plusDays(5))));
 
-        List<Item> found = service.search(new SearchFilters("bosch", DAY, DAY.plusDays(2), new BigDecimal("10"), diy, cassino));
+        List<Item> found = service.search(new SearchFilters("bosch", DAY, DAY.plusDays(2), null, new BigDecimal("10"), diy, cassino));
 
         assertEquals(List.of(drill), found);
     }
@@ -228,7 +228,7 @@ class SearchServiceFiltersTest {
                 .thenThrow(new DataAccessResourceFailureException("down"));
 
         assertThrows(DatabaseUnavailableException.class,
-                () -> service.search(new SearchFilters(null, DAY, DAY, null, null, null)));
+                () -> service.search(new SearchFilters(null, DAY, DAY, null, null, null, null)));
     }
 
     private void assertRefused(SearchFilters filters, Field field, String message) {
