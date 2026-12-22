@@ -25,12 +25,12 @@ inesistente, e annuncio `DELETED` che invece deve essere accettato).
 
 | # | Controllo | Atteso | Esito |
 |---|---|---|---|
-| 1 | Tabelle | availabilities, bookings, categories, cities, item_photos, items, messages, users | ☐ |
+| 1 | Tabelle | availabilities, bookings, categories, cities, item_photos, items, messages, reviews, users | ☐ |
 | 2 | Colonne | come in `er-diagram.png` | ☐ |
-| 3 | Chiavi primarie | `id` in tutte e 8 | ☐ |
-| 4 | Chiavi esterne | 10 (con messages.sender_id e messages.recipient_id) | ☐ |
-| 5 | UNIQUE | users.email, categories.name, cities(name, province), item_photos(item_id, position) | ☐ |
-| 6 | CHECK | price_per_day > 0, deposit >= 0, status (items e bookings); end_date >= start_date (availabilities e bookings); total > 0; item_photos; items.status con ACTIVE, SUSPENDED, DELETED; ck_messages_text_not_blank, ck_messages_not_self | ☐ |
+| 3 | Chiavi primarie | `id` in tutte e 9 | ☐ |
+| 4 | Chiavi esterne | 13 (con messages.sender_id, messages.recipient_id, reviews.booking_id, reviews.author_id e reviews.recipient_id) | ☐ |
+| 5 | UNIQUE | users.email, categories.name, cities(name, province), item_photos(item_id, position), reviews(booking_id, author_id) | ☐ |
+| 6 | CHECK | price_per_day > 0, deposit >= 0, status (items e bookings); end_date >= start_date (availabilities e bookings); total > 0; item_photos; items.status con ACTIVE, SUSPENDED, DELETED; ck_messages_text_not_blank, ck_messages_not_self; ck_reviews_rating, ck_reviews_not_self | ☐ |
 | 7a | prezzo 0 | ERROR 3819 | ☐ |
 | 7b | cauzione −1 | ERROR 3819 | ☐ |
 | 7c | email duplicata | ERROR 1062 | ☐ |
@@ -48,6 +48,7 @@ inesistente, e annuncio `DELETED` che invece deve essere accettato).
 | 7o | messaggio a utente inesistente | ERROR 1452 | ☐ |
 | 8 | Indici (SHOW INDEX) | idx_availabilities_item_dates e idx_bookings_item_dates su (item_id, start_date, end_date) | ☐ |
 | 9 | Indice della chat (SHOW INDEX) | idx_messages_pair su (sender_id, recipient_id, sent_at) | ☐ |
+| 10 | Indice delle recensioni (SHOW INDEX) | idx_reviews_recipient su (recipient_id, created_at) | ☐ |
 
 Le righe di prova vengono annullate con `ROLLBACK`.
 
